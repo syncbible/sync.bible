@@ -146,7 +146,10 @@ const WordBlockDetails = ( {
 			{ value: 'all', label: t( 'All books' ) },
 			...booksInResults.map( ( book ) => ( {
 				value: book,
-				label: bible.getTranslatedBookName( book, interfaceLanguage ),
+				label:
+					( interfaceLanguage &&
+						bible.getTranslatedBookName( book, interfaceLanguage ) ) ||
+					book,
 			} ) ),
 		];
 

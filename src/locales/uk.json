@@ -57,7 +57,12 @@
 	"All books": "Усі книги",
 	"Reference": "Посилання",
 	"Strongs": "Стронг",
-	"Found {count} results in {version}": "Знайдено результатів у {version}: {count}",
+	"Found {count} results in {version}": {
+		"one": "Знайдено {count} результат у {version}",
+		"few": "Знайдено {count} результати у {version}",
+		"many": "Знайдено {count} результатів у {version}",
+		"other": "Знайдено {count} результату у {version}"
+	},
 	"Loading {version}...": "Завантаження {version}...",
 	"Search": "Пошук",
 	"Use this to select the term you want to search for.": "Скористайтеся цим, щоб вибрати термін для пошуку.",
@@ -119,7 +124,12 @@
 	"Not Active": "Неактивний",
 	"Cached Files:": "Файлів у кеші:",
 	"Caches:": "Кеші:",
-	"{count} files": "файлів: {count}",
+	"{count} files": {
+		"one": "{count} файл",
+		"few": "{count} файли",
+		"many": "{count} файлів",
+		"other": "{count} файлу"
+	},
 	"Offline Ready:": "Готово до роботи без мережі:",
 	"Yes": "Так",
 	"No": "Ні",
@@ -157,15 +167,31 @@
 	"KJV translations": "Переклади в KJV",
 	"Strong's Derivation": "Походження за Стронгом",
 	"Translation": "Переклад",
-	"Found {count} use in {version}:": "Знайдено вживань у {version}: {count}",
-	"Found {count} uses in {version}:": "Знайдено вживань у {version}: {count}",
-	"Loading {count} search result...": "Завантаження результатів пошуку: {count}...",
-	"Loading {count} search results...": "Завантаження результатів пошуку: {count}...",
-	"Find {count} use": "Знайти вживання: {count}",
-	"Find {count} uses": "Знайти вживання: {count}",
+	"Found {count} uses in {version}:": {
+		"one": "Знайдено {count} вживання у {version}:",
+		"few": "Знайдено {count} вживання у {version}:",
+		"many": "Знайдено {count} вживань у {version}:",
+		"other": "Знайдено {count} вживання у {version}:"
+	},
+	"Loading {count} search results...": {
+		"one": "Завантаження {count} результату пошуку...",
+		"few": "Завантаження {count} результатів пошуку...",
+		"many": "Завантаження {count} результатів пошуку...",
+		"other": "Завантаження {count} результату пошуку..."
+	},
+	"Find {count} uses": {
+		"one": "Знайти {count} вживання",
+		"few": "Знайти {count} вживання",
+		"many": "Знайти {count} вживань",
+		"other": "Знайти {count} вживання"
+	},
 	"(slow!)": "(повільно!)",
-	"Loading {count} use...": "Завантаження вживань: {count}...",
-	"Loading {count} uses...": "Завантаження вживань: {count}...",
+	"Loading {count} uses...": {
+		"one": "Завантаження {count} вживання...",
+		"few": "Завантаження {count} вживань...",
+		"many": "Завантаження {count} вживань...",
+		"other": "Завантаження {count} вживання..."
+	},
 	"clicked word": "вибране слово",
 	"Uses": "Вжив.",
 	"Total": "Усього",

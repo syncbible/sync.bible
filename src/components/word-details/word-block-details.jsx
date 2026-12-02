@@ -16,7 +16,7 @@ import MoreDetails from './more-details';
 import WordStats from './word-stats';
 import bible from '../../data/bible.js';
 import { getReferenceFromSearchResult, getVerseData } from '../../lib/reference';
-import { useTranslate } from '../../lib/i18n';
+import { useTranslate, useTranslatePlural } from '../../lib/i18n';
 
 const WordBlockDetails = ( {
 	morphologyProp,
@@ -31,6 +31,7 @@ const WordBlockDetails = ( {
 } ) => {
 	const dispatch = useDispatch();
 	const t = useTranslate();
+	const tn = useTranslatePlural();
 	const interfaceLanguage = useSelector(
 		( state ) => state.settings.interfaceLanguage
 	);
@@ -131,7 +132,6 @@ const WordBlockDetails = ( {
 		if ( results && results.length > 0 ) {
 			numberOfUses = results.length;
 		}
-		const isSingular = numberOfUses === 1;
 
 		// Get unique books from all results
 		const booksInResults = resultsFromProps && Array.isArray( resultsFromProps )
@@ -161,11 +161,11 @@ const WordBlockDetails = ( {
 		if ( results ) {
 			return (
 				<>
-					{ t(
-						isSingular
-							? 'Found {count} use in {version}:'
-							: 'Found {count} uses in {version}:',
-						{ count: numberOfUses, version }
+					{ tn(
+						'Found {count} use in {version}:',
+						'Found {count} uses in {version}:',
+						numberOfUses,
+						{ version }
 					) }{ ' ' }
 					<InlineResultsToggle />
 					<SortForm
@@ -193,11 +193,10 @@ const WordBlockDetails = ( {
 		if ( loading ) {
 			return (
 				<p>
-					{ t(
-						isSingular
-							? 'Loading {count} search result...'
-							: 'Loading {count} search results...',
-						{ count: numberOfUses }
+					{ tn(
+						'Loading {count} search result...',
+						'Loading {count} search results...',
+						numberOfUses
 					) }
 				</p>
 			);
@@ -213,9 +212,7 @@ const WordBlockDetails = ( {
 						dispatch( searchForWord( data ) );
 					} }
 				>
-					{ t( isSingular ? 'Find {count} use' : 'Find {count} uses', {
-						count: numberOfUses,
-					} ) }
+					{ tn( 'Find {count} use', 'Find {count} uses', numberOfUses ) }
 					{ numberOfUses > 1000 && ' ' + t( '(slow!)' ) }
 				</a>
 			);
@@ -223,11 +220,10 @@ const WordBlockDetails = ( {
 
 		return (
 			<p>
-				{ t(
-					isSingular
-						? 'Loading {count} use...'
-						: 'Loading {count} uses...',
-					{ count: numberOfUses }
+				{ tn(
+					'Loading {count} use...',
+					'Loading {count} uses...',
+					numberOfUses
 				) }
 			</p>
 		);

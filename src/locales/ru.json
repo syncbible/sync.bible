@@ -57,7 +57,12 @@
 	"All books": "Все книги",
 	"Reference": "Ссылка",
 	"Strongs": "Стронг",
-	"Found {count} results in {version}": "Найдено результатов в {version}: {count}",
+	"Found {count} results in {version}": {
+		"one": "Найден {count} результат в {version}",
+		"few": "Найдено {count} результата в {version}",
+		"many": "Найдено {count} результатов в {version}",
+		"other": "Найдено {count} результата в {version}"
+	},
 	"Loading {version}...": "Загрузка {version}...",
 	"Search": "Поиск",
 	"Use this to select the term you want to search for.": "Используйте это, чтобы выбрать термин для поиска.",
@@ -119,7 +124,12 @@
 	"Not Active": "Не активен",
 	"Cached Files:": "Файлов в кэше:",
 	"Caches:": "Кэши:",
-	"{count} files": "файлов: {count}",
+	"{count} files": {
+		"one": "{count} файл",
+		"few": "{count} файла",
+		"many": "{count} файлов",
+		"other": "{count} файла"
+	},
 	"Offline Ready:": "Готово к работе без сети:",
 	"Yes": "Да",
 	"No": "Нет",
@@ -157,15 +167,31 @@
 	"KJV translations": "Переводы в KJV",
 	"Strong's Derivation": "Происхождение по Стронгу",
 	"Translation": "Перевод",
-	"Found {count} use in {version}:": "Найдено употреблений в {version}: {count}",
-	"Found {count} uses in {version}:": "Найдено употреблений в {version}: {count}",
-	"Loading {count} search result...": "Загрузка результатов поиска: {count}...",
-	"Loading {count} search results...": "Загрузка результатов поиска: {count}...",
-	"Find {count} use": "Найти употребления: {count}",
-	"Find {count} uses": "Найти употребления: {count}",
+	"Found {count} uses in {version}:": {
+		"one": "Найдено {count} употребление в {version}:",
+		"few": "Найдено {count} употребления в {version}:",
+		"many": "Найдено {count} употреблений в {version}:",
+		"other": "Найдено {count} употребления в {version}:"
+	},
+	"Loading {count} search results...": {
+		"one": "Загрузка {count} результата поиска...",
+		"few": "Загрузка {count} результатов поиска...",
+		"many": "Загрузка {count} результатов поиска...",
+		"other": "Загрузка {count} результата поиска..."
+	},
+	"Find {count} uses": {
+		"one": "Найти {count} употребление",
+		"few": "Найти {count} употребления",
+		"many": "Найти {count} употреблений",
+		"other": "Найти {count} употребления"
+	},
 	"(slow!)": "(медленно!)",
-	"Loading {count} use...": "Загрузка употреблений: {count}...",
-	"Loading {count} uses...": "Загрузка употреблений: {count}...",
+	"Loading {count} uses...": {
+		"one": "Загрузка {count} употребления...",
+		"few": "Загрузка {count} употреблений...",
+		"many": "Загрузка {count} употреблений...",
+		"other": "Загрузка {count} употребления..."
+	},
 	"clicked word": "выбранное слово",
 	"Uses": "Употр.",
 	"Total": "Всего",

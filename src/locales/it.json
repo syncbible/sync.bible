@@ -57,7 +57,10 @@
 	"All books": "Tutti i libri",
 	"Reference": "Riferimento",
 	"Strongs": "Strong",
-	"Found {count} results in {version}": "Trovati {count} risultati in {version}",
+	"Found {count} results in {version}": {
+		"one": "Trovato {count} risultato in {version}",
+		"other": "Trovati {count} risultati in {version}"
+	},
 	"Loading {version}...": "Caricamento di {version}...",
 	"Search": "Cerca",
 	"Use this to select the term you want to search for.": "Usa questo per selezionare il termine da cercare.",
@@ -157,15 +160,23 @@
 	"KJV translations": "Traduzioni nella KJV",
 	"Strong's Derivation": "Derivazione secondo Strong",
 	"Translation": "Traduzione",
-	"Found {count} use in {version}:": "Trovata {count} occorrenza in {version}:",
-	"Found {count} uses in {version}:": "Trovate {count} occorrenze in {version}:",
-	"Loading {count} search result...": "Caricamento di {count} risultato di ricerca...",
-	"Loading {count} search results...": "Caricamento di {count} risultati di ricerca...",
-	"Find {count} use": "Trova {count} occorrenza",
-	"Find {count} uses": "Trova {count} occorrenze",
+	"Found {count} uses in {version}:": {
+		"one": "Trovata {count} occorrenza in {version}:",
+		"other": "Trovate {count} occorrenze in {version}:"
+	},
+	"Loading {count} search results...": {
+		"one": "Caricamento di {count} risultato di ricerca...",
+		"other": "Caricamento di {count} risultati di ricerca..."
+	},
+	"Find {count} uses": {
+		"one": "Trova {count} occorrenza",
+		"other": "Trova {count} occorrenze"
+	},
 	"(slow!)": "(lento!)",
-	"Loading {count} use...": "Caricamento di {count} occorrenza...",
-	"Loading {count} uses...": "Caricamento di {count} occorrenze...",
+	"Loading {count} uses...": {
+		"one": "Caricamento di {count} occorrenza...",
+		"other": "Caricamento di {count} occorrenze..."
+	},
 	"clicked word": "parola cliccata",
 	"Uses": "Occorrenze",
 	"Total": "Totale",

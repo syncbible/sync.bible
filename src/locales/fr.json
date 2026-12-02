@@ -57,7 +57,10 @@
 	"All books": "Tous les livres",
 	"Reference": "Référence",
 	"Strongs": "Strong",
-	"Found {count} results in {version}": "{count} résultats trouvés dans {version}",
+	"Found {count} results in {version}": {
+		"one": "{count} résultat trouvé dans {version}",
+		"other": "{count} résultats trouvés dans {version}"
+	},
 	"Loading {version}...": "Chargement de {version}...",
 	"Search": "Rechercher",
 	"Use this to select the term you want to search for.": "Utilisez ceci pour sélectionner le terme à rechercher.",
@@ -119,7 +122,10 @@
 	"Not Active": "Inactif",
 	"Cached Files:": "Fichiers en cache :",
 	"Caches:": "Caches :",
-	"{count} files": "{count} fichiers",
+	"{count} files": {
+		"one": "{count} fichier",
+		"other": "{count} fichiers"
+	},
 	"Offline Ready:": "Prêt hors ligne :",
 	"Yes": "Oui",
 	"No": "Non",
@@ -157,15 +163,23 @@
 	"KJV translations": "Traductions dans la KJV",
 	"Strong's Derivation": "Dérivation selon Strong",
 	"Translation": "Traduction",
-	"Found {count} use in {version}:": "{count} occurrence trouvée dans {version} :",
-	"Found {count} uses in {version}:": "{count} occurrences trouvées dans {version} :",
-	"Loading {count} search result...": "Chargement de {count} résultat de recherche...",
-	"Loading {count} search results...": "Chargement de {count} résultats de recherche...",
-	"Find {count} use": "Trouver {count} occurrence",
-	"Find {count} uses": "Trouver {count} occurrences",
+	"Found {count} uses in {version}:": {
+		"one": "{count} occurrence trouvée dans {version} :",
+		"other": "{count} occurrences trouvées dans {version} :"
+	},
+	"Loading {count} search results...": {
+		"one": "Chargement de {count} résultat de recherche...",
+		"other": "Chargement de {count} résultats de recherche..."
+	},
+	"Find {count} uses": {
+		"one": "Trouver {count} occurrence",
+		"other": "Trouver {count} occurrences"
+	},
 	"(slow!)": "(lent !)",
-	"Loading {count} use...": "Chargement de {count} occurrence...",
-	"Loading {count} uses...": "Chargement de {count} occurrences...",
+	"Loading {count} uses...": {
+		"one": "Chargement de {count} occurrence...",
+		"other": "Chargement de {count} occurrences..."
+	},
 	"clicked word": "mot cliqué",
 	"Uses": "Occurrences",
 	"Total": "Total",

@@ -57,7 +57,10 @@
 	"All books": "Todos os livros",
 	"Reference": "Referência",
 	"Strongs": "Strong",
-	"Found {count} results in {version}": "{count} resultados encontrados em {version}",
+	"Found {count} results in {version}": {
+		"one": "{count} resultado encontrado em {version}",
+		"other": "{count} resultados encontrados em {version}"
+	},
 	"Loading {version}...": "Carregando {version}...",
 	"Search": "Pesquisar",
 	"Use this to select the term you want to search for.": "Use isto para selecionar o termo que deseja pesquisar.",
@@ -119,7 +122,10 @@
 	"Not Active": "Inativo",
 	"Cached Files:": "Arquivos em cache:",
 	"Caches:": "Caches:",
-	"{count} files": "{count} arquivos",
+	"{count} files": {
+		"one": "{count} arquivo",
+		"other": "{count} arquivos"
+	},
 	"Offline Ready:": "Pronto para uso offline:",
 	"Yes": "Sim",
 	"No": "Não",
@@ -157,15 +163,23 @@
 	"KJV translations": "Traduções na KJV",
 	"Strong's Derivation": "Derivação de Strong",
 	"Translation": "Tradução",
-	"Found {count} use in {version}:": "{count} uso encontrado em {version}:",
-	"Found {count} uses in {version}:": "{count} usos encontrados em {version}:",
-	"Loading {count} search result...": "Carregando {count} resultado da pesquisa...",
-	"Loading {count} search results...": "Carregando {count} resultados da pesquisa...",
-	"Find {count} use": "Encontrar {count} uso",
-	"Find {count} uses": "Encontrar {count} usos",
+	"Found {count} uses in {version}:": {
+		"one": "{count} uso encontrado em {version}:",
+		"other": "{count} usos encontrados em {version}:"
+	},
+	"Loading {count} search results...": {
+		"one": "Carregando {count} resultado da pesquisa...",
+		"other": "Carregando {count} resultados da pesquisa..."
+	},
+	"Find {count} uses": {
+		"one": "Encontrar {count} uso",
+		"other": "Encontrar {count} usos"
+	},
 	"(slow!)": "(lento!)",
-	"Loading {count} use...": "Carregando {count} uso...",
-	"Loading {count} uses...": "Carregando {count} usos...",
+	"Loading {count} uses...": {
+		"one": "Carregando {count} uso...",
+		"other": "Carregando {count} usos..."
+	},
 	"clicked word": "palavra clicada",
 	"Uses": "Usos",
 	"Total": "Total",

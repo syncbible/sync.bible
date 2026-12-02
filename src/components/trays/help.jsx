@@ -6,10 +6,11 @@ import { PURGE } from 'redux-persist';
 // Internal
 import Download from '../svg/download';
 import styles from './styles.module.scss';
-import { useTranslate } from '../../lib/i18n';
+import { useTranslate, useTranslatePlural } from '../../lib/i18n';
 
 const HelpTray = () => {
 	const t = useTranslate();
+	const tn = useTranslatePlural();
 	const dispatch = useDispatch();
 	const data = useSelector( ( state ) => state.data );
 	const [ cacheStatus, setCacheStatus ] = useState( {
@@ -267,9 +268,11 @@ const HelpTray = () => {
 									{ cacheStatus.caches.map( ( cache ) => (
 										<li key={ cache.name }>
 											{ cache.name }:{ ' ' }
-											{ t( '{count} files', {
-												count: cache.fileCount,
-											} ) }
+											{ tn(
+												'{count} file',
+												'{count} files',
+												cache.fileCount
+											) }
 										</li>
 									) ) }
 								</ul>

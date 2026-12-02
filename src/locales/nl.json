@@ -57,7 +57,10 @@
 	"All books": "Alle boeken",
 	"Reference": "Verwijzing",
 	"Strongs": "Strong",
-	"Found {count} results in {version}": "{count} resultaten gevonden in {version}",
+	"Found {count} results in {version}": {
+		"one": "{count} resultaat gevonden in {version}",
+		"other": "{count} resultaten gevonden in {version}"
+	},
 	"Loading {version}...": "{version} laden...",
 	"Search": "Zoeken",
 	"Use this to select the term you want to search for.": "Gebruik dit om de term te selecteren waarnaar u wilt zoeken.",
@@ -119,7 +122,10 @@
 	"Not Active": "Niet actief",
 	"Cached Files:": "Bestanden in cache:",
 	"Caches:": "Caches:",
-	"{count} files": "{count} bestanden",
+	"{count} files": {
+		"one": "{count} bestand",
+		"other": "{count} bestanden"
+	},
 	"Offline Ready:": "Klaar voor offline:",
 	"Yes": "Ja",
 	"No": "Nee",
@@ -157,15 +163,20 @@
 	"KJV translations": "Vertalingen in de KJV",
 	"Strong's Derivation": "Afleiding volgens Strong",
 	"Translation": "Vertaling",
-	"Found {count} use in {version}:": "{count} keer gevonden in {version}:",
 	"Found {count} uses in {version}:": "{count} keer gevonden in {version}:",
-	"Loading {count} search result...": "{count} zoekresultaat laden...",
-	"Loading {count} search results...": "{count} zoekresultaten laden...",
-	"Find {count} use": "{count} vindplaats zoeken",
-	"Find {count} uses": "{count} vindplaatsen zoeken",
+	"Loading {count} search results...": {
+		"one": "{count} zoekresultaat laden...",
+		"other": "{count} zoekresultaten laden..."
+	},
+	"Find {count} uses": {
+		"one": "{count} vindplaats zoeken",
+		"other": "{count} vindplaatsen zoeken"
+	},
 	"(slow!)": "(traag!)",
-	"Loading {count} use...": "{count} vindplaats laden...",
-	"Loading {count} uses...": "{count} vindplaatsen laden...",
+	"Loading {count} uses...": {
+		"one": "{count} vindplaats laden...",
+		"other": "{count} vindplaatsen laden..."
+	},
 	"clicked word": "aangeklikt woord",
 	"Uses": "Gebruik",
 	"Total": "Totaal",

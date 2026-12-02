@@ -57,7 +57,10 @@
 	"All books": "Alle Bücher",
 	"Reference": "Bibelstelle",
 	"Strongs": "Strong",
-	"Found {count} results in {version}": "{count} Ergebnisse in {version} gefunden",
+	"Found {count} results in {version}": {
+		"one": "{count} Ergebnis in {version} gefunden",
+		"other": "{count} Ergebnisse in {version} gefunden"
+	},
 	"Loading {version}...": "{version} wird geladen...",
 	"Search": "Suchen",
 	"Use this to select the term you want to search for.": "Hiermit wählen Sie den Begriff aus, nach dem Sie suchen möchten.",
@@ -119,7 +122,10 @@
 	"Not Active": "Nicht aktiv",
 	"Cached Files:": "Zwischengespeicherte Dateien:",
 	"Caches:": "Caches:",
-	"{count} files": "{count} Dateien",
+	"{count} files": {
+		"one": "{count} Datei",
+		"other": "{count} Dateien"
+	},
 	"Offline Ready:": "Offline bereit:",
 	"Yes": "Ja",
 	"No": "Nein",
@@ -157,15 +163,17 @@
 	"KJV translations": "Übersetzungen in der KJV",
 	"Strong's Derivation": "Herleitung nach Strong",
 	"Translation": "Übersetzung",
-	"Found {count} use in {version}:": "{count} Vorkommen in {version} gefunden:",
 	"Found {count} uses in {version}:": "{count} Vorkommen in {version} gefunden:",
-	"Loading {count} search result...": "{count} Suchergebnis wird geladen...",
-	"Loading {count} search results...": "{count} Suchergebnisse werden geladen...",
-	"Find {count} use": "{count} Vorkommen finden",
+	"Loading {count} search results...": {
+		"one": "{count} Suchergebnis wird geladen...",
+		"other": "{count} Suchergebnisse werden geladen..."
+	},
 	"Find {count} uses": "{count} Vorkommen finden",
 	"(slow!)": "(langsam!)",
-	"Loading {count} use...": "{count} Vorkommen wird geladen...",
-	"Loading {count} uses...": "{count} Vorkommen werden geladen...",
+	"Loading {count} uses...": {
+		"one": "{count} Vorkommen wird geladen...",
+		"other": "{count} Vorkommen werden geladen..."
+	},
 	"clicked word": "angeklicktes Wort",
 	"Uses": "Vorkommen",
 	"Total": "Gesamt",

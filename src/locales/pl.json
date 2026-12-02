@@ -57,7 +57,12 @@
 	"All books": "Wszystkie księgi",
 	"Reference": "Odnośnik",
 	"Strongs": "Strong",
-	"Found {count} results in {version}": "Znaleziono wyników w {version}: {count}",
+	"Found {count} results in {version}": {
+		"one": "Znaleziono {count} wynik w {version}",
+		"few": "Znaleziono {count} wyniki w {version}",
+		"many": "Znaleziono {count} wyników w {version}",
+		"other": "Znaleziono {count} wyniku w {version}"
+	},
 	"Loading {version}...": "Wczytywanie {version}...",
 	"Search": "Szukaj",
 	"Use this to select the term you want to search for.": "Użyj tego, aby wybrać szukane wyrażenie.",
@@ -119,7 +124,12 @@
 	"Not Active": "Nieaktywny",
 	"Cached Files:": "Pliki w pamięci podręcznej:",
 	"Caches:": "Pamięci podręczne:",
-	"{count} files": "plików: {count}",
+	"{count} files": {
+		"one": "{count} plik",
+		"few": "{count} pliki",
+		"many": "{count} plików",
+		"other": "{count} pliku"
+	},
 	"Offline Ready:": "Gotowe do pracy offline:",
 	"Yes": "Tak",
 	"No": "Nie",
@@ -157,15 +167,31 @@
 	"KJV translations": "Tłumaczenia w KJV",
 	"Strong's Derivation": "Pochodzenie według Stronga",
 	"Translation": "Tłumaczenie",
-	"Found {count} use in {version}:": "Znaleziono wystąpień w {version}: {count}",
-	"Found {count} uses in {version}:": "Znaleziono wystąpień w {version}: {count}",
-	"Loading {count} search result...": "Wczytywanie wyników wyszukiwania: {count}...",
-	"Loading {count} search results...": "Wczytywanie wyników wyszukiwania: {count}...",
-	"Find {count} use": "Znajdź wystąpienia: {count}",
-	"Find {count} uses": "Znajdź wystąpienia: {count}",
+	"Found {count} uses in {version}:": {
+		"one": "Znaleziono {count} wystąpienie w {version}:",
+		"few": "Znaleziono {count} wystąpienia w {version}:",
+		"many": "Znaleziono {count} wystąpień w {version}:",
+		"other": "Znaleziono {count} wystąpienia w {version}:"
+	},
+	"Loading {count} search results...": {
+		"one": "Wczytywanie {count} wyniku wyszukiwania...",
+		"few": "Wczytywanie {count} wyników wyszukiwania...",
+		"many": "Wczytywanie {count} wyników wyszukiwania...",
+		"other": "Wczytywanie {count} wyniku wyszukiwania..."
+	},
+	"Find {count} uses": {
+		"one": "Znajdź {count} wystąpienie",
+		"few": "Znajdź {count} wystąpienia",
+		"many": "Znajdź {count} wystąpień",
+		"other": "Znajdź {count} wystąpienia"
+	},
 	"(slow!)": "(wolno!)",
-	"Loading {count} use...": "Wczytywanie wystąpień: {count}...",
-	"Loading {count} uses...": "Wczytywanie wystąpień: {count}...",
+	"Loading {count} uses...": {
+		"one": "Wczytywanie {count} wystąpienia...",
+		"few": "Wczytywanie {count} wystąpień...",
+		"many": "Wczytywanie {count} wystąpień...",
+		"other": "Wczytywanie {count} wystąpienia..."
+	},
 	"clicked word": "kliknięte słowo",
 	"Uses": "Wystąp.",
 	"Total": "Łącznie",

@@ -57,7 +57,10 @@
 	"All books": "Todos los libros",
 	"Reference": "Referencia",
 	"Strongs": "Strong",
-	"Found {count} results in {version}": "Se encontraron {count} resultados en {version}",
+	"Found {count} results in {version}": {
+		"one": "Se encontró {count} resultado en {version}",
+		"other": "Se encontraron {count} resultados en {version}"
+	},
 	"Loading {version}...": "Cargando {version}...",
 	"Search": "Buscar",
 	"Use this to select the term you want to search for.": "Use esto para seleccionar el término que quiere buscar.",
@@ -119,7 +122,10 @@
 	"Not Active": "Inactivo",
 	"Cached Files:": "Archivos en caché:",
 	"Caches:": "Cachés:",
-	"{count} files": "{count} archivos",
+	"{count} files": {
+		"one": "{count} archivo",
+		"other": "{count} archivos"
+	},
 	"Offline Ready:": "Listo sin conexión:",
 	"Yes": "Sí",
 	"No": "No",
@@ -157,15 +163,23 @@
 	"KJV translations": "Traducciones en la KJV",
 	"Strong's Derivation": "Derivación de Strong",
 	"Translation": "Traducción",
-	"Found {count} use in {version}:": "Se encontró {count} uso en {version}:",
-	"Found {count} uses in {version}:": "Se encontraron {count} usos en {version}:",
-	"Loading {count} search result...": "Cargando {count} resultado de búsqueda...",
-	"Loading {count} search results...": "Cargando {count} resultados de búsqueda...",
-	"Find {count} use": "Buscar {count} uso",
-	"Find {count} uses": "Buscar {count} usos",
+	"Found {count} uses in {version}:": {
+		"one": "Se encontró {count} uso en {version}:",
+		"other": "Se encontraron {count} usos en {version}:"
+	},
+	"Loading {count} search results...": {
+		"one": "Cargando {count} resultado de búsqueda...",
+		"other": "Cargando {count} resultados de búsqueda..."
+	},
+	"Find {count} uses": {
+		"one": "Buscar {count} uso",
+		"other": "Buscar {count} usos"
+	},
 	"(slow!)": "(¡lento!)",
-	"Loading {count} use...": "Cargando {count} uso...",
-	"Loading {count} uses...": "Cargando {count} usos...",
+	"Loading {count} uses...": {
+		"one": "Cargando {count} uso...",
+		"other": "Cargando {count} usos..."
+	},
 	"clicked word": "palabra seleccionada",
 	"Uses": "Usos",
 	"Total": "Total",

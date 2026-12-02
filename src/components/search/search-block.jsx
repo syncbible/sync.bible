@@ -12,7 +12,7 @@ import SortForm from '../sort-form';
 import bible from '../../data/bible.js';
 import { selectWord } from '../../actions';
 import { getReferenceFromSearchResult } from '../../lib/reference';
-import { useTranslate } from '../../lib/i18n';
+import { useTranslate, useTranslatePlural } from '../../lib/i18n';
 
 const groupResultsByStrongs = ( results ) => {
 	const grouped = {};
@@ -37,6 +37,7 @@ const groupResultsByStrongs = ( results ) => {
 const SearchBlock = ( props ) => {
 	const dispatch = useDispatch();
 	const t = useTranslate();
+	const tn = useTranslatePlural();
 	const interfaceLanguage = useSelector(
 		( state ) => state.settings.interfaceLanguage
 	);
@@ -223,10 +224,12 @@ const SearchBlock = ( props ) => {
 	return (
 		<div dir={ bible.isRtlVersion( interfaceLanguage ) ? 'rtl' : 'ltr' }>
 			<InlineResultsToggle />
-			{ t( 'Found {count} results in {version}', {
-				count: results.length,
-				version: props.data.version,
-			} ) }{ ' ' }
+			{ tn(
+				'Found {count} result in {version}',
+				'Found {count} results in {version}',
+				results.length,
+				{ version: props.data.version }
+			) }{ ' ' }
 			{ strongsNumbers.length > 0 && (
 				<SortForm
 					sortBy={ sortBy }

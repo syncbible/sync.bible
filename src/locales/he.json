@@ -57,7 +57,10 @@
 	"All books": "כל הספרים",
 	"Reference": "הפניה",
 	"Strongs": "סטרונג",
-	"Found {count} results in {version}": "נמצאו {count} תוצאות ב־{version}",
+	"Found {count} results in {version}": {
+		"one": "נמצאה תוצאה אחת ב־{version}",
+		"other": "נמצאו {count} תוצאות ב־{version}"
+	},
 	"Loading {version}...": "טוען את {version}...",
 	"Search": "חיפוש",
 	"Use this to select the term you want to search for.": "השתמשו בזה כדי לבחור את המונח שברצונכם לחפש.",
@@ -119,7 +122,10 @@
 	"Not Active": "לא פעיל",
 	"Cached Files:": "קבצים במטמון:",
 	"Caches:": "מטמונים:",
-	"{count} files": "{count} קבצים",
+	"{count} files": {
+		"one": "קובץ אחד",
+		"other": "{count} קבצים"
+	},
 	"Offline Ready:": "מוכן לעבודה לא מקוונת:",
 	"Yes": "כן",
 	"No": "לא",
@@ -157,15 +163,23 @@
 	"KJV translations": "תרגומים ב־KJV",
 	"Strong's Derivation": "גזירה לפי סטרונג",
 	"Translation": "תרגום",
-	"Found {count} use in {version}:": "נמצאה הופעה {count} ב־{version}:",
-	"Found {count} uses in {version}:": "נמצאו {count} הופעות ב־{version}:",
-	"Loading {count} search result...": "טוען תוצאת חיפוש {count}...",
-	"Loading {count} search results...": "טוען {count} תוצאות חיפוש...",
-	"Find {count} use": "מציאת הופעה {count}",
-	"Find {count} uses": "מציאת {count} הופעות",
+	"Found {count} uses in {version}:": {
+		"one": "נמצאה הופעה אחת ב־{version}:",
+		"other": "נמצאו {count} הופעות ב־{version}:"
+	},
+	"Loading {count} search results...": {
+		"one": "טוען תוצאת חיפוש אחת...",
+		"other": "טוען {count} תוצאות חיפוש..."
+	},
+	"Find {count} uses": {
+		"one": "מציאת הופעה אחת",
+		"other": "מציאת {count} הופעות"
+	},
 	"(slow!)": "(איטי!)",
-	"Loading {count} use...": "טוען הופעה {count}...",
-	"Loading {count} uses...": "טוען {count} הופעות...",
+	"Loading {count} uses...": {
+		"one": "טוען הופעה אחת...",
+		"other": "טוען {count} הופעות..."
+	},
 	"clicked word": "המילה שנלחצה",
 	"Uses": "הופעות",
 	"Total": "סה״כ",

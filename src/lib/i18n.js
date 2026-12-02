@@ -92,22 +92,71 @@ export const getLocaleForVersion = ( version ) => {
  * @param {Object} vars   Values for {placeholders} in the text.
  * @return {string} The translated text.
  */
+const fillPlaceholders = ( text, vars ) => {
+	if ( ! vars ) {
+		return text;
+	}
+	return text.replace( /\{(\w+)\}/g, ( match, name ) =>
+		typeof vars[ name ] !== 'undefined' && vars[ name ] !== null
+			? String( vars[ name ] )
+			: match
+	);
+};
+
 export const translate = ( locale, text, vars ) => {
 	const strings = locales[ locale ] || {};
-	let result =
+	const result =
 		typeof strings[ text ] === 'string' && strings[ text ] !== ''
 			? strings[ text ]
 			: text;
 
-	if ( vars ) {
-		result = result.replace( /\{(\w+)\}/g, ( match, name ) =>
-			typeof vars[ name ] !== 'undefined' && vars[ name ] !== null
-				? String( vars[ name ] )
-				: match
-		);
+	return fillPlaceholders( result, vars );
+};
+
+const pluralRules = {};
+
+const getPluralCategory = ( locale, count ) => {
+	try {
+		if ( ! pluralRules[ locale ] ) {
+			pluralRules[ locale ] = new Intl.PluralRules( locale );
+		}
+		return pluralRules[ locale ].select( count );
+	} catch {
+		return count === 1 ? 'one' : 'other';
+	}
+};
+
+/**
+ * Translate a string that depends on a number.
+ *
+ * Locale files key these by the English plural. The value is either a
+ * string, for languages where the wording doesn't change with the number,
+ * or an object keyed by Intl.PluralRules category (zero, one, two, few,
+ * many, other). A missing category falls back to `other`, then to English.
+ *
+ * @param {string} locale   Locale code.
+ * @param {string} singular The English singular, e.g. 'Find {count} use'.
+ * @param {string} plural   The English plural, e.g. 'Find {count} uses'.
+ * @param {number} count    The number that picks the form.
+ * @param {Object} vars     Values for other {placeholders}.
+ * @return {string} The translated text, with {count} filled in.
+ */
+export const translatePlural = ( locale, singular, plural, count, vars ) => {
+	const strings = locales[ locale ] || {};
+	const forms = strings[ plural ];
+	let result;
+
+	if ( typeof forms === 'string' && forms !== '' ) {
+		result = forms;
+	} else if ( forms && typeof forms === 'object' ) {
+		result = forms[ getPluralCategory( locale, count ) ] || forms.other;
 	}
 
-	return result;
+	if ( ! result ) {
+		result = count === 1 ? singular : plural;
+	}
+
+	return fillPlaceholders( result, { ...vars, count } );
 };
 
 /**
@@ -138,6 +187,19 @@ export const useTranslate = () => {
 	const locale = useLocale();
 	return useCallback(
 		( text, vars ) => translate( locale, text, vars ),
+		[ locale ]
+	);
+};
+
+/**
+ * @return {Function} tn( singular, plural, count, vars ) for the current
+ *                    interface language.
+ */
+export const useTranslatePlural = () => {
+	const locale = useLocale();
+	return useCallback(
+		( singular, plural, count, vars ) =>
+			translatePlural( locale, singular, plural, count, vars ),
 		[ locale ]
 	);
 };

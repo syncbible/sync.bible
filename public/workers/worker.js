@@ -128,27 +128,72 @@ function getResultsForWord( parameters, versionData ) {
 	return resultData.sort( sortReferences );
 }
 
+// Bible data, keyed by version. The worker loads each version once and keeps
+// it, so the main thread doesn't have to copy a whole Bible for every search.
+const versionData = {};
+const versionLoading = {};
+
+function getVersionData( dataKey, sentData ) {
+	if ( sentData ) {
+		// The main thread has an edited copy, so use that from now on.
+		versionData[ dataKey ] = sentData;
+	}
+	if ( versionData[ dataKey ] ) {
+		return Promise.resolve( versionData[ dataKey ] );
+	}
+	if ( ! versionLoading[ dataKey ] ) {
+		versionLoading[ dataKey ] = fetch( '../bibles/' + dataKey + '.json' )
+			.then( function ( response ) {
+				if ( ! response.ok ) {
+					throw new Error( 'Response status: ' + response.status );
+				}
+				return response.json();
+			} )
+			.then( function ( json ) {
+				// Don't overwrite an edited copy that arrived while loading.
+				if ( ! versionData[ dataKey ] ) {
+					versionData[ dataKey ] = json.books ? json.books : json;
+				}
+				return versionData[ dataKey ];
+			} )
+			.finally( function () {
+				delete versionLoading[ dataKey ];
+			} );
+	}
+	return versionLoading[ dataKey ];
+}
+
+// Handle messages one at a time, in order.
+let queue = Promise.resolve();
+
 self.addEventListener(
 	'message',
 	function ( e ) {
-		let result;
-		if ( e.data.task === 'search' ) {
-			result = javascripture.api.search.getReferences(
-				e.data.parameters,
-				e.data.data
-			);
-		}
-		if ( e.data.task === 'word' ) {
-			result = getResultsForWord( e.data.parameters, e.data.data );
+		const { task, parameters, dataKey, data } = e.data;
+		if ( task !== 'search' && task !== 'word' ) {
+			return;
 		}
 
-		if ( result ) {
-			self.postMessage( {
-				task: e.data.task,
-				parameters: e.data.parameters,
-				result: result,
+		queue = queue
+			.then( function () {
+				return getVersionData( dataKey, data );
+			} )
+			.then( function ( loadedData ) {
+				if ( task === 'search' ) {
+					return javascripture.api.search.getReferences(
+						parameters,
+						loadedData
+					);
+				}
+				return getResultsForWord( parameters, loadedData );
+			} )
+			.catch( function ( error ) {
+				console.error( 'Worker failed to load ' + dataKey, error );
+				return [];
+			} )
+			.then( function ( result ) {
+				self.postMessage( { task, parameters, result } );
 			} );
-		}
 	},
 	false
 );

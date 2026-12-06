@@ -21,7 +21,19 @@ import {
 import { isValidWord } from '../lib/word.js';
 import bible from '../data/bible.js';
 
-const cacheKey = 'sync.bible.26.bad4d1ee';
+// Bibles and data files live in their own cache, which only changes when the
+// files in public/bibles or public/data change (see scripts/update-cache-version.js).
+const dataCacheKey = 'sync.bible.data.dev';
+
+function saveToCache( url, response ) {
+	if ( typeof caches === 'undefined' ) {
+		return;
+	}
+	caches
+		.open( dataCacheKey )
+		.then( ( cache ) => cache.put( url, response ) )
+		.catch( ( error ) => console.log( error.message ) );
+}
 
 export const goToReferenceAction = ( reference, targetColumn ) => {
 	return function ( dispatch, getState ) {
@@ -286,16 +298,31 @@ export const findSimilarReferences = ( reference ) => {
 	};
 };
 
+// The data object the worker currently holds for each key. Copying a whole
+// Bible into the worker is slow (hundreds of ms on the main thread), so the
+// worker fetches each version itself and keeps it. We only send data across
+// when it has been edited in this session (e.g. NMV_strongs word fixes).
+const pristineData = new WeakSet(); // Data exactly as loaded from bibles/*.json.
+const workerDataSent = {};
+
 function postMessageToWorker( task, parameters, state ) {
-	let data = state.data[ parameters.version ];
-	if ( parameters.version === 'LC' ) {
-		data = state.data[ 'original' ];
+	const dataKey =
+		parameters.version === 'LC' ? 'original' : parameters.version;
+	const data = state.data[ dataKey ];
+	const message = { task, parameters, dataKey };
+
+	const isEdited =
+		data &&
+		typeof data === 'object' &&
+		Object.keys( data ).length > 0 && // Not the empty "loading" placeholder.
+		! pristineData.has( data );
+	if ( isEdited && workerDataSent[ dataKey ] !== data ) {
+		// Edited in this session, so the file on the server is out of date.
+		message.data = data;
+		workerDataSent[ dataKey ] = data;
 	}
-	worker.postMessage( {
-		task,
-		parameters,
-		data,
-	} );
+
+	worker.postMessage( message );
 }
 
 export const getResultsForWord = ( versionData, strongsNumber ) => {
@@ -584,20 +611,19 @@ export const fetchData = ( key ) => {
 		dispatch( requestData( key ) );
 
 		try {
-			const response = await fetch( `bibles/${ key }.json` );
+			const url = `bibles/${ key }.json`;
+			const response = await fetch( url );
 			if ( ! response.ok ) {
 				throw new Error( `Response status: ${ response.status }` );
 			}
 
+			// Save the response we already have, rather than downloading it again.
+			saveToCache( url, response.clone() );
+
 			const json = await response.json();
-			if ( json.books ) {
-				dispatch( receiveData( key, json.books ) );
-			} else {
-				dispatch( receiveData( key, json ) );
-			}
-			caches.open( cacheKey ).then( function ( cache ) {
-				return cache.addAll( [ 'bibles/' + key + '.json' ] );
-			} );
+			const books = json.books ? json.books : json;
+			pristineData.add( books );
+			dispatch( receiveData( key, books ) );
 		} catch ( error ) {
 			console.log( error.message );
 		}
@@ -605,16 +631,15 @@ export const fetchData = ( key ) => {
 		// If we load NMV_strongs, we need to load the translation data as well.
 		if ( key === 'NMV_strongs' ) {
 			try {
-				const response = await fetch( 'data/farsi-translations.json' );
+				const url = 'data/farsi-translations.json';
+				const response = await fetch( url );
 				if ( ! response.ok ) {
 					throw new Error( `Response status: ${ response.status }` );
 				}
 
+				saveToCache( url, response.clone() );
 				const json = await response.json();
 				dispatch( receiveData( 'farsiTranslations', json ) );
-				caches.open( cacheKey ).then( function ( cache ) {
-					return cache.addAll( [ 'data/farsi-translations.json' ] );
-				} );
 			} catch ( error ) {
 				console.log( error.message );
 			}
@@ -630,7 +655,8 @@ export function fetchDataAsync( key ) {
 		}
 
 		try {
-			const response = await fetch( `data/${ key }.json`, {
+			const url = `data/${ key }.json`;
+			const response = await fetch( url, {
 				mode: 'same-origin',
 				credentials: 'same-origin',
 			} );
@@ -638,12 +664,10 @@ export function fetchDataAsync( key ) {
 				throw new Error( `Response status: ${ response.status }` );
 			}
 
+			// Add to the cache - most things are already, except comparisonData.
+			saveToCache( url, response.clone() );
 			const json = await response.json();
 			dispatch( receiveData( key, json ) );
-			// Add to the cache - most things are already, except comparisonData.
-			caches.open( cacheKey ).then( function ( cache ) {
-				return cache.addAll( [ `data/${ key }.json` ] );
-			} );
 		} catch ( error ) {
 			console.error( `Failed to fetch ${ key }:`, error.message );
 			console.error( 'Full error:', error );

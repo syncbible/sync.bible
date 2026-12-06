@@ -8,7 +8,8 @@
     "prebuild": "node scripts/update-cache-version.js",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "minify-data": "node scripts/minify-data.js"
   },
   "dependencies": {
     "@emotion/styled": "^11.13.0",

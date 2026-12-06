@@ -15,7 +15,20 @@ try {
 	cacheVersion = `sync.bible.${ manualVersion }.${ Date.now() }`;
 }
 
+// Data cache version: only changes when the Bibles or data files change, so
+// users keep their downloaded Bibles across ordinary deploys.
+let dataCacheVersion;
+try {
+	const bibles = execSync('git rev-parse --short HEAD:public/bibles').toString().trim();
+	const data = execSync('git rev-parse --short HEAD:public/data').toString().trim();
+	dataCacheVersion = `sync.bible.data.${ bibles }.${ data }`;
+} catch (error) {
+	// Fallback to the app version if not in git repo
+	dataCacheVersion = `sync.bible.data.${ cacheVersion }`;
+}
+
 console.log(`Updating cache version to: ${ cacheVersion }`);
+console.log(`Updating data cache version to: ${ dataCacheVersion }`);
 
 // Update service worker
 const swPath = './public/sw.js';
@@ -24,14 +37,18 @@ swContent = swContent.replace(
 	/const CACHE_VERSION = ['"][^'"]*['"];/,
 	`const CACHE_VERSION = '${ cacheVersion }';`
 );
+swContent = swContent.replace(
+	/const DATA_CACHE_VERSION = ['"][^'"]*['"];/,
+	`const DATA_CACHE_VERSION = '${ dataCacheVersion }';`
+);
 writeFileSync(swPath, swContent);
 
 // Update actions file
 const actionsPath = './src/actions/index.js';
 let actionsContent = readFileSync(actionsPath, 'utf8');
 actionsContent = actionsContent.replace(
-	/const cacheKey = ['"][^'"]*['"];/,
-	`const cacheKey = '${ cacheVersion }';`
+	/const dataCacheKey = ['"][^'"]*['"];/,
+	`const dataCacheKey = '${ dataCacheVersion }';`
 );
 writeFileSync(actionsPath, actionsContent);
 

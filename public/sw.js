@@ -1,8 +1,13 @@
-// Simple cache version - automatically generated from build
+// Cache versions - automatically generated from build (scripts/update-cache-version.js).
+// CACHE_VERSION changes with every build and holds the app itself.
+// DATA_CACHE_VERSION only changes when files in public/bibles or public/data
+// change, so downloaded Bibles survive deploys of new app code.
 const CACHE_VERSION = 'sync.bible.25.ff8b912';
+const DATA_CACHE_VERSION = 'sync.bible.data.dev';
 const CACHE_NAME = CACHE_VERSION;
+const DATA_CACHE_NAME = DATA_CACHE_VERSION;
 
-// Files to cache
+// App files to cache
 const FILES_TO_CACHE = [
 	'/',
 	'/index.html',
@@ -10,32 +15,59 @@ const FILES_TO_CACHE = [
 	'/syncbible.svg',
 	'/assets/index.js',
 	'/assets/index.css',
-	'/data/strongsObjectWithFamilies.json',
-	'/data/strongsDictionary.json',
-	'/data/crossReferences.json',
-	'/data/lemmas.json',
 	'/api/searchApi.js',
 	'/workers/worker.js',
 ];
 
+// Data files to cache
+const DATA_FILES_TO_CACHE = [
+	'/data/strongsObjectWithFamilies.json',
+	'/data/strongsDictionary.json',
+	'/data/crossReferences.json',
+	'/data/lemmas.json',
+];
+
+function isDataRequest( url ) {
+	const { origin, pathname } = new URL( url );
+	return (
+		origin === self.location.origin &&
+		( pathname.startsWith( '/bibles/' ) || pathname.startsWith( '/data/' ) )
+	);
+}
+
 // Install - cache files
 self.addEventListener( 'install', ( event ) => {
 	event.waitUntil(
-		caches.open( CACHE_NAME ).then( ( cache ) => {
-			return cache.addAll( FILES_TO_CACHE );
-		} )
+		Promise.all( [
+			caches
+				.open( CACHE_NAME )
+				.then( ( cache ) => cache.addAll( FILES_TO_CACHE ) ),
+			caches.open( DATA_CACHE_NAME ).then( async ( cache ) => {
+				// Only download data files we don't already have.
+				const missing = [];
+				for ( const file of DATA_FILES_TO_CACHE ) {
+					if ( ! ( await cache.match( file ) ) ) {
+						missing.push( file );
+					}
+				}
+				return cache.addAll( missing );
+			} ),
+		] )
 	);
 	// Force the waiting service worker to become the active service worker
 	self.skipWaiting();
 } );
 
-// Activate - clean up old caches
+// Activate - clean up old caches, keeping the current app and data caches
 self.addEventListener( 'activate', ( event ) => {
 	event.waitUntil(
 		caches.keys().then( ( cacheNames ) => {
 			return Promise.all(
 				cacheNames.map( ( cacheName ) => {
-					if ( cacheName !== CACHE_NAME ) {
+					if (
+						cacheName !== CACHE_NAME &&
+						cacheName !== DATA_CACHE_NAME
+					) {
 						return caches.delete( cacheName );
 					}
 				} )
@@ -48,6 +80,14 @@ self.addEventListener( 'activate', ( event ) => {
 
 // Fetch - serve from cache, fallback to network
 self.addEventListener( 'fetch', ( event ) => {
+	if ( event.request.method !== 'GET' ) {
+		return;
+	}
+
+	const targetCache = isDataRequest( event.request.url )
+		? DATA_CACHE_NAME
+		: CACHE_NAME;
+
 	event.respondWith(
 		caches.match( event.request ).then( ( response ) => {
 			// If we have a cached response, return it
@@ -65,7 +105,7 @@ self.addEventListener( 'fetch', ( event ) => {
 				// Cache responses for same-origin requests
 				if ( event.request.url.startsWith( self.location.origin ) ) {
 					const responseToCache = networkResponse.clone();
-					caches.open( CACHE_NAME ).then( ( cache ) => {
+					caches.open( targetCache ).then( ( cache ) => {
 						cache.put( event.request, responseToCache );
 					} );
 				}

@@ -1,7 +1,7 @@
 // External
 import PropTypes from 'prop-types';
 import classnames from 'classnames';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector, useDispatch, useStore } from 'react-redux';
 
 // Internal
 import { addToList, addTray, goToReferenceAction } from '../../actions';
@@ -11,7 +11,9 @@ import { getCrossReferences } from '../../lib/cross-references';
 
 const VerseNumber = ( { book, chapter, verse, columnIndex } ) => {
 	const dispatch = useDispatch();
-	const data = useSelector( ( state ) => state.data );
+	// Read the data when clicked, rather than re-rendering every verse number
+	// whenever any data loads.
+	const store = useStore();
 	const inSync = useSelector( ( state ) => state.settings.inSync );
 	const targetColumn = useSelector(
 		( state ) => state.settings.targetColumn
@@ -26,7 +28,11 @@ const VerseNumber = ( { book, chapter, verse, columnIndex } ) => {
 				data: {
 					reference: { book, chapter, verse },
 				},
-				results: getCrossReferences( data, { book, chapter, verse } ),
+				results: getCrossReferences( store.getState().data, {
+					book,
+					chapter,
+					verse,
+				} ),
 				visible: true,
 			} )
 		);

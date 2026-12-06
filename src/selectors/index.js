@@ -135,20 +135,3 @@ export const selectAllSettings = createSelector(
 		sidebarWidth: settings.sidebarWidth,
 	})
 );
-
-// Combined selector for Verse component to reduce subscriptions
-// Returns all data needed by Verse in a single subscription
-export const selectVerseComponentData = createSelector(
-	[
-		selectData,
-		selectLCData,
-		selectFarsiTranslations,
-		selectStrongsObjectWithFamilies,
-	],
-	(data, lcData, farsiTranslations, strongsObjectWithFamilies) => ({
-		data,
-		lcData,
-		farsiTranslations,
-		strongsObjectWithFamilies,
-	})
-);

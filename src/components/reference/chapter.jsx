@@ -1,7 +1,7 @@
 // External
 import React, { useEffect, useRef, Fragment, useMemo } from 'react';
 import { Waypoint } from 'react-waypoint';
-import { useDispatch, useSelector, shallowEqual } from 'react-redux';
+import { useDispatch, useSelector, useStore, shallowEqual } from 'react-redux';
 import PropTypes from 'prop-types';
 import { Virtuoso } from 'react-virtuoso';
 
@@ -21,6 +21,18 @@ import copyToClipboardHelper from '../../lib/copy-to-clipboard-helper';
 import { DOCK_HEIGHT } from '../../constants/dimensions';
 import { getChapterText } from '../../lib/reference-text';
 
+// The data files needed to show every column, e.g. LC needs original and LC.
+function getDataKeysForReference( reference ) {
+	const keys = [];
+	( reference || [] ).forEach( ( { book, version } ) => {
+		keys.push( mapVersionToData( book, version ) );
+		if ( version === 'LC' ) {
+			keys.push( 'LC' );
+		}
+	} );
+	return keys;
+}
+
 function getLanguageFromVersion( version, book ) {
 	if ( version === 'original' ) {
 		if ( bible.Data.otBooks.indexOf( book ) > -1 ) {
@@ -33,36 +45,40 @@ function getLanguageFromVersion( version, book ) {
 }
 
 const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
-	const { reference, data, inSync } = useSelector(
+	const { reference, inSync } = useSelector(
 		( state ) => ( {
 			reference: state.reference,
-			data: state.data,
 			inSync: state.settings.inSync,
 		} ),
 		shallowEqual
 	);
 
-	// Guard against null/undefined reference during initialization
-	if ( ! reference || ! Array.isArray( reference ) ) {
-		return null;
-	}
+	// Which of the data files the columns need haven't been requested yet.
+	// This is a string so the component only re-renders when the list changes,
+	// not every time any data finishes loading.
+	const missingDataKeys = useSelector( ( state ) =>
+		getDataKeysForReference( state.reference )
+			.filter( ( dataKey ) => ! state.data[ dataKey ] )
+			.join( ',' )
+	);
+	const store = useStore();
+	const dispatch = useDispatch();
 
-	const currentReference = reference[ index ];
+	// used to scroll to the current chapter
+	const currentRef = useRef();
 
-	// Guard against null reference during initialization
-	if ( ! currentReference ) {
-		return null;
-	}
+	// Only dispatch fetches for versions we don't have yet
+	useEffect( () => {
+		if ( missingDataKeys ) {
+			missingDataKeys.split( ',' ).forEach( ( dataKey ) => {
+				dispatch( fetchData( dataKey ) );
+			} );
+		}
+	}, [ missingDataKeys, dispatch ] );
 
-	// Guard against missing book or chapter
-	if ( ! book || ! chapter ) {
-		return null;
-	}
-
-	const version = currentReference.version;
-	const startVerse = currentReference.verse;
-	const endVerse = currentReference.endVerse;
-	const numberOfVerses = getNumberOfVerses( { book, chapter } );
+	const currentReference = reference?.[ index ];
+	const numberOfVerses =
+		book && chapter ? getNumberOfVerses( { book, chapter } ) : 0;
 
 	// Memoize verseMap to avoid recreating on every render
 	const verseMap = useMemo( () => {
@@ -73,42 +89,36 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 		return map;
 	}, [ numberOfVerses ] );
 
-	const dispatch = useDispatch();
+	const startVerse = currentReference?.verse;
+	const endVerse = currentReference?.endVerse;
 
-	// used to scroll to the current chapter
-	const currentRef = useRef();
-
-	// Memoize the versions that need to be fetched to avoid re-dispatching
-	const versionsToFetch = useMemo( () => {
-		const toFetch = [];
-		reference.forEach( ( { book, version } ) => {
-			const dataKey = mapVersionToData( book, version );
-			// Only add to fetch list if data doesn't exist
-			if ( ! data[ dataKey ] ) {
-				toFetch.push( { dataKey, version } );
-			}
-			// LC needs both original and LC data
-			if ( version === 'LC' && ! data[ 'LC' ] ) {
-				toFetch.push( { dataKey: 'LC', version: 'LC' } );
-			}
+	// Filter verses if we have a range
+	const filteredVerses = useMemo( () => {
+		if ( ! endVerse || ! startVerse ) {
+			return verseMap;
+		}
+		return verseMap.filter( ( verse, verseNumber ) => {
+			return verseNumber + 1 >= startVerse && verseNumber < endVerse;
 		} );
-		return toFetch;
-	}, [ reference, data ] );
-
-	// Only dispatch fetches for versions we don't have yet
-	useEffect( () => {
-		versionsToFetch.forEach( ( { dataKey } ) => {
-			dispatch( fetchData( dataKey ) );
-		} );
-	}, [ versionsToFetch, dispatch ] );
+	}, [ verseMap, startVerse, endVerse ] );
 
 	useEffect( () => {
-		scrollToCurrentChapter();
+		if ( currentReference ) {
+			scrollToCurrentChapter();
+		}
 	}, [
-		currentReference.book,
-		currentReference.chapter,
-		currentReference.verse,
+		currentReference?.book,
+		currentReference?.chapter,
+		currentReference?.verse,
 	] );
+
+	// Guard against missing reference, book or chapter during initialization.
+	// (After all the hooks, so they always run in the same order.)
+	if ( ! currentReference || ! book || ! chapter ) {
+		return null;
+	}
+
+	const version = currentReference.version;
 
 	const scrollToCurrentChapter = () => {
 		const currrentChapter = currentRef.current;
@@ -161,7 +171,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 				: referenceToCopy;
 		const chapterText = getChapterText( {
 			...chapterReference,
-			data,
+			data: store.getState().data,
 		} );
 
 		if ( chapterText ) {
@@ -202,16 +212,6 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 				} ) }
 			</div>
 		);
-
-		// Filter verses if we have a range
-		const filteredVerses = useMemo( () => {
-			if ( ! endVerse || ! startVerse ) {
-				return verseMap;
-			}
-			return verseMap.filter( ( verse, verseNumber ) => {
-				return verseNumber + 1 >= startVerse && verseNumber < endVerse;
-			} );
-		}, [ verseMap, startVerse, endVerse ] );
 
 		const renderSyncVerse = ( verseIndex ) => {
 			const verseNumber = useVirtualization
@@ -355,16 +355,6 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 	};
 
 	const getDifferentVerses = ( version ) => {
-		// Filter verses if we have a range
-		const filteredVerses = useMemo( () => {
-			if ( ! endVerse || ! startVerse ) {
-				return verseMap;
-			}
-			return verseMap.filter( ( verse, verseNumber ) => {
-				return verseNumber + 1 >= startVerse && verseNumber < endVerse;
-			} );
-		}, [ verseMap, startVerse, endVerse ] );
-
 		const renderVerse = ( verseIndex ) => {
 			const verseNumber = useVirtualization
 				? filteredVerses[ verseIndex ]

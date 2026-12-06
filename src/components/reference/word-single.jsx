@@ -34,9 +34,6 @@ const WordSingleComponent = ( props ) => {
 		window.updateAppComponent( 'highlightedWord', '' );
 	}, [] );
 
-	const highlightWord = useCallback( () => {
-		window.updateAppComponent( 'highlightedWord', lemmaArray );
-	}, [ lemmaArray ] );
 
 	const parseTranslations = useCallback(
 		( farsiTranslations ) => {
@@ -54,49 +51,56 @@ const WordSingleComponent = ( props ) => {
 		[]
 	);
 
-	// Memoize expensive title computation
-	const titleText = useMemo( () => {
-		let text = '';
+	// Build the tooltip when the word is hovered, rather than for every word
+	// on the page up front (it parses the morphology, which adds up across
+	// thousands of words).
+	const highlightWord = useCallback(
+		( event ) => {
+			window.updateAppComponent( 'highlightedWord', lemmaArray );
 
-		if ( lemmaArray.length > 0 ) {
-			text += lemmaArray
-				.map( ( oneLemma ) => {
-					let extraTitleText = oneLemma;
-					if ( morph ) {
-						extraTitleText += '  |  ' + morph;
+			let text = '';
 
-						const morphDesc = morphology(
-							morph,
-							'noLinks',
-							oneLemma
-						);
-						if ( morphDesc ) {
-							extraTitleText += '  |  ' + morphDesc;
+			if ( lemmaArray.length > 0 ) {
+				text += lemmaArray
+					.map( ( oneLemma ) => {
+						let extraTitleText = oneLemma;
+						if ( morph ) {
+							extraTitleText += '  |  ' + morph;
+
+							const morphDesc = morphology(
+								morph,
+								'noLinks',
+								oneLemma
+							);
+							if ( morphDesc ) {
+								extraTitleText += '  |  ' + morphDesc;
+							}
 						}
-					}
-					return extraTitleText;
-				} )
-				.join( ', ' );
-		}
-
-		// Check the translations have loaded.
-		if (
-			version === 'NMV_strongs' &&
-			farsiTranslations &&
-			farsiTranslations[ word ]
-		) {
-			text += '  |  ' + farsiTranslations[ word ].translation;
-
-			const listOfTranslations = parseTranslations(
-				farsiTranslations[ word ]
-			);
-			if ( listOfTranslations.length > 0 ) {
-				text += '  |  ' + listOfTranslations;
+						return extraTitleText;
+					} )
+					.join( ', ' );
 			}
-		}
 
-		return text;
-	}, [ lemmaArray, morph, version, word, farsiTranslations, parseTranslations ] );
+			// Check the translations have loaded.
+			if (
+				version === 'NMV_strongs' &&
+				farsiTranslations &&
+				farsiTranslations[ word ]
+			) {
+				text += '  |  ' + farsiTranslations[ word ].translation;
+
+				const listOfTranslations = parseTranslations(
+					farsiTranslations[ word ]
+				);
+				if ( listOfTranslations.length > 0 ) {
+					text += '  |  ' + listOfTranslations;
+				}
+			}
+
+			event.currentTarget.title = text;
+		},
+		[ lemmaArray, morph, version, word, farsiTranslations, parseTranslations ]
+	);
 
 	// Memoize expensive className computation
 	const className = useMemo( () => {
@@ -164,7 +168,6 @@ const WordSingleComponent = ( props ) => {
 			onMouseOver={ highlightWord }
 			onMouseOut={ clearHighlightWord }
 			onClick={ handleClick }
-			title={ titleText }
 			key={ lemma }
 		>
 			{ wordText }

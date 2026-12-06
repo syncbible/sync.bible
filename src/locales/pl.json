@@ -207,5 +207,12 @@
 	"Versions": "Przekłady",
 	"Settings": "Ustawienia",
 	"Help": "Pomoc",
-	"Show": "Pokaż"
+	"Show": "Pokaż",
+	"Word tree": "Drzewo słów",
+	"Words before": "Słowa przed",
+	"Words after": "Słowa po",
+	"+{count} more": "+{count} więcej",
+	"{count} uses – click to fold": "{count} wystąpień – kliknij, aby zwinąć",
+	"No uses found in {version}.": "Nie znaleziono wystąpień w {version}.",
+	"The word tree will appear when you have searched for the word.": "Drzewo słów pojawi się po wyszukaniu słowa."
 }

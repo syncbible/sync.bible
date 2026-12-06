@@ -7,6 +7,7 @@ import PropTypes from 'prop-types';
 import Translate from '../svg/translate';
 import Search from '../svg/search';
 import Stats from '../svg/stats';
+import WordTreeIcon from '../svg/word-tree';
 import styles from './styles.module.scss';
 import SearchLink from '../search-link';
 import InlineResultsToggle from '../inline-results-toggle';
@@ -14,6 +15,7 @@ import SortForm from '../sort-form';
 import { searchForWord, addSearchResults } from '../../actions';
 import MoreDetails from './more-details';
 import WordStats from './word-stats';
+import WordTree from '../word-tree';
 import bible from '../../data/bible.js';
 import { getReferenceFromSearchResult, getVerseData } from '../../lib/reference';
 import { useTranslate, useTranslatePlural } from '../../lib/i18n';
@@ -244,6 +246,25 @@ const WordBlockDetails = ( {
 			);
 		}
 
+		if ( activeTab === 'tree' ) {
+			if ( Array.isArray( resultsFromProps ) ) {
+				return (
+					<WordTree
+						strongsNumber={ strongsNumber }
+						version={ version }
+						results={ resultsFromProps }
+					/>
+				);
+			}
+			return (
+				<p>
+					{ t(
+						'The word tree will appear when you have searched for the word.'
+					) }
+				</p>
+			);
+		}
+
 		if ( activeTab === 'stats' ) {
 			if ( results ) {
 				return (
@@ -281,6 +302,13 @@ const WordBlockDetails = ( {
 					onClick={ () => setActiveTab( 'stats' ) }
 				>
 					<Stats />
+				</a>
+				<a
+					className={ activeTab === 'tree' ? styles.active : '' }
+					onClick={ () => setActiveTab( 'tree' ) }
+					title={ t( 'Word tree' ) }
+				>
+					<WordTreeIcon />
 				</a>
 			</div>
 			<div className={ styles.wordBlockDetails }>{ getActiveTab() }</div>

@@ -195,5 +195,12 @@
 	"Versions": "תרגומים",
 	"Settings": "הגדרות",
 	"Help": "עזרה",
-	"Show": "הצגה"
+	"Show": "הצגה",
+	"Word tree": "עץ מילים",
+	"Words before": "מילים לפני",
+	"Words after": "מילים אחרי",
+	"+{count} more": "עוד {count}",
+	"{count} uses – click to fold": "{count} שימושים – לחצו לקיפול",
+	"No uses found in {version}.": "לא נמצאו שימושים ב־{version}.",
+	"The word tree will appear when you have searched for the word.": "עץ המילים יופיע לאחר שתחפשו את המילה."
 }

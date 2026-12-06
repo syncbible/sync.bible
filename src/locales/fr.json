@@ -195,5 +195,12 @@
 	"Versions": "Versions",
 	"Settings": "Paramètres",
 	"Help": "Aide",
-	"Show": "Afficher"
+	"Show": "Afficher",
+	"Word tree": "Arbre de mots",
+	"Words before": "Mots avant",
+	"Words after": "Mots après",
+	"+{count} more": "+{count} de plus",
+	"{count} uses – click to fold": "{count} occurrences – cliquez pour replier",
+	"No uses found in {version}.": "Aucune occurrence trouvée dans {version}.",
+	"The word tree will appear when you have searched for the word.": "L’arbre de mots apparaîtra lorsque vous aurez recherché le mot."
 }

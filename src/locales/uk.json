@@ -207,5 +207,12 @@
 	"Versions": "Переклади",
 	"Settings": "Налаштування",
 	"Help": "Довідка",
-	"Show": "Показати"
+	"Show": "Показати",
+	"Word tree": "Дерево слів",
+	"Words before": "Слова перед",
+	"Words after": "Слова після",
+	"+{count} more": "ще {count}",
+	"{count} uses – click to fold": "Вживань: {count} – натисніть, щоб згорнути",
+	"No uses found in {version}.": "У {version} вживань не знайдено.",
+	"The word tree will appear when you have searched for the word.": "Дерево слів з’явиться після пошуку слова."
 }

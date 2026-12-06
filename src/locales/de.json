@@ -189,5 +189,12 @@
 	"Versions": "Übersetzungen",
 	"Settings": "Einstellungen",
 	"Help": "Hilfe",
-	"Show": "Anzeigen"
+	"Show": "Anzeigen",
+	"Word tree": "Wortbaum",
+	"Words before": "Wörter davor",
+	"Words after": "Wörter danach",
+	"+{count} more": "+{count} weitere",
+	"{count} uses – click to fold": "{count} Vorkommen – zum Einklappen klicken",
+	"No uses found in {version}.": "Keine Vorkommen in {version} gefunden.",
+	"The word tree will appear when you have searched for the word.": "Der Wortbaum erscheint, wenn du nach dem Wort gesucht hast."
 }

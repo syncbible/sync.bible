@@ -177,5 +177,12 @@
 	"Versions": "ترجمه‌ها",
 	"Settings": "تنظیمات",
 	"Help": "راهنما",
-	"Show": "نمایش"
+	"Show": "نمایش",
+	"Word tree": "درخت واژه",
+	"Words before": "واژه‌های پیشین",
+	"Words after": "واژه‌های پسین",
+	"+{count} more": "+{count} مورد دیگر",
+	"{count} uses – click to fold": "{count} کاربرد – برای جمع کردن کلیک کنید",
+	"No uses found in {version}.": "هیچ کاربردی در {version} یافت نشد.",
+	"The word tree will appear when you have searched for the word.": "درخت واژه پس از جستجوی واژه نمایش داده می‌شود."
 }

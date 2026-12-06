@@ -152,6 +152,15 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 				<strong>{ t( 'Family:' ) } </strong>
 				{ getFamily( strongsNumber, strongsWithFamilies ) }
 			</div>
+			<div>
+				<a
+					href={ `wordtree/?strongs=${ strongsNumber }` }
+					target="_blank"
+					rel="noreferrer"
+				>
+					{ t( 'Word tree' ) }
+				</a>
+			</div>
 			<br />
 			<div>
 				<strong>{ t( 'Morphology' ) }</strong>

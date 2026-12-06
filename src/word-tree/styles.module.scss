@@ -1,0 +1,185 @@
+.page {
+	background: var(--background);
+	color: var(--color);
+	display: flex;
+	flex-direction: column;
+	font-family: sans-serif;
+	height: 100vh;
+	overflow: hidden;
+	position: relative;
+}
+
+.header {
+	align-items: center;
+	background: var(--background-ui);
+	border-bottom: 1px solid var(--mid);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	padding: 8px 16px;
+}
+
+.home {
+	color: var(--color-dimmed);
+	font-size: 14px;
+	text-decoration: none;
+}
+
+.title {
+	font-size: 18px;
+}
+
+.controls {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	font-size: 14px;
+	gap: 8px 16px;
+
+	label {
+		align-items: center;
+		display: flex;
+		gap: 6px;
+	}
+}
+
+.input,
+.button {
+	background: var(--background);
+	border: 1px solid var(--mid);
+	border-radius: 4px;
+	color: var(--color);
+	font: inherit;
+	padding: 4px 6px;
+}
+
+.button {
+	cursor: pointer;
+}
+
+.depth {
+	display: inline-block;
+	min-width: 1ch;
+}
+
+.count {
+	color: var(--color-dimmed);
+}
+
+.message {
+	padding: 16px;
+}
+
+.canvas {
+	cursor: grab;
+	flex: 1;
+	touch-action: none;
+	user-select: none;
+	width: 100%;
+
+	&:active {
+		cursor: grabbing;
+	}
+}
+
+.edges line {
+	stroke: var(--color-dimmed);
+	stroke-opacity: 0.35;
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+}
+
+.path {
+	pointer-events: none;
+
+	line {
+		stroke: var(--color-bright);
+		stroke-width: 2.5;
+		vector-effect: non-scaling-stroke;
+	}
+
+	circle {
+		fill: none;
+		stroke: var(--color-bright);
+		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
+	}
+}
+
+.rootEdge {
+	stroke-dasharray: 4 3;
+}
+
+.legend .branchEdge,
+.legend .rootEdge {
+	stroke: var(--color);
+	stroke-width: 1.5;
+}
+
+.node {
+	cursor: pointer;
+
+	circle {
+		stroke: var(--background);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+}
+
+.label,
+.startLabel {
+	fill: var(--color);
+	font-size: 11px;
+	pointer-events: none;
+}
+
+.startLabel {
+	font-size: 16px;
+	font-weight: bold;
+	paint-order: stroke;
+	stroke: var(--background);
+	stroke-width: 4px;
+}
+
+.info {
+	background: var(--background-smoke);
+	border: 1px solid var(--mid);
+	border-radius: 6px;
+	bottom: 16px;
+	box-shadow: 0 2px 8px var(--shadow);
+	font-size: 13px;
+	line-height: 1.4;
+	max-height: 50vh;
+	overflow: auto;
+	padding: 12px 14px;
+	pointer-events: none;
+	position: absolute;
+	right: 16px;
+	width: min(340px, calc(100% - 32px));
+
+	h2 {
+		font-size: 16px;
+		margin-bottom: 4px;
+	}
+
+	p + p {
+		margin-top: 6px;
+	}
+}
+
+.lemma {
+	font-weight: normal;
+}
+
+.translit,
+.relation {
+	color: var(--color-dimmed);
+	font-style: italic;
+}
+
+.legend {
+	border-top: 1px solid var(--mid);
+	color: var(--color-dimmed);
+	margin-top: 10px;
+	padding-top: 8px;
+}

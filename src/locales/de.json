@@ -192,5 +192,6 @@
 	"Show all uses in the main panel": "Alle Vorkommen im Hauptbereich anzeigen",
 	"No uses of {word} in {version}.": "Keine Vorkommen von {word} in {version}.",
 	"Add to the word list in the main panel": "Zur Wortliste im Hauptbereich hinzufügen",
-	"Remove from the word list in the main panel": "Aus der Wortliste im Hauptbereich entfernen"
+	"Remove from the word list in the main panel": "Aus der Wortliste im Hauptbereich entfernen",
+	"Remove {word}": "{word} entfernen"
 }

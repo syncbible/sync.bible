@@ -11,7 +11,10 @@ import {
 	deactivateSearchSelect,
 	goToChapterAction,
 } from '../actions';
-import { getReferenceFromSearchResult } from '../lib/reference.js';
+import {
+	getReferenceFromSearchResult,
+	isWordReference,
+} from '../lib/reference.js';
 
 // Component variables
 let lastTimeStamp = 0,
@@ -33,8 +36,8 @@ const KeyboardShortcuts = () => {
 	// so neither can be a word list.
 	const isWordList = useSelector(
 		( state ) =>
-			!! state.reference?.[ 0 ]?.word ||
-			!! state.reference?.[ state.settings.targetColumn ]?.word
+			isWordReference( state.reference?.[ 0 ] ) ||
+			isWordReference( state.reference?.[ state.settings.targetColumn ] )
 	);
 
 	const goToChapter = ( event, combo ) => {

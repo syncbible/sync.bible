@@ -9,10 +9,13 @@ import bible from '../data/bible.js';
 // every use of that word in a column.
 const wordReferencePattern = /^[HG]\d+[a-z]?$/i;
 
-export const isWordReference = ( reference ) => !! reference?.word;
+// A column that lists words. Its word can be empty, when every word has been
+// removed from it.
+export const isWordReference = ( reference ) =>
+	typeof reference?.word === 'string';
 
-// A column's word is one or more Strong's numbers separated by spaces.
-export const getWords = ( word ) => word.split( ' ' );
+// A column's word is Strong's numbers separated by spaces, or empty.
+export const getWords = ( word ) => ( word ? word.split( ' ' ) : [] );
 
 // Turns typed text such as " h2265  g26 " into "H2265 G26", or null if any
 // part of it is not a Strong's number.
@@ -30,8 +33,9 @@ export const createReferenceLink = ( reference ) => {
 			'/' +
 			reference.version +
 			'/' +
-			getWords( reference.word ).join( '/' ) +
-			'/'
+			getWords( reference.word )
+				.map( ( word ) => word + '/' )
+				.join( '' )
 		);
 	}
 
@@ -319,13 +323,21 @@ export const getReferenceFromHashFragment = function ( hash ) {
 		return null;
 	}
 
-	if ( reference[ 2 ] && wordReferencePattern.test( reference[ 2 ] ) ) {
+	// A version with nothing after it is an empty word list.
+	if ( ! reference[ 2 ] ) {
+		return { version: reference[ 1 ], word: '' };
+	}
+
+	if ( wordReferencePattern.test( reference[ 2 ] ) ) {
 		const words = reference
 			.slice( 2 )
 			.filter( ( part ) => wordReferencePattern.test( part ) );
 		return {
 			version: reference[ 1 ],
-			word: words.map( ( word ) => word.toUpperCase() ).join( ' ' ),
+			// Drop repeats, e.g. from a hand-edited URL.
+			word: [ ...new Set( words.map( ( word ) => word.toUpperCase() ) ) ].join(
+				' '
+			),
 		};
 	}
 
@@ -512,11 +524,6 @@ export const goToWordHelper = (
 				: currentWords.filter(
 						( currentWord ) => ! getWords( word ).includes( currentWord )
 				  );
-
-		// A word list can't be empty, so leave the last word in place.
-		if ( newWords.length === 0 ) {
-			return reference;
-		}
 
 		return { version: reference.version, word: newWords.join( ' ' ) };
 	} );

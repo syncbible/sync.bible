@@ -137,4 +137,9 @@ function getHighlightStyle(
 	};
 }
 
-export { getHighlight, getHighlightBorder, getHighlightStyle };
+export {
+	getHighlight,
+	getHighlightBorder,
+	getHighlightStyle,
+	getClassNameWithSettings,
+};

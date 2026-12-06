@@ -3,6 +3,8 @@
 .navigation {
 	border-left: 1px solid var(--mid);
 	display: flex;
+	// Let a word list's pills scroll instead of stopping the header shrinking.
+	min-width: 0;
 
 	width: $total-column-width;
 

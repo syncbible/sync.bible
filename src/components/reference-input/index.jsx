@@ -2,6 +2,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
+import classnames from 'classnames';
 
 // Internal
 import {
@@ -10,7 +11,14 @@ import {
 	openReferenceSelectorMobile,
 } from '../../actions';
 import bible from '../../data/bible.js';
-import { parseStrongsNumbers } from '../../lib/reference';
+import {
+	getWords,
+	isWordReference,
+	parseStrongsNumbers,
+} from '../../lib/reference';
+import stripPointing from '../../lib/strip-pointing.js';
+import { getClassNameWithSettings } from '../strongs-color';
+import RemoveSvg from '../svg/remove';
 
 // Internal
 import styles from './styles.module.scss';
@@ -26,8 +34,9 @@ const getBookFromState = ( reference, scrollChapter ) => {
 	}
 };
 const getReferenceValue = ( reference, scrollChapter, version ) => {
-	if ( reference?.word ) {
-		return reference.word;
+	// A word list shows its words as pills, so the text starts empty.
+	if ( isWordReference( reference ) ) {
+		return '';
 	}
 
 	const chapter =
@@ -63,6 +72,70 @@ const ReferenceInput = ( { index } ) => {
 	);
 	const [ localReference, setLocalReference ] = useState( referenceValue );
 	const referenceInputField = useRef();
+	const columnWord = isWordReference( reference[ index ] )
+		? reference[ index ].word
+		: null;
+	// Words removed here show at once, before the slower list update lands.
+	const [ pendingWords, setPendingWords ] = useState( null );
+	const pendingNavigation = useRef();
+	const words =
+		pendingWords ?? ( columnWord === null ? null : getWords( columnWord ) );
+
+	useEffect( () => {
+		setPendingWords( null );
+	}, [ columnWord ] );
+
+	const cancelPendingNavigation = () => {
+		cancelAnimationFrame( pendingNavigation.current?.frame );
+		clearTimeout( pendingNavigation.current?.timeout );
+	};
+
+	useEffect( () => cancelPendingNavigation, [] );
+	const strongsDictionary = useSelector(
+		( state ) => state.data.strongsDictionary
+	);
+	const highlightWordsWith = useSelector(
+		( state ) => state.settings.highlightWordsWith
+	);
+	const strongsObjectWithFamilies = useSelector(
+		( state ) => state.data.strongsObjectWithFamilies
+	);
+
+	const removeWord = ( word ) => {
+		const remainingWords = words.filter( ( other ) => other !== word );
+		setPendingWords( remainingWords );
+
+		// Rebuilding the list blocks the page, so wait until the pills have
+		// been painted before changing the URL.
+		cancelPendingNavigation();
+		pendingNavigation.current = {
+			frame: requestAnimationFrame( () => {
+				pendingNavigation.current.timeout = setTimeout( () =>
+					dispatch(
+						goToWordAction(
+							remainingWords.join( ' ' ),
+							index,
+							'replace'
+						)
+					)
+				);
+			} ),
+		};
+	};
+
+	// Backspace at the start of the text removes the last word.
+	const keyDown = ( event ) => {
+		const { selectionStart, selectionEnd } = event.target;
+		if (
+			event.key === 'Backspace' &&
+			words?.length &&
+			selectionStart === 0 &&
+			selectionEnd === 0
+		) {
+			event.preventDefault();
+			removeWord( words[ words.length - 1 ] );
+		}
+	};
 
 	const change = ( event ) => {
 		setLocalReference( event.target.value );
@@ -79,7 +152,17 @@ const ReferenceInput = ( { index } ) => {
 		event.preventDefault();
 		const strongsNumbers = parseStrongsNumbers( localReference );
 		if ( strongsNumbers ) {
-			dispatch( goToWordAction( strongsNumbers, index ) );
+			// Numbers typed beside a word list's pills are added to it.
+			dispatch(
+				goToWordAction(
+					strongsNumbers,
+					index,
+					words ? 'add' : 'replace'
+				)
+			);
+			setLocalReference( '' );
+		} else if ( words && localReference.trim() === '' ) {
+			// Nothing typed: leave the word list as it is.
 		} else {
 			dispatch( goToReferenceAction( getLocalReferenceObject(), index ) );
 		}
@@ -98,16 +181,52 @@ const ReferenceInput = ( { index } ) => {
 		<div className={ styles.versionSelectorFlexible }>
 			<form
 				onSubmit={ goToReference }
-				className={ styles.versionSelectorInput }
+				className={ classnames(
+					styles.versionSelectorInput,
+					words && styles.pillsField
+				) }
+				onClick={ () => referenceInputField.current.focus() }
 			>
+				{ words &&
+					words.map( ( word ) => (
+						<span
+							key={ word }
+							className={ classnames(
+								styles.pill,
+								getClassNameWithSettings(
+									word,
+									highlightWordsWith,
+									strongsObjectWithFamilies
+								)
+							) }
+						>
+							{ strongsDictionary?.[ word ] &&
+								stripPointing( strongsDictionary[ word ].lemma ) +
+									' ' }
+							{ word }
+							<button
+								type="button"
+								className={ styles.removePill }
+								title={ t( 'Remove {word}', { word } ) }
+								aria-label={ t( 'Remove {word}', { word } ) }
+								onClick={ ( event ) => {
+									event.stopPropagation();
+									removeWord( word );
+								} }
+							>
+								<RemoveSvg />
+							</button>
+						</span>
+					) ) }
 				<input
 					type="text"
 					id="goToReference"
 					name="reference"
-					placeholder={ t( 'Type a reference' ) }
+					placeholder={ words?.length ? '' : t( 'Type a reference' ) }
 					className={ styles.input }
 					value={ localReference }
 					onChange={ change }
+					onKeyDown={ keyDown }
 					ref={ referenceInputField }
 					onFocus={ focus }
 					autoComplete="off"

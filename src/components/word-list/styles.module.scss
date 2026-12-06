@@ -1,0 +1,18 @@
+@import '../_dimensions.scss';
+
+.word-list {
+	margin: 0 auto;
+	padding-bottom: $dock-height;
+}
+
+.gap {
+	color: var(--color-dimmed);
+	padding-bottom: 0.5em;
+	padding-top: 0.5em;
+}
+
+.message {
+	color: var(--color-dimmed);
+	padding: 1em ( $column-padding * 0.5 );
+	text-align: center;
+}

@@ -5,6 +5,8 @@ import classnames from 'classnames';
 
 // Internal
 import ReferenceComponent from '../reference';
+import WordList from '../word-list';
+import { isWordReference } from '../../lib/reference';
 import styles from './styles.module.scss';
 import { DOCK_HEIGHT } from '../../constants/dimensions';
 import { useTrayDimensions } from '../../hooks/useTrayDimensions';
@@ -27,13 +29,40 @@ const ReferenceWrapper = () => {
 	}
 
 	const isSingle = reference[ 0 ]?.version === 'All';
+	const hasWordList = reference.some( isWordReference );
+	const isSyncedWordList =
+		inSync &&
+		reference.every(
+			( singleReference ) =>
+				singleReference.word && singleReference.word === reference[ 0 ].word
+		);
 
-	if ( inSync || isSingle ) {
+	if ( isSyncedWordList ) {
+		references = (
+			<WordList
+				word={ reference[ 0 ].word }
+				columns={ reference.map( ( { version }, index ) => ( {
+					version,
+					index,
+				} ) ) }
+			/>
+		);
+	} else if ( ( inSync || isSingle ) && ! hasWordList ) {
 		references = (
 			<ReferenceComponent reference={ reference[ 0 ] } index={ 0 } />
 		);
 	} else {
 		references = reference.map( ( singleReference, index ) => {
+			if ( isWordReference( singleReference ) ) {
+				return (
+					<WordList
+						word={ singleReference.word }
+						columns={ [ { version: singleReference.version, index } ] }
+						key={ index }
+					/>
+				);
+			}
+
 			return (
 				<ReferenceComponent
 					reference={ singleReference }

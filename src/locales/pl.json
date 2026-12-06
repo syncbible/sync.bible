@@ -207,5 +207,9 @@
 	"Versions": "Przekłady",
 	"Settings": "Ustawienia",
 	"Help": "Pomoc",
-	"Show": "Pokaż"
+	"Show": "Pokaż",
+	"Show all uses in the main panel": "Pokaż wszystkie wystąpienia w panelu głównym",
+	"No uses of {word} in {version}.": "Brak wystąpień {word} w {version}.",
+	"Add to the word list in the main panel": "Dodaj do listy słów w panelu głównym",
+	"Remove from the word list in the main panel": "Usuń z listy słów w panelu głównym"
 }

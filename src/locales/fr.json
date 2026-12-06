@@ -195,5 +195,9 @@
 	"Versions": "Versions",
 	"Settings": "Paramètres",
 	"Help": "Aide",
-	"Show": "Afficher"
+	"Show": "Afficher",
+	"Show all uses in the main panel": "Afficher toutes les occurrences dans le panneau principal",
+	"No uses of {word} in {version}.": "Aucune occurrence de {word} dans {version}.",
+	"Add to the word list in the main panel": "Ajouter à la liste de mots du panneau principal",
+	"Remove from the word list in the main panel": "Retirer de la liste de mots du panneau principal"
 }

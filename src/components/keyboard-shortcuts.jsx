@@ -29,8 +29,16 @@ const KeyboardShortcuts = () => {
 	const dispatch = useDispatch();
 	const targetColumn = useSelector( ( state ) => state.settings.targetColumn );
 	const referenceCount = useSelector( ( state ) => state.reference?.length || 0 );
+	const isWordList = useSelector( ( state ) => !! state.reference?.[ 0 ]?.word );
 
 	const goToChapter = ( event, combo ) => {
+		// A word list has no chapters to jump between, so start typing a
+		// reference instead.
+		if ( isWordList ) {
+			focusReferenceInput( event );
+			return;
+		}
+
 		const currentTimeStamp = Math.floor( event.timeStamp );
 
 		chapterToGoTo = combo;

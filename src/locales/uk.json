@@ -207,5 +207,9 @@
 	"Versions": "Переклади",
 	"Settings": "Налаштування",
 	"Help": "Довідка",
-	"Show": "Показати"
+	"Show": "Показати",
+	"Show all uses in the main panel": "Показати всі вживання в головній панелі",
+	"No uses of {word} in {version}.": "Немає вживань {word} у {version}.",
+	"Add to the word list in the main panel": "Додати до списку слів у головній панелі",
+	"Remove from the word list in the main panel": "Прибрати зі списку слів у головній панелі"
 }

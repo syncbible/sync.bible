@@ -177,5 +177,9 @@
 	"Versions": "譯本",
 	"Settings": "設定",
 	"Help": "說明",
-	"Show": "顯示"
+	"Show": "顯示",
+	"Show all uses in the main panel": "在主面板中顯示所有用例",
+	"No uses of {word} in {version}.": "{version} 中沒有 {word} 的用例。",
+	"Add to the word list in the main panel": "加入主面板的單字列表",
+	"Remove from the word list in the main panel": "從主面板的單字列表中移除"
 }

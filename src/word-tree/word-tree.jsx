@@ -5,17 +5,24 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	buildBranchIndex,
 	buildWordTree,
-	layoutRadial,
+	layoutTree,
 } from '../lib/word-tree.js';
 import { getStrongsColor } from '../components/strongs-color.js';
 import stripPointing from '../lib/strip-pointing.js';
 import styles from './styles.module.scss';
 
 const MAX_DEPTH = 6;
-const LABEL_SPACE = 180;
-const MIN_RING = 120;
-// Room given to each outermost word along the circle.
-const ARC_PER_LEAF = 16;
+// Room between levels for a word's label, which runs up or down the page.
+const LEVEL_GAP = 150;
+const SIBLING_GAP = 18;
+const LABEL_SPACE = 130;
+const MARGIN = 40;
+
+// A stem that leaves one word vertically and curves into the next.
+const stem = ( from, to ) => {
+	const middle = ( from.y + to.y ) / 2;
+	return `M${ from.x },${ from.y }C${ from.x },${ middle } ${ to.x },${ middle } ${ to.x },${ to.y }`;
+};
 
 const normalise = ( value ) => {
 	const match = value
@@ -102,33 +109,36 @@ export default function WordTree() {
 			data.families,
 			data.branches
 		);
-		const first = layoutRadial( tree, 1 );
-		const deepest = Math.max( ...first.map( ( node ) => node.depth ) );
-		const parents = new Set( first.map( ( node ) => node.parent ) );
-		const leaves = first.filter(
-			( node ) => node.depth > 0 && ! parents.has( node.id )
-		).length;
-		const ring = Math.max(
-			MIN_RING,
-			( leaves * ARC_PER_LEAF ) / ( 2 * Math.PI * ( deepest || 1 ) )
-		);
-		const nodes = layoutRadial( tree, ring );
+		const nodes = layoutTree( tree, {
+			levelGap: LEVEL_GAP,
+			siblingGap: SIBLING_GAP,
+		} );
+		const xs = nodes.map( ( node ) => node.x );
+		const ys = nodes.map( ( node ) => node.y );
+		// Leave room for the starting word's label, which sits to its right.
+		const left = Math.min( ...xs, -160 ) - MARGIN;
+		const right = Math.max( ...xs, 160 ) + MARGIN;
+		const top =
+			Math.min( ...ys ) - ( Math.min( ...ys ) < 0 ? LABEL_SPACE : 60 );
+		const bottom =
+			Math.max( ...ys ) + ( Math.max( ...ys ) > 0 ? LABEL_SPACE : 60 );
 		return {
 			nodes,
 			byId: Object.fromEntries(
 				nodes.map( ( node ) => [ node.id, node ] )
 			),
-			extent: deepest * ring + LABEL_SPACE,
+			bounds: [ left, top, right - left, bottom - top ],
 		};
 	}, [ data, strongs, depth ] );
 
 	// Fit the whole tree whenever it changes.
 	useEffect( () => {
 		if ( layout ) {
-			const { extent } = layout;
-			setViewBox( [ -extent, -extent, extent * 2, extent * 2 ] );
+			setViewBox( layout.bounds );
 		}
 	}, [ layout ] );
+
+	const hasCanvas = Boolean( layout && viewBox );
 
 	// Wheel zoom has to be non-passive to stop the page scrolling.
 	useEffect( () => {
@@ -154,7 +164,8 @@ export default function WordTree() {
 		};
 		svg.addEventListener( 'wheel', onWheel, { passive: false } );
 		return () => svg.removeEventListener( 'wheel', onWheel );
-	}, [ layout ] );
+		// The svg only exists once there's a view box, a render after the layout.
+	}, [ hasCanvas ] );
 
 	const onPointerDown = ( event ) => {
 		if ( event.target.closest( 'a' ) ) {
@@ -219,18 +230,29 @@ export default function WordTree() {
 			data.dictionary[ strongsNumber ] || {};
 		return (
 			<>
+				<rect
+					className={ styles.soil }
+					x={ -1e6 }
+					y={ 0 }
+					width={ 2e6 }
+					height={ 1e6 }
+				/>
+				<line
+					className={ styles.ground }
+					x1={ -1e6 }
+					y1={ 0 }
+					x2={ 1e6 }
+					y2={ 0 }
+				/>
 				<g className={ styles.edges }>
 					{ layout.nodes
 						.filter( ( node ) => node.parent )
 						.map( ( node ) => {
 							const parent = layout.byId[ node.parent ];
 							return (
-								<line
+								<path
 									key={ node.id }
-									x1={ parent.x }
-									y1={ parent.y }
-									x2={ node.x }
-									y2={ node.y }
+									d={ stem( parent, node ) }
 									className={
 										node.relation === 'root'
 											? styles.rootEdge
@@ -241,8 +263,7 @@ export default function WordTree() {
 						} ) }
 				</g>
 				{ layout.nodes.map( ( node ) => {
-					const degrees = ( node.angle * 180 ) / Math.PI;
-					const flip = degrees > 90 && degrees < 270;
+					const up = node.side === 'up';
 					const radius = nodeRadius(
 						data.families[ node.id ]?.count
 					);
@@ -255,6 +276,7 @@ export default function WordTree() {
 							key={ node.id }
 							href={ `?strongs=${ node.id }&depth=${ depth }` }
 							className={ styles.node }
+							data-side={ node.side || undefined }
 							onClick={ ( event ) => {
 								event.preventDefault();
 								setState( ( state ) => ( {
@@ -276,22 +298,18 @@ export default function WordTree() {
 							{ isStart ? (
 								<text
 									className={ styles.startLabel }
-									x={ 0 }
-									y={ radius + 24 }
-									textAnchor="middle"
+									x={ radius + 10 }
+									y={ 0 }
+									dominantBaseline="middle"
 								>
 									{ label }
 								</text>
 							) : (
 								<text
 									className={ styles.label }
-									transform={ `translate(${ node.x },${
-										node.y
-									}) rotate(${
-										flip ? degrees + 180 : degrees
-									})` }
-									x={ flip ? -( radius + 4 ) : radius + 4 }
-									textAnchor={ flip ? 'end' : 'start' }
+									transform={ `translate(${ node.x },${ node.y }) rotate(-90)` }
+									x={ up ? radius + 4 : -( radius + 4 ) }
+									textAnchor={ up ? 'start' : 'end' }
 									dominantBaseline="middle"
 								>
 									{ label }
@@ -354,15 +372,7 @@ export default function WordTree() {
 					<button
 						type="button"
 						className={ styles.button }
-						onClick={ () =>
-							layout &&
-							setViewBox( [
-								-layout.extent,
-								-layout.extent,
-								layout.extent * 2,
-								layout.extent * 2,
-							] )
-						}
+						onClick={ () => layout && setViewBox( layout.bounds ) }
 					>
 						Fit
 					</button>
@@ -391,12 +401,9 @@ export default function WordTree() {
 							const parent = layout.byId[ node.parent ];
 							return (
 								parent && (
-									<line
+									<path
 										key={ id }
-										x1={ parent.x }
-										y1={ parent.y }
-										x2={ node.x }
-										y2={ node.y }
+										d={ stem( parent, node ) }
 										className={
 											node.relation === 'root'
 												? styles.rootEdge
@@ -466,7 +473,7 @@ export default function WordTree() {
 								className={ styles.branchEdge }
 							/>
 						</svg>{ ' ' }
-						branch (derived from the inner word)
+						branch (comes from the word nearer the ground)
 						<br />
 						<svg width="28" height="8" aria-hidden="true">
 							<line
@@ -477,7 +484,7 @@ export default function WordTree() {
 								className={ styles.rootEdge }
 							/>
 						</svg>{ ' ' }
-						root (the inner word comes from it)
+						root (the word nearer the ground comes from it)
 					</p>
 				</aside>
 			) }

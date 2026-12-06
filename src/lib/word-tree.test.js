@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildBranchIndex, buildWordTree, layoutRadial } from './word-tree.js';
+import { buildBranchIndex, buildWordTree, layoutTree } from './word-tree.js';
 
 // A small made-up lexicon:
 //
@@ -68,10 +68,7 @@ test( 'every word appears once, so the tree never loops back', () => {
 	const tree = buildWordTree( 'G1', 10, families, branches );
 	const seen = allIds( tree );
 	assert.equal( new Set( seen ).size, seen.length );
-	assert.deepEqual(
-		[ ...seen ].sort(),
-		[ 'G1', 'G10', 'G2', 'G3', 'H5' ]
-	);
+	assert.deepEqual( [ ...seen ].sort(), [ 'G1', 'G10', 'G2', 'G3', 'H5' ] );
 } );
 
 test( 'a word sits at the shallowest depth it can be reached', () => {
@@ -100,29 +97,65 @@ test( 'an unknown number still gives a single node', () => {
 	assert.deepEqual( tree.children, [] );
 } );
 
-test( 'layoutRadial puts the start in the middle and each level on its own ring', () => {
-	const tree = buildWordTree( 'G2', 2, families, branches );
-	const nodes = layoutRadial( tree, 100 );
-	const byId = Object.fromEntries( nodes.map( ( node ) => [ node.id, node ] ) );
+const GAPS = { levelGap: 100, siblingGap: 20 };
 
-	assert.equal( nodes.length, 4 );
+const layout = ( start, depth ) => {
+	const nodes = layoutTree(
+		buildWordTree( start, depth, families, branches ),
+		GAPS
+	);
+	return Object.fromEntries( nodes.map( ( node ) => [ node.id, node ] ) );
+};
+
+test( 'layoutTree puts the starting word on the ground at the middle', () => {
+	const byId = layout( 'G2', 2 );
 	assert.equal( byId.G2.x, 0 );
 	assert.equal( byId.G2.y, 0 );
-	for ( const [ id, depth ] of [ [ 'G1', 1 ], [ 'G10', 1 ], [ 'G3', 2 ] ] ) {
-		const radius = Math.hypot( byId[ id ].x, byId[ id ].y );
-		assert.ok(
-			Math.abs( radius - depth * 100 ) < 1e-9,
-			`${ id } should be on ring ${ depth }`
-		);
-	}
+	assert.equal( byId.G2.side, null );
+} );
+
+test( 'layoutTree grows branches up and roots down, one level per step', () => {
+	const byId = layout( 'G2', 1 );
+	assert.equal( byId.G10.y, -100 );
+	assert.equal( byId.G10.side, 'up' );
+	assert.equal( byId.G1.y, 100 );
+	assert.equal( byId.G1.side, 'down' );
+} );
+
+test( 'layoutTree keeps everything reached through a root below ground', () => {
+	// G3 is a branch of G1, but G1 is a root of the start, so G3 goes down.
+	const byId = layout( 'G2', 2 );
+	assert.equal( byId.G3.relation, 'branch' );
+	assert.equal( byId.G3.side, 'down' );
+	assert.equal( byId.G3.y, 200 );
 	assert.equal( byId.G3.parent, 'G1' );
 } );
 
-test( 'layoutRadial gives sibling leaves different angles', () => {
-	const tree = buildWordTree( 'G1', 1, families, branches );
-	const nodes = layoutRadial( tree, 100 );
-	const angles = nodes
-		.filter( ( node ) => node.depth === 1 )
-		.map( ( node ) => node.angle );
-	assert.equal( new Set( angles ).size, angles.length );
+test( 'layoutTree spaces words in a row at least a sibling gap apart', () => {
+	const nodes = layoutTree(
+		buildWordTree( 'G1', 2, families, branches ),
+		GAPS
+	);
+	const rows = {};
+	nodes.forEach( ( node ) =>
+		( rows[ node.y ] = rows[ node.y ] || [] ).push( node.x )
+	);
+	Object.values( rows ).forEach( ( xs ) => {
+		xs.sort( ( a, b ) => a - b );
+		for ( let i = 1; i < xs.length; i++ ) {
+			assert.ok( xs[ i ] - xs[ i - 1 ] >= 20 );
+		}
+	} );
+} );
+
+test( 'layoutTree centres a word over its children', () => {
+	// From G1, G2 and G3 are branches; G10 and H5 hang off them.
+	const nodes = layoutTree(
+		buildWordTree( 'G1', 1, families, branches ),
+		GAPS
+	);
+	const byId = Object.fromEntries(
+		nodes.map( ( node ) => [ node.id, node ] )
+	);
+	assert.equal( ( byId.G2.x + byId.G3.x ) / 2, byId.G1.x );
 } );

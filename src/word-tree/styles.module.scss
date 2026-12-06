@@ -82,7 +82,18 @@
 	}
 }
 
-.edges line {
+.soil {
+	fill: var(--background-ui);
+}
+
+.ground {
+	stroke: var(--mid);
+	stroke-width: 2;
+	vector-effect: non-scaling-stroke;
+}
+
+.edges path {
+	fill: none;
 	stroke: var(--color-dimmed);
 	stroke-opacity: 0.35;
 	stroke-width: 1;
@@ -92,7 +103,8 @@
 .path {
 	pointer-events: none;
 
-	line {
+	path {
+		fill: none;
 		stroke: var(--color-bright);
 		stroke-width: 2.5;
 		vector-effect: non-scaling-stroke;
@@ -130,7 +142,15 @@
 .startLabel {
 	fill: var(--color);
 	font-size: 11px;
+	paint-order: stroke;
 	pointer-events: none;
+	stroke: var(--background);
+	stroke-linejoin: round;
+	stroke-width: 3px;
+}
+
+.node[data-side='down'] .label {
+	stroke: var(--background-ui);
 }
 
 .startLabel {

@@ -67,40 +67,73 @@ export function buildWordTree( start, depth, families, branches ) {
 }
 
 /**
- * Place a tree on concentric rings: the start in the middle, each level one
- * ring further out, and every leaf given its own slice of the circle.
+ * Lay a tree out upright: the starting word on the ground, its branches (and
+ * everything reached through them) growing up, and its roots (and everything
+ * reached through them) growing down. Each half is a tidy tree with every
+ * outermost word given its own column and each word centred over its
+ * children.
  *
- * @param {Object} tree       The result of buildWordTree.
- * @param {number} ringRadius Distance between rings.
- * @return {Array} Flat list of { id, relation, depth, angle, x, y, parent }.
+ * @param {Object} tree                  The result of buildWordTree.
+ * @param {Object} gaps
+ * @param {number} gaps.levelGap   Distance between levels.
+ * @param {number} gaps.siblingGap Distance between neighbouring columns.
+ * @return {Array} Flat list of { id, relation, depth, side, x, y, parent },
+ *                 where side is 'up', 'down' or null for the start.
  */
-export function layoutRadial( tree, ringRadius ) {
-	const nodes = [];
-	let leaves = 0;
+export function layoutTree( tree, { levelGap, siblingGap } ) {
+	const nodes = [
+		{
+			id: tree.id,
+			relation: tree.relation,
+			depth: 0,
+			side: null,
+			parent: null,
+			x: 0,
+			y: 0,
+		},
+	];
 
-	// First pass: give leaves consecutive slots, parents the middle of theirs.
-	const place = ( node, depth, parent ) => {
-		const placed = { id: node.id, relation: node.relation, depth, parent };
-		nodes.push( placed );
-		if ( ! node.children.length ) {
-			placed.slot = leaves++;
-		} else {
-			const slots = node.children.map(
-				( child ) => place( child, depth + 1, node.id ).slot
-			);
-			placed.slot = ( slots[ 0 ] + slots[ slots.length - 1 ] ) / 2;
-		}
-		return placed;
+	const layoutHalf = ( children, side ) => {
+		const half = [];
+		let columns = 0;
+		const place = ( node, depth, parent ) => {
+			const placed = {
+				id: node.id,
+				relation: node.relation,
+				depth,
+				side,
+				parent,
+				y: ( side === 'up' ? -1 : 1 ) * depth * levelGap,
+			};
+			half.push( placed );
+			if ( ! node.children.length ) {
+				placed.x = columns++;
+			} else {
+				const xs = node.children.map(
+					( child ) => place( child, depth + 1, node.id ).x
+				);
+				placed.x = ( xs[ 0 ] + xs[ xs.length - 1 ] ) / 2;
+			}
+			return placed;
+		};
+		children.forEach( ( child ) => place( child, 1, tree.id ) );
+
+		// Centre the half under the starting word.
+		const middle = ( columns - 1 ) / 2;
+		half.forEach( ( node ) => {
+			node.x = ( node.x - middle ) * siblingGap;
+		} );
+		nodes.push( ...half );
 	};
-	place( tree, 0, null );
 
-	nodes.forEach( ( node ) => {
-		node.angle = ( node.slot / leaves ) * 2 * Math.PI;
-		const radius = node.depth * ringRadius;
-		node.x = node.depth ? radius * Math.cos( node.angle ) : 0;
-		node.y = node.depth ? radius * Math.sin( node.angle ) : 0;
-		delete node.slot;
-	} );
+	layoutHalf(
+		tree.children.filter( ( child ) => child.relation === 'branch' ),
+		'up'
+	);
+	layoutHalf(
+		tree.children.filter( ( child ) => child.relation === 'root' ),
+		'down'
+	);
 
 	return nodes;
 }

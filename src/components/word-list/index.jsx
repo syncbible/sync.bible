@@ -148,6 +148,8 @@ const WordList = ( { word, columns } ) => {
 	}, [ matches ] );
 
 	const firstColumnIndex = columns[ 0 ].index;
+	// Every word can be removed from a list, leaving the column empty.
+	const hasWords = getWords( word ).length > 0;
 
 	// A "…" row standing for verses that aren't shown. Clicking it opens the
 	// first of them.
@@ -268,8 +270,10 @@ const WordList = ( { word, columns } ) => {
 				className={ styles.wordList }
 				style={ { maxWidth: columns.length * TOTAL_COLUMN_WIDTH } }
 			>
-				{ ! rows && <p className={ styles.message }>{ t( 'Loading…' ) }</p> }
-				{ rows && rows.length === 0 && (
+				{ ! rows && hasWords && (
+					<p className={ styles.message }>{ t( 'Loading…' ) }</p>
+				) }
+				{ rows && rows.length === 0 && hasWords && (
 					<p className={ styles.message }>
 						{ t( 'No uses of {word} in {version}.', {
 							word,

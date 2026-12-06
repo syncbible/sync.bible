@@ -180,5 +180,6 @@
 	"Show all uses in the main panel": "すべての用例をメインパネルに表示",
 	"No uses of {word} in {version}.": "{version} に {word} の用例はありません。",
 	"Add to the word list in the main panel": "メインパネルの単語リストに追加",
-	"Remove from the word list in the main panel": "メインパネルの単語リストから削除"
+	"Remove from the word list in the main panel": "メインパネルの単語リストから削除",
+	"Remove {word}": "{word} を削除"
 }

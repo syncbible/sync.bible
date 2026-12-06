@@ -198,5 +198,6 @@
 	"Show all uses in the main panel": "Mostrar todos los usos en el panel principal",
 	"No uses of {word} in {version}.": "No hay usos de {word} en {version}.",
 	"Add to the word list in the main panel": "Añadir a la lista de palabras del panel principal",
-	"Remove from the word list in the main panel": "Quitar de la lista de palabras del panel principal"
+	"Remove from the word list in the main panel": "Quitar de la lista de palabras del panel principal",
+	"Remove {word}": "Quitar {word}"
 }

@@ -50,3 +50,60 @@
 	font-size: 1.2em;
 	text-overflow: clip;
 }
+
+// A word list's words, shown as pills before the text box.
+.pills-field {
+	align-items: center;
+	background: var(--background-ui);
+	border: 1px solid var(--mid);
+	border-right: none;
+	border-top: none;
+	box-sizing: border-box;
+	cursor: text;
+	display: flex;
+	gap: 4px;
+	height: $dock-height;
+	overflow-x: auto;
+	padding: 0 4px;
+
+	.input {
+		border: none;
+		flex: 1 0 4em;
+		height: 100%;
+		min-width: 4em;
+		outline: none;
+	}
+}
+
+.pill {
+	align-items: center;
+	border-radius: 1em;
+	display: inline-flex;
+	flex-shrink: 0;
+	font-size: .9em;
+	gap: 2px;
+	padding: 2px 4px 2px 10px;
+	white-space: nowrap;
+}
+
+.remove-pill {
+	align-items: center;
+	background: none !important;
+	border: none;
+	border-radius: 50%;
+	cursor: pointer;
+	display: inline-flex;
+	height: 1.4em;
+	justify-content: center;
+	padding: 0;
+	width: 1.4em;
+
+	svg {
+		height: 1em;
+		width: 1em;
+	}
+
+	&:hover {
+		background: rgba( 0, 0, 0, .2 ) !important;
+	}
+}

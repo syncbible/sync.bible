@@ -105,4 +105,9 @@
 		height: 1em;
 		width: 1em;
 	}
+
+	// The icon is black or white to suit its pill, so swap to the other.
+	&:hover svg {
+		filter: invert( 1 );
+	}
 }

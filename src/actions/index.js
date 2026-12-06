@@ -304,12 +304,34 @@ export const findSimilarReferences = ( reference ) => {
 // when it has been edited in this session (e.g. NMV_strongs word fixes).
 const pristineData = new WeakSet(); // Data exactly as loaded from bibles/*.json.
 const workerDataSent = {};
+let latestState = null;
+
+// If the worker can't load a Bible itself (e.g. offline with nothing cached),
+// send it the copy we have and let it try again.
+if ( typeof window !== 'undefined' && window.worker ) {
+	window.worker.addEventListener( 'message', ( event ) => {
+		if ( event.data.task !== 'needData' || ! latestState ) {
+			return;
+		}
+		const { task, parameters, dataKey } = event.data.request;
+		const data = latestState.data[ dataKey ];
+		window.worker.postMessage( {
+			task,
+			parameters,
+			dataKey,
+			// An empty object gives no results rather than asking again.
+			data: data && Object.keys( data ).length > 0 ? data : {},
+		} );
+		workerDataSent[ dataKey ] = data;
+	} );
+}
 
 function postMessageToWorker( task, parameters, state ) {
 	const dataKey =
 		parameters.version === 'LC' ? 'original' : parameters.version;
 	const data = state.data[ dataKey ];
 	const message = { task, parameters, dataKey };
+	latestState = state;
 
 	const isEdited =
 		data &&

@@ -6,6 +6,7 @@
 // Run with: npm run minify-data
 import { readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
+import { Buffer } from 'buffer';
 
 const folders = [ './public/bibles', './public/data' ];
 let saved = 0;

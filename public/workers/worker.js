@@ -135,7 +135,12 @@ const versionLoading = {};
 
 function getVersionData( dataKey, sentData ) {
 	if ( sentData ) {
-		// The main thread has an edited copy, so use that from now on.
+		if ( Object.keys( sentData ).length === 0 ) {
+			// The page has no copy either: answer this request with no results,
+			// but don't keep it, so the next search tries loading again.
+			return Promise.resolve( sentData );
+		}
+		// The page sent its copy (edited, or one we couldn't load), so use that.
 		versionData[ dataKey ] = sentData;
 	}
 	if ( versionData[ dataKey ] ) {
@@ -174,26 +179,34 @@ self.addEventListener(
 			return;
 		}
 
-		queue = queue
-			.then( function () {
-				return getVersionData( dataKey, data );
-			} )
-			.then( function ( loadedData ) {
-				if ( task === 'search' ) {
-					return javascripture.api.search.getReferences(
-						parameters,
-						loadedData
-					);
+		queue = queue.then( function () {
+			return getVersionData( dataKey, data ).then(
+				function ( loadedData ) {
+					let result = [];
+					try {
+						result =
+							task === 'search'
+								? javascripture.api.search.getReferences(
+										parameters,
+										loadedData
+								  )
+								: getResultsForWord( parameters, loadedData );
+					} catch ( error ) {
+						console.error( error );
+					}
+					self.postMessage( { task, parameters, result } );
+				},
+				function ( error ) {
+					// Couldn't load it (e.g. offline with nothing cached), so ask
+					// the page to send the copy it has.
+					console.log( 'Worker could not load ' + dataKey, error );
+					self.postMessage( {
+						task: 'needData',
+						request: { task, parameters, dataKey },
+					} );
 				}
-				return getResultsForWord( parameters, loadedData );
-			} )
-			.catch( function ( error ) {
-				console.error( 'Worker failed to load ' + dataKey, error );
-				return [];
-			} )
-			.then( function ( result ) {
-				self.postMessage( { task, parameters, result } );
-			} );
+			);
+		} );
 	},
 	false
 );

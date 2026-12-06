@@ -17,8 +17,9 @@ import {
 	parseStrongsNumbers,
 } from '../../lib/reference';
 import stripPointing from '../../lib/strip-pointing.js';
+import { setPendingWords, usePendingWords } from '../../lib/pending-words';
 import { getClassNameWithSettings } from '../strongs-color';
-import CloseSvg from '../svg/close';
+import RemoveSvg from '../svg/remove';
 
 // Internal
 import styles from './styles.module.scss';
@@ -72,9 +73,26 @@ const ReferenceInput = ( { index } ) => {
 	);
 	const [ localReference, setLocalReference ] = useState( referenceValue );
 	const referenceInputField = useRef();
-	const words = isWordReference( reference[ index ] )
-		? getWords( reference[ index ].word )
+	const columnWord = isWordReference( reference[ index ] )
+		? reference[ index ].word
 		: null;
+	// Words removed here show at once, before the slower list update lands.
+	const pendingWords = usePendingWords( index );
+	const inSync = useSelector( ( state ) => state.settings.inSync );
+	const pendingNavigation = useRef();
+	const words =
+		pendingWords ?? ( columnWord === null ? null : getWords( columnWord ) );
+
+	useEffect( () => {
+		setPendingWords( [ index ], null );
+	}, [ index, columnWord ] );
+
+	const cancelPendingNavigation = () => {
+		cancelAnimationFrame( pendingNavigation.current?.frame );
+		clearTimeout( pendingNavigation.current?.timeout );
+	};
+
+	useEffect( () => cancelPendingNavigation, [] );
 	const strongsDictionary = useSelector(
 		( state ) => state.data.strongsDictionary
 	);
@@ -86,7 +104,29 @@ const ReferenceInput = ( { index } ) => {
 	);
 
 	const removeWord = ( word ) => {
-		dispatch( goToWordAction( word, index, 'remove' ) );
+		const remainingWords = words.filter( ( other ) => other !== word );
+		// Synced columns all list the same words, so update every one.
+		setPendingWords(
+			inSync ? reference.map( ( _, column ) => column ) : [ index ],
+			remainingWords
+		);
+
+		// Rebuilding the list blocks the page, so wait until the pills have
+		// been painted before changing the URL.
+		cancelPendingNavigation();
+		pendingNavigation.current = {
+			frame: requestAnimationFrame( () => {
+				pendingNavigation.current.timeout = setTimeout( () =>
+					dispatch(
+						goToWordAction(
+							remainingWords.join( ' ' ),
+							index,
+							'replace'
+						)
+					)
+				);
+			} ),
+		};
 	};
 
 	// Backspace at the start of the text removes the last word.
@@ -180,7 +220,7 @@ const ReferenceInput = ( { index } ) => {
 									removeWord( word );
 								} }
 							>
-								<CloseSvg />
+								<RemoveSvg />
 							</button>
 						</span>
 					) ) }

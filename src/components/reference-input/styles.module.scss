@@ -9,6 +9,8 @@
 	flex-basis: 0;
 	flex-grow: 1;
 	margin-right: -1px;
+	// Let pills scroll instead of widening the column's header.
+	min-width: 0;
 }
 
 .form-field {
@@ -63,6 +65,7 @@
 	display: flex;
 	gap: 4px;
 	height: $dock-height;
+	min-width: 0;
 	overflow-x: auto;
 	padding: 0 4px;
 
@@ -89,8 +92,8 @@
 .remove-pill {
 	align-items: center;
 	background: none !important;
-	border: none;
-	border-radius: 50%;
+	// The dock gives its first button a left border.
+	border: none !important;
 	cursor: pointer;
 	display: inline-flex;
 	height: 1.4em;
@@ -101,9 +104,5 @@
 	svg {
 		height: 1em;
 		width: 1em;
-	}
-
-	&:hover {
-		background: rgba( 0, 0, 0, .2 ) !important;
 	}
 }

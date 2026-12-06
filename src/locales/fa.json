@@ -180,5 +180,6 @@
 	"Show all uses in the main panel": "نمایش همه کاربردها در پنل اصلی",
 	"No uses of {word} in {version}.": "هیچ کاربردی از {word} در {version} یافت نشد.",
 	"Add to the word list in the main panel": "افزودن به فهرست واژه‌ها در پنل اصلی",
-	"Remove from the word list in the main panel": "حذف از فهرست واژه‌ها در پنل اصلی"
+	"Remove from the word list in the main panel": "حذف از فهرست واژه‌ها در پنل اصلی",
+	"Remove {word}": "حذف {word}"
 }

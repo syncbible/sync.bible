@@ -114,4 +114,4 @@ function getHighlightBorder(
 	);
 }
 
-export { getHighlight, getHighlightBorder };
+export { getHighlight, getHighlightBorder, getClassNameWithSettings };

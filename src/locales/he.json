@@ -198,5 +198,6 @@
 	"Show all uses in the main panel": "הצג את כל ההופעות בחלון הראשי",
 	"No uses of {word} in {version}.": "אין הופעות של {word} ב-{version}.",
 	"Add to the word list in the main panel": "הוסף לרשימת המילים בחלון הראשי",
-	"Remove from the word list in the main panel": "הסר מרשימת המילים בחלון הראשי"
+	"Remove from the word list in the main panel": "הסר מרשימת המילים בחלון הראשי",
+	"Remove {word}": "הסרת {word}"
 }

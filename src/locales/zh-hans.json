@@ -180,5 +180,6 @@
 	"Show all uses in the main panel": "在主面板中显示所有用例",
 	"No uses of {word} in {version}.": "{version} 中没有 {word} 的用例。",
 	"Add to the word list in the main panel": "添加到主面板的单词列表",
-	"Remove from the word list in the main panel": "从主面板的单词列表中移除"
+	"Remove from the word list in the main panel": "从主面板的单词列表中移除",
+	"Remove {word}": "移除 {word}"
 }

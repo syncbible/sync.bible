@@ -30,13 +30,8 @@ const getWordListMode = ( reference, lemma ) => {
 		return 'replace';
 	}
 
-	const words = getWords( reference.word );
-	if ( ! words.includes( lemma ) ) {
-		return 'add';
-	}
-
-	// The list can't be emptied, so its only word just shows the list.
-	return words.length > 1 ? 'remove' : 'replace';
+	// Removing a list's last word leaves its column empty.
+	return getWords( reference.word ).includes( lemma ) ? 'remove' : 'add';
 };
 
 const WordBlock = ( props ) => {

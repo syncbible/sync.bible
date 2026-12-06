@@ -26,8 +26,11 @@ const reference = ( state = [], action ) => {
 				return state;
 			}
 
-			document.title =
-				getReferenceText( referenceFromHash[ 0 ] ) + ' | sync.bible';
+			// An empty word list has no text, so show just the site name.
+			const referenceText = getReferenceText( referenceFromHash[ 0 ] );
+			document.title = referenceText
+				? referenceText + ' | sync.bible'
+				: 'sync.bible';
 
 			return referenceFromHash;
 		}

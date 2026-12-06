@@ -34,7 +34,8 @@ const ReferenceWrapper = () => {
 		inSync &&
 		reference.every(
 			( singleReference ) =>
-				singleReference.word && singleReference.word === reference[ 0 ].word
+				isWordReference( singleReference ) &&
+				singleReference.word === reference[ 0 ].word
 		);
 
 	if ( isSyncedWordList ) {

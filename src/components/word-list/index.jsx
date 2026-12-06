@@ -42,9 +42,8 @@ const isLoaded = ( versionData ) =>
 /**
  * Lists every verse that uses a word, or any of several words.
  *
- * With one column, every use is listed in that column's version. With several
- * (synced) columns, each verse is listed once with every column's version of
- * it side by side.
+ * Each verse is listed once. With several (synced) columns, every column's
+ * version of it is shown side by side.
  */
 const WordList = ( { word, columns } ) => {
 	const dispatch = useDispatch();
@@ -92,15 +91,10 @@ const WordList = ( { word, columns } ) => {
 		[ columnsData, word ]
 	);
 
-	// The verses that use the word: every use for one column, each verse once
-	// for several.
+	// The verses that use the word, each listed once.
 	const matches = useMemo( () => {
 		if ( ! allLoaded ) {
 			return null;
-		}
-
-		if ( columns.length === 1 ) {
-			return columnResults[ 0 ].map( ( { reference } ) => reference );
 		}
 
 		const uniqueReferences = new Set();
@@ -113,7 +107,7 @@ const WordList = ( { word, columns } ) => {
 			.map( ( reference ) => ( { reference } ) )
 			.sort( sortReferences )
 			.map( ( { reference } ) => reference );
-	}, [ allLoaded, columns.length, columnResults ] );
+	}, [ allLoaded, columnResults ] );
 
 	// The matches plus the verse before and after each one, within its chapter.
 	const rows = useMemo( () => {
@@ -138,23 +132,16 @@ const WordList = ( { word, columns } ) => {
 			result.push( reference );
 		};
 
-		matches.forEach( ( reference, index ) => {
+		matches.forEach( ( reference ) => {
 			const { book, chapter, verse } =
 				getReferenceFromSearchResult( reference );
 			const chapterNumber = parseInt( chapter, 10 );
 			const verseNumber = parseInt( verse, 10 );
 
-			if ( ! shown.has( reference ) ) {
-				addContext( book, chapterNumber, verseNumber - 1 );
-			}
+			addContext( book, chapterNumber, verseNumber - 1 );
 			shown.add( reference );
 			result.push( reference );
-
-			// Repeated uses of a verse are listed together, so add the following
-			// verse after the last of them.
-			if ( matches[ index + 1 ] !== reference ) {
-				addContext( book, chapterNumber, verseNumber + 1 );
-			}
+			addContext( book, chapterNumber, verseNumber + 1 );
 		} );
 
 		return result;

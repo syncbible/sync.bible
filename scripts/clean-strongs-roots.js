@@ -16,6 +16,16 @@
  * as their own root are dropped, and roots the derivation names but the data
  * missed are added.
  *
+ * Greek entries are read from scripts/data/strongsgreek.xml, Strong's Greek
+ * dictionary in XML (CC0, https://github.com/morphgnt/strongs-dictionary-xml).
+ * strongsDictionary.json was converted from it, but the conversion lost
+ * numbers that sit outside its tagged fields, such as "See also G3778".
+ *
+ * The Hebrew text has the same kind of gaps in every digital copy ("identical
+ * with  through the idea of…"), so a stored link that the text leaves a hole
+ * for is kept as a root. Numbers that were picked up from verse references
+ * ("(Joel 4:19)") or list markers ("(1)") are dropped.
+ *
  * Each word's family is then the word at the top of its chain of first roots.
  *
  * Run with: node scripts/clean-strongs-roots.js
@@ -33,14 +43,22 @@ const CORRECTIONS = {
 };
 
 const COMPARE =
-	/^(compare|comp|confer|cf|see|(differing|distinguished|borrowed)\b.*)$/i;
+	/^(compare|comp|confer|cf|see|than|(differing|distinguished|borrowed)\b.*)$/i;
 const AKIN = /^(akin|congener)$/i;
 // "differing from X" contrasts X rather than deriving from it, so it is read
 // as one cue before the plain "from" can match.
 const CUES =
-	/\b(compare|comp|confer|cf|see|akin|congener|(?:differing|distinguished|borrowed)(?:[\w ]{0,30}?)? from|from)\b/gi;
+	/\b(compare|comp|confer|cf|see|than|akin|congener|(?:differing|distinguished|borrowed)(?:[\w ]{0,30}?)? from|from)\b/gi;
 // A clause ends at a semicolon or a full stop, but not the one in "comp.".
 const CLAUSE_END = /;|(?<!\bcomp)\.\s/g;
+// Words that contrast everything up to the end of their brackets:
+// "(thus distinguished from X …; from Y …; and from Z …)".
+const CONTRAST = /\b(differing|distinguished|whereas)\b/i;
+// Where the text has lost a number: "identical with  through the idea",
+// "from H5973 and  with a pronominal suffix".
+const HOLE = /\b(?:with|and|to)\s+(?=(?:through|with|and)\b)/g;
+// A bare number, allowing a letter l typed for 1 ("11:l5").
+const BARE_NUMBER = /(?<!\w)[\dl]*\d[\dl]*(?!\w)|(?<![\w:])l\d+(?!\w)/g;
 
 const parse = ( strongsNumber ) => {
 	const match = strongsNumber.match( /^([GH])(\d+)$/ );
@@ -91,7 +109,23 @@ const numberPattern = ( strongsNumber, alternatives = [] ) => {
 	return new RegExp( `\\b(?:${ spellings.join( '|' ) })\\b`, 'g' );
 };
 
+// The text from the outermost bracket still open at index, if any.
+const openBrackets = ( text, index ) => {
+	const opened = [];
+	for ( let i = 0; i < index; i++ ) {
+		if ( text[ i ] === '(' ) {
+			opened.push( i );
+		} else if ( text[ i ] === ')' ) {
+			opened.pop();
+		}
+	}
+	return opened.length ? text.slice( opened[ 0 ], index ) : '';
+};
+
 const kindAt = ( text, index, uncued, onlyCompared ) => {
+	if ( CONTRAST.test( openBrackets( text, index ) ) ) {
+		return 'compare';
+	}
 	let start = 0;
 	for ( const end of text.slice( 0, index ).matchAll( CLAUSE_END ) ) {
 		start = end.index + end[ 0 ].length;
@@ -151,6 +185,123 @@ export function referenceKind(
 	);
 }
 
+// Whether two numbers in the same language differ by one digit typed,
+// dropped, added or changed.
+const isTypoOf = ( a, b ) => {
+	if ( a[ 0 ] !== b[ 0 ] ) {
+		return false;
+	}
+	const [ x, y ] = [ a.slice( 1 ), b.slice( 1 ) ].sort(
+		( p, q ) => p.length - q.length
+	);
+	if ( y.length - x.length > 1 ) {
+		return false;
+	}
+	if ( x.length === y.length ) {
+		return [ ...x ].filter( ( digit, i ) => digit !== y[ i ] ).length === 1;
+	}
+	return [ ...y ].some(
+		( digit, i ) => y.slice( 0, i ) + y.slice( i + 1 ) === x
+	);
+};
+
+const toNumber = ( token ) => parseInt( token.replace( /l/g, '1' ), 10 );
+
+/**
+ * Numbers in the text that belong to verse references or list markers, so a
+ * stored link made from one of them can be dropped.
+ *
+ * @param {string} text An entry's text.
+ * @return {Set<number>} The numbers.
+ */
+const verseNumbers = ( text ) => {
+	const numbers = new Set();
+	const add = ( part ) =>
+		[ ...part.matchAll( BARE_NUMBER ) ].forEach( ( [ token ] ) =>
+			numbers.add( toNumber( token ) )
+		);
+	// Every number in a bracket that holds a chapter and verse, including
+	// "(Ezra 1:1 (last time),2)".
+	let depth = 0;
+	let start = 0;
+	for ( let i = 0; i < text.length; i++ ) {
+		if ( text[ i ] === '(' && depth++ === 0 ) {
+			start = i;
+		} else if ( text[ i ] === ')' && depth > 0 && --depth === 0 ) {
+			const group = text.slice( start, i + 1 );
+			if ( /\d\s*:\s*[\dl]/.test( group ) ) {
+				add( group );
+			}
+		}
+	}
+	// What's left of a reference the text has cut short: "(Isaiah 50:",
+	// "(1 Samuel by permutation…".
+	[
+		...text.matchAll( /(?<!\w)([\dl]*\d[\dl]*)\s*:(?!-)/g ),
+		...text.matchAll( /:\s*([\dl]*\d[\dl]*)(?!\w)/g ),
+		...text.matchAll( /(?<!\w)([1-3])\s+(?=[A-Z][a-z])/g ),
+	].forEach( ( match ) => numbers.add( toNumber( match[ 1 ] ) ) );
+	// List markers like "(1)" and "[7]".
+	[ ...text.matchAll( /[([](\d+)[)\]]/g ) ].forEach( ( match ) =>
+		numbers.add( toNumber( match[ 1 ] ) )
+	);
+	return numbers;
+};
+
+const plainText = ( xml ) =>
+	xml
+		.replace(
+			/<strongsref language="(GREEK|HEBREW)" strongs="0*(\d+)"\s*\/>/g,
+			( match, language, number ) =>
+				( language === 'GREEK' ? 'G' : 'H' ) + number
+		)
+		.replace( /<greek [^>]*unicode="([^"]*)"[^>]*\/>/g, '$1' )
+		.replace( /<[^>]+>/g, ' ' )
+		.replace( /\s+/g, ' ' )
+		.trim();
+
+/**
+ * Read Strong's Greek dictionary in XML into the same fields as
+ * strongsDictionary.json, keeping any notes after the KJV definition.
+ *
+ * @param {string} xml The text of strongsgreek.xml.
+ * @return {Object} { [ strongsNumber ]: { derivation, strongs_def, kjv_def } }.
+ */
+export function greekXmlEntries( xml ) {
+	const entries = {};
+	for ( const [ , number, body ] of xml.matchAll(
+		/<entry strongs="0*(\d+)">([\s\S]*?)<\/entry>/g
+	) ) {
+		const field = ( name ) => {
+			const match = body.match(
+				new RegExp( `<${ name }>([\\s\\S]*?)</${ name }>` )
+			);
+			return match ? plainText( match[ 1 ] ) : '';
+		};
+		const lastField = Math.max(
+			...[ 'strongs_derivation', 'strongs_def', 'kjv_def' ].map(
+				( name ) => {
+					const end = body.lastIndexOf( `</${ name }>` );
+					return end === -1 ? -1 : end + name.length + 3;
+				}
+			)
+		);
+		const notes =
+			lastField === -1 ? '' : plainText( body.slice( lastField ) );
+		const word = {
+			derivation: field( 'strongs_derivation' ),
+			strongs_def: field( 'strongs_def' ),
+			kjv_def: [ field( 'kjv_def' ), notes ]
+				.filter( Boolean )
+				.join( ' ' ),
+		};
+		entries[ 'G' + number ] = Object.fromEntries(
+			Object.entries( word ).filter( ( [ , value ] ) => value )
+		);
+	}
+	return entries;
+}
+
 /**
  * @param {string} id         The word's Strong's number.
  * @param {Object} entry      Its entry in strongsObjectWithFamilies.
@@ -182,6 +333,12 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 		].filter( Boolean );
 	};
 
+	const verses = verseNumbers( text );
+	const holes = [ ...( word.derivation || '' ).matchAll( HOLE ) ].map(
+		( match ) => match.index + match[ 0 ].length
+	);
+	const holePosition = new Map();
+
 	// Earlier runs may already have moved some links out of the roots.
 	[
 		...( entry.roots || [] ),
@@ -189,7 +346,7 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 		...( entry.akin || [] ),
 		...( entry.related || [] ),
 	].forEach( ( raw ) => {
-		const strongsNumber = resolve( raw );
+		let strongsNumber = resolve( raw );
 		if (
 			! strongsNumber ||
 			strongsNumber === id ||
@@ -197,13 +354,40 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 		) {
 			return;
 		}
-		const alternatives = spellingsOf( strongsNumber, raw );
-		const kind = referenceKind(
-			text,
-			strongsNumber,
-			alternatives,
-			( word.derivation || '' ).length
-		);
+		const kindOf = ( number, alternatives ) =>
+			referenceKind(
+				text,
+				number,
+				alternatives,
+				( word.derivation || '' ).length
+			);
+		let alternatives = spellingsOf( strongsNumber, raw );
+		let kind = kindOf( strongsNumber, alternatives );
+
+		if ( ! kind ) {
+			// The text may give the same number in the other language.
+			const [ prefix, number ] = parse( strongsNumber );
+			const other = ( prefix === 'G' ? 'H' : 'G' ) + number;
+			if ( dictionary[ other ] && kindOf( other ) ) {
+				if ( other === id || placed.has( other ) ) {
+					return;
+				}
+				strongsNumber = other;
+				alternatives = [];
+				kind = kindOf( other );
+			}
+		}
+
+		if ( ! kind ) {
+			if ( verses.has( parse( strongsNumber )[ 1 ] ) ) {
+				return;
+			}
+			if ( holes.length ) {
+				kind = 'root';
+				holePosition.set( strongsNumber, holes.shift() );
+			}
+		}
+
 		const bucket = kind === 'root' ? 'roots' : kind || 'related';
 		placed.set( strongsNumber, bucket );
 		spelling.set( strongsNumber, alternatives );
@@ -227,12 +411,26 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 		}
 	}
 
+	// The proofread Greek text corrects some stored numbers by a digit
+	// (G979 for G970). The corrected one is now a root; the typo is dropped.
+	if ( id.startsWith( 'G' ) ) {
+		buckets.related = buckets.related.filter(
+			( link ) =>
+				! buckets.roots.some( ( root ) => isTypoOf( link, root ) )
+		);
+	}
+
 	// Keep the order the entry mentions them in, so the first root is the
 	// main one.
 	const position = ( strongsNumber ) =>
-		text.search(
-			numberPattern( strongsNumber, spelling.get( strongsNumber ) )
-		);
+		holePosition.has( strongsNumber )
+			? holePosition.get( strongsNumber )
+			: text.search(
+					numberPattern(
+						strongsNumber,
+						spelling.get( strongsNumber )
+					)
+			  );
 	[ 'roots', 'compare', 'akin' ].forEach( ( bucket ) =>
 		buckets[ bucket ].sort( ( a, b ) => position( a ) - position( b ) )
 	);
@@ -288,12 +486,25 @@ const main = () => {
 	const dictionary = JSON.parse(
 		readFileSync( data( 'strongsDictionary' ), 'utf8' )
 	);
+	const greek = greekXmlEntries(
+		readFileSync(
+			fileURLToPath(
+				new URL( './data/strongsgreek.xml', import.meta.url )
+			),
+			'utf8'
+		)
+	);
 
 	const cleaned = {};
 	Object.entries( entries ).forEach( ( [ id, entry ] ) => {
 		// Keys like "Hb" are counts of other markers, not words.
 		cleaned[ id ] = parse( id )
-			? cleanEntry( id, entry, dictionary[ id ], dictionary )
+			? cleanEntry(
+					id,
+					entry,
+					greek[ id ] || dictionary[ id ],
+					dictionary
+			  )
 			: entry;
 	} );
 
@@ -308,6 +519,9 @@ const main = () => {
 	writeFileSync( familiesPath, JSON.stringify( cleaned ) + '\n' );
 };
 
-if ( import.meta.url === pathToFileURL( process.argv[ 1 ] ).href ) {
+if (
+	process.argv[ 1 ] &&
+	import.meta.url === pathToFileURL( process.argv[ 1 ] ).href
+) {
 	main();
 }

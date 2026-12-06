@@ -195,6 +195,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 								version={ version }
 								key={ index }
 								customClickHandler={ customClickHandler }
+								columnIndex={ index }
 							/>
 						</Fragment>
 					);
@@ -403,6 +404,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 						chapter={ chapter }
 						version={ version }
 						customClickHandler={ customClickHandler }
+						columnIndex={ index }
 					/>
 					<Virtuoso
 						totalCount={ filteredVerses.length }
@@ -427,6 +429,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 					chapter={ chapter }
 					version={ version }
 					customClickHandler={ customClickHandler }
+					columnIndex={ index }
 				/>
 				{ verseMap.map( ( verse, verseNumber ) =>
 					renderVerse( verseNumber )

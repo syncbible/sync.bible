@@ -112,7 +112,6 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 							'word',
 							'search',
 							'bookmark',
-							'combinedall',
 						].includes( tray.id ) &&
 							hasTrayItems && (
 								<div className={ styles.versionMenuControl }>

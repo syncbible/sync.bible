@@ -1,12 +1,20 @@
 // External
 import PropTypes from 'prop-types';
+import classnames from 'classnames';
 import { useDispatch } from 'react-redux';
 
 // Internal
-import { setTrayVisibilityFilter, setReferenceInfo } from '../../actions';
+import {
+	addTray,
+	goToReferenceAction,
+	setReferenceInfo,
+} from '../../actions';
 import CopyToClipboard from '../copy-to-clipboard';
+import StatsSvg from '../svg/stats';
+import CompareSvg from '../svg/compare';
 import styles from './styles.module.scss';
 import bible from '../../data/bible.js';
+import { useTranslate } from '../../lib/i18n';
 
 /** Title component for displaying book and chapter with copy functionality */
 export default function Title( {
@@ -14,13 +22,26 @@ export default function Title( {
 	chapter,
 	version,
 	customClickHandler,
+	columnIndex,
 } ) {
 	const dispatch = useDispatch();
+	const t = useTranslate();
 
 	const tranlatedBook = bible.getTranslatedBookName( book, version );
-	const showChapterDetails = () => {
-		dispatch( setTrayVisibilityFilter( 'stats' ) );
+	// Open the whole chapter.
+	const goToChapter = () => {
+		dispatch(
+			goToReferenceAction(
+				{ book, chapter: parseInt( chapter, 10 ), verse: 1 },
+				columnIndex
+			)
+		);
+	};
+
+	// Open a tray for this chapter alongside any that are already open.
+	const openTray = ( trayId ) => {
 		dispatch( setReferenceInfo( { book, chapter } ) );
+		dispatch( addTray( trayId ) );
 	};
 
 	const titleText = chapter && `${ tranlatedBook } ${ chapter }`;
@@ -28,15 +49,36 @@ export default function Title( {
 	// There is a zero width character at the end of the title
 	// This is so that when you copy the chapter the title doesn't get put on the same line as the first verse
 	return (
-		<h1 className={ styles.heading } onClick={ showChapterDetails }>
+		<h1
+			className={ classnames( styles.heading, styles.chapterTitle ) }
+			dir={ bible.isRtlVersion( version, book ) ? 'rtl' : 'ltr' }
+			onClick={ goToChapter }
+		>
 			{ titleText }
 			<span className={ styles.copyHidden }>
-				<CopyToClipboard
-					fill={ '#999' }
-					customClickHandler={ customClickHandler }
-					customClickHandlerValue={ { book, chapter, version } }
-					version={ version }
-				/>
+				<span
+					className={ styles.titleButtons }
+					onClick={ ( event ) => event.stopPropagation() }
+				>
+					<CopyToClipboard
+						fill={ '#999' }
+						customClickHandler={ customClickHandler }
+						customClickHandlerValue={ { book, chapter, version } }
+						version={ version }
+					/>
+					<a
+						title={ t( 'Stats' ) }
+						onClick={ () => openTray( 'stats' ) }
+					>
+						<StatsSvg fill={ '#999' } />
+					</a>
+					<a
+						title={ t( 'Compare' ) }
+						onClick={ () => openTray( 'reference' ) }
+					>
+						<CompareSvg fill={ '#999' } />
+					</a>
+				</span>
 			</span>
 		</h1>
 	);
@@ -47,4 +89,5 @@ Title.propTypes = {
 	chapter: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
 	version: PropTypes.string.isRequired,
 	customClickHandler: PropTypes.func,
+	columnIndex: PropTypes.number,
 };

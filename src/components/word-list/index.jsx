@@ -231,6 +231,7 @@ const WordList = ( { word, columns } ) => {
 								book={ book }
 								chapter={ chapter }
 								version={ version }
+								columnIndex={ index }
 							/>
 						) ) }
 					</div>

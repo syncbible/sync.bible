@@ -177,5 +177,12 @@
 	"Versions": "訳",
 	"Settings": "設定",
 	"Help": "ヘルプ",
-	"Show": "表示"
+	"Show": "表示",
+	"Word tree": "ワードツリー",
+	"Words before": "前の語",
+	"Words after": "後の語",
+	"+{count} more": "他 {count} 件",
+	"{count} uses – click to fold": "{count} 回使用 – クリックで折りたたむ",
+	"No uses found in {version}.": "{version} に使用例が見つかりません。",
+	"The word tree will appear when you have searched for the word.": "単語を検索するとワードツリーが表示されます。"
 }

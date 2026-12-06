@@ -207,5 +207,12 @@
 	"Versions": "Переводы",
 	"Settings": "Настройки",
 	"Help": "Справка",
-	"Show": "Показать"
+	"Show": "Показать",
+	"Word tree": "Дерево слов",
+	"Words before": "Слова до",
+	"Words after": "Слова после",
+	"+{count} more": "ещё {count}",
+	"{count} uses – click to fold": "Употреблений: {count} – нажмите, чтобы свернуть",
+	"No uses found in {version}.": "В {version} употреблений не найдено.",
+	"The word tree will appear when you have searched for the word.": "Дерево слов появится после поиска слова."
 }

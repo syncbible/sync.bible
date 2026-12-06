@@ -192,5 +192,12 @@
 	"Versions": "Vertalingen",
 	"Settings": "Instellingen",
 	"Help": "Help",
-	"Show": "Tonen"
+	"Show": "Tonen",
+	"Word tree": "Woordboom",
+	"Words before": "Woorden ervoor",
+	"Words after": "Woorden erna",
+	"+{count} more": "+{count} meer",
+	"{count} uses – click to fold": "{count} keer gebruikt – klik om in te klappen",
+	"No uses found in {version}.": "Geen gebruik gevonden in {version}.",
+	"The word tree will appear when you have searched for the word.": "De woordboom verschijnt wanneer je naar het woord hebt gezocht."
 }

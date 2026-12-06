@@ -219,5 +219,12 @@
 	"Versions": "الترجمات",
 	"Settings": "الإعدادات",
 	"Help": "مساعدة",
-	"Show": "عرض"
+	"Show": "عرض",
+	"Word tree": "شجرة الكلمات",
+	"Words before": "الكلمات السابقة",
+	"Words after": "الكلمات التالية",
+	"+{count} more": "+{count} أخرى",
+	"{count} uses – click to fold": "{count} استخدامات – انقر للطي",
+	"No uses found in {version}.": "لم يتم العثور على استخدامات في {version}.",
+	"The word tree will appear when you have searched for the word.": "ستظهر شجرة الكلمات بعد البحث عن الكلمة."
 }

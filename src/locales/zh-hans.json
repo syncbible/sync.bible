@@ -177,5 +177,12 @@
 	"Versions": "译本",
 	"Settings": "设置",
 	"Help": "帮助",
-	"Show": "显示"
+	"Show": "显示",
+	"Word tree": "词语树",
+	"Words before": "前面的词",
+	"Words after": "后面的词",
+	"+{count} more": "还有 {count} 个",
+	"{count} uses – click to fold": "{count} 处 – 点击折叠",
+	"No uses found in {version}.": "在 {version} 中未找到用例。",
+	"The word tree will appear when you have searched for the word.": "搜索该词后将显示词语树。"
 }

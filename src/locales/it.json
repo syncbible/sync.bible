@@ -192,5 +192,12 @@
 	"Versions": "Versioni",
 	"Settings": "Impostazioni",
 	"Help": "Aiuto",
-	"Show": "Mostra"
+	"Show": "Mostra",
+	"Word tree": "Albero di parole",
+	"Words before": "Parole prima",
+	"Words after": "Parole dopo",
+	"+{count} more": "+{count} altri",
+	"{count} uses – click to fold": "{count} usi – clicca per comprimere",
+	"No uses found in {version}.": "Nessun uso trovato in {version}.",
+	"The word tree will appear when you have searched for the word.": "L’albero di parole apparirà dopo aver cercato la parola."
 }

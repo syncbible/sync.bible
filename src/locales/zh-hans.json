@@ -6,7 +6,6 @@
 	"Loading original texts...": "正在加载原文...",
 	"No words found in this verse.": "此节经文中未找到词语。",
 	"Clear": "清除",
-	"A combination of all the references in the other panels.": "汇总其他面板中的所有经文出处。",
 	"Uniqueness": "罕见度",
 	"Density": "密度",
 	"Significance": "显著度",
@@ -177,5 +176,9 @@
 	"Versions": "译本",
 	"Settings": "设置",
 	"Help": "帮助",
-	"Show": "显示"
+	"Show": "显示",
+	"Show all uses in the main panel": "在主面板中显示所有用例",
+	"No uses of {word} in {version}.": "{version} 中没有 {word} 的用例。",
+	"Add to the word list in the main panel": "添加到主面板的单词列表",
+	"Remove from the word list in the main panel": "从主面板的单词列表中移除"
 }

@@ -9,6 +9,7 @@ import {
 	deleteColumnByIndexHelper,
 	getAllLemmasFromReference,
 	goToReferenceHelper,
+	goToWordHelper,
 	getSyncReference,
 	getUnSyncReference,
 	getNewVersionHash,
@@ -46,6 +47,25 @@ export const goToReferenceAction = ( reference, targetColumn ) => {
 			reference,
 			targetColumn,
 			state.settings.inSync
+		);
+		dispatch( push( newHash ) );
+	};
+};
+
+export const goToWordAction = ( word, targetColumn, mode = 'replace' ) => {
+	return function ( dispatch, getState ) {
+		const state = getState();
+
+		if ( typeof targetColumn === 'undefined' ) {
+			targetColumn = state.settings.targetColumn;
+		}
+
+		const newHash = goToWordHelper(
+			restoreFromSingle( state ),
+			word,
+			targetColumn,
+			state.settings.inSync,
+			mode
 		);
 		dispatch( push( newHash ) );
 	};
@@ -278,7 +298,7 @@ function postMessageToWorker( task, parameters, state ) {
 	} );
 }
 
-const getResultsForWord = ( versionData, strongsNumber ) => {
+export const getResultsForWord = ( versionData, strongsNumber ) => {
 	const resultData = [];
 	Object.keys( versionData ).forEach( ( book ) =>
 		versionData[ book ].forEach( ( chapter, chapterNumber ) =>

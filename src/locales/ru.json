@@ -6,7 +6,6 @@
 	"Loading original texts...": "Загрузка исходных текстов...",
 	"No words found in this verse.": "В этом стихе слова не найдены.",
 	"Clear": "Очистить",
-	"A combination of all the references in the other panels.": "Сочетание всех ссылок из других панелей.",
 	"Uniqueness": "Редкость",
 	"Density": "Плотность",
 	"Significance": "Значимость",
@@ -207,5 +206,9 @@
 	"Versions": "Переводы",
 	"Settings": "Настройки",
 	"Help": "Справка",
-	"Show": "Показать"
+	"Show": "Показать",
+	"Show all uses in the main panel": "Показать все употребления в главной панели",
+	"No uses of {word} in {version}.": "Нет употреблений {word} в {version}.",
+	"Add to the word list in the main panel": "Добавить в список слов в главной панели",
+	"Remove from the word list in the main panel": "Убрать из списка слов в главной панели"
 }

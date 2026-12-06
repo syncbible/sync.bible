@@ -1,4 +1,5 @@
 import { trays as traysList } from '../components/trays';
+import { REHYDRATE } from 'redux-persist';
 import { MOBILE_BREAKPOINT } from '../constants/dimensions';
 
 const trays = ( state = [], action ) => {
@@ -8,6 +9,12 @@ const trays = ( state = [], action ) => {
 		window.innerWidth < MOBILE_BREAKPOINT;
 
 	switch ( action.type ) {
+		case REHYDRATE:
+			// Drop saved trays that no longer exist, such as the old Combined tray.
+			return ( action.payload?.trays || state ).filter( ( id ) =>
+				traysList.some( ( tray ) => tray.id === id )
+			);
+
 		case 'SET_TRAY_VISIBILITY_FILTER': {
 			// Legacy support: replace all trays with just this one
 			let trayId = action.filter;

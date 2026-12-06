@@ -6,7 +6,6 @@
 	"Loading original texts...": "원문을 불러오는 중...",
 	"No words found in this verse.": "이 구절에서 단어를 찾을 수 없습니다.",
 	"Clear": "지우기",
-	"A combination of all the references in the other panels.": "다른 패널에 있는 모든 구절을 모은 것입니다.",
 	"Uniqueness": "희소성",
 	"Density": "밀도",
 	"Significance": "중요도",
@@ -177,5 +176,9 @@
 	"Versions": "번역본",
 	"Settings": "설정",
 	"Help": "도움말",
-	"Show": "보기"
+	"Show": "보기",
+	"Show all uses in the main panel": "모든 용례를 메인 패널에 표시",
+	"No uses of {word} in {version}.": "{version}에 {word}의 용례가 없습니다.",
+	"Add to the word list in the main panel": "메인 패널의 단어 목록에 추가",
+	"Remove from the word list in the main panel": "메인 패널의 단어 목록에서 제거"
 }

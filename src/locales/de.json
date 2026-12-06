@@ -6,7 +6,6 @@
 	"Loading original texts...": "Grundtexte werden geladen...",
 	"No words found in this verse.": "In diesem Vers wurden keine Wörter gefunden.",
 	"Clear": "Leeren",
-	"A combination of all the references in the other panels.": "Eine Zusammenstellung aller Stellen aus den anderen Bereichen.",
 	"Uniqueness": "Seltenheit",
 	"Density": "Dichte",
 	"Significance": "Bedeutung",
@@ -189,5 +188,9 @@
 	"Versions": "Übersetzungen",
 	"Settings": "Einstellungen",
 	"Help": "Hilfe",
-	"Show": "Anzeigen"
+	"Show": "Anzeigen",
+	"Show all uses in the main panel": "Alle Vorkommen im Hauptbereich anzeigen",
+	"No uses of {word} in {version}.": "Keine Vorkommen von {word} in {version}.",
+	"Add to the word list in the main panel": "Zur Wortliste im Hauptbereich hinzufügen",
+	"Remove from the word list in the main panel": "Aus der Wortliste im Hauptbereich entfernen"
 }

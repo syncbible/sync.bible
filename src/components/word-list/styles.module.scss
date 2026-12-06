@@ -1,0 +1,23 @@
+@import '../_dimensions.scss';
+
+.word-list {
+	margin: 0 auto;
+	padding-bottom: $dock-height;
+}
+
+.gap {
+	a {
+		color: var(--color-dimmed);
+		text-decoration: none;
+
+		&:hover {
+			color: inherit;
+		}
+	}
+}
+
+.message {
+	color: var(--color-dimmed);
+	padding: 1em ( $column-padding * 0.5 );
+	text-align: center;
+}

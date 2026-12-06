@@ -6,7 +6,6 @@
 	"Loading original texts...": "Grondteksten laden...",
 	"No words found in this verse.": "Geen woorden gevonden in dit vers.",
 	"Clear": "Wissen",
-	"A combination of all the references in the other panels.": "Een combinatie van alle verwijzingen in de andere panelen.",
 	"Uniqueness": "Zeldzaamheid",
 	"Density": "Dichtheid",
 	"Significance": "Betekenis",
@@ -192,5 +191,9 @@
 	"Versions": "Vertalingen",
 	"Settings": "Instellingen",
 	"Help": "Help",
-	"Show": "Tonen"
+	"Show": "Tonen",
+	"Show all uses in the main panel": "Alle gebruiken in het hoofdpaneel tonen",
+	"No uses of {word} in {version}.": "Geen gebruik van {word} in {version}.",
+	"Add to the word list in the main panel": "Toevoegen aan de woordenlijst in het hoofdpaneel",
+	"Remove from the word list in the main panel": "Verwijderen uit de woordenlijst in het hoofdpaneel"
 }

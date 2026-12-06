@@ -6,9 +6,11 @@ import PropTypes from 'prop-types';
 // Internal
 import {
 	goToReferenceAction,
+	goToWordAction,
 	openReferenceSelectorMobile,
 } from '../../actions';
 import bible from '../../data/bible.js';
+import { parseStrongsNumbers } from '../../lib/reference';
 
 // Internal
 import styles from './styles.module.scss';
@@ -24,6 +26,10 @@ const getBookFromState = ( reference, scrollChapter ) => {
 	}
 };
 const getReferenceValue = ( reference, scrollChapter, version ) => {
+	if ( reference?.word ) {
+		return reference.word;
+	}
+
 	const chapter =
 		scrollChapter && scrollChapter?.chapter ? scrollChapter.chapter : '';
 	const book = getBookFromState( reference, scrollChapter );
@@ -71,7 +77,12 @@ const ReferenceInput = ( { index } ) => {
 
 	const goToReference = ( event ) => {
 		event.preventDefault();
-		dispatch( goToReferenceAction( getLocalReferenceObject(), index ) );
+		const strongsNumbers = parseStrongsNumbers( localReference );
+		if ( strongsNumbers ) {
+			dispatch( goToWordAction( strongsNumbers, index ) );
+		} else {
+			dispatch( goToReferenceAction( getLocalReferenceObject(), index ) );
+		}
 		referenceInputField.current.blur();
 	};
 

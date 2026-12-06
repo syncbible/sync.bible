@@ -6,7 +6,6 @@
 	"Loading original texts...": "Caricamento dei testi originali...",
 	"No words found in this verse.": "Nessuna parola trovata in questo versetto.",
 	"Clear": "Cancella",
-	"A combination of all the references in the other panels.": "Una combinazione di tutti i riferimenti presenti negli altri pannelli.",
 	"Uniqueness": "Rarità",
 	"Density": "Densità",
 	"Significance": "Rilevanza",
@@ -192,5 +191,9 @@
 	"Versions": "Versioni",
 	"Settings": "Impostazioni",
 	"Help": "Aiuto",
-	"Show": "Mostra"
+	"Show": "Mostra",
+	"Show all uses in the main panel": "Mostra tutte le occorrenze nel pannello principale",
+	"No uses of {word} in {version}.": "Nessuna occorrenza di {word} in {version}.",
+	"Add to the word list in the main panel": "Aggiungi all’elenco di parole nel pannello principale",
+	"Remove from the word list in the main panel": "Rimuovi dall’elenco di parole nel pannello principale"
 }

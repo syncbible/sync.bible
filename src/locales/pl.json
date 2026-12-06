@@ -6,7 +6,6 @@
 	"Loading original texts...": "Wczytywanie tekstów oryginalnych...",
 	"No words found in this verse.": "Nie znaleziono słów w tym wersecie.",
 	"Clear": "Wyczyść",
-	"A combination of all the references in the other panels.": "Połączenie wszystkich odnośników z pozostałych paneli.",
 	"Uniqueness": "Rzadkość",
 	"Density": "Gęstość",
 	"Significance": "Znaczenie",
@@ -207,5 +206,9 @@
 	"Versions": "Przekłady",
 	"Settings": "Ustawienia",
 	"Help": "Pomoc",
-	"Show": "Pokaż"
+	"Show": "Pokaż",
+	"Show all uses in the main panel": "Pokaż wszystkie wystąpienia w panelu głównym",
+	"No uses of {word} in {version}.": "Brak wystąpień {word} w {version}.",
+	"Add to the word list in the main panel": "Dodaj do listy słów w panelu głównym",
+	"Remove from the word list in the main panel": "Usuń z listy słów w panelu głównym"
 }

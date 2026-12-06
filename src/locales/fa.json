@@ -6,7 +6,6 @@
 	"Loading original texts...": "در حال بارگذاری متون اصلی...",
 	"No words found in this verse.": "هیچ کلمه‌ای در این آیه یافت نشد.",
 	"Clear": "پاک کردن",
-	"A combination of all the references in the other panels.": "ترکیبی از همهٔ ارجاعات در پنل‌های دیگر.",
 	"Uniqueness": "کمیابی",
 	"Density": "تراکم",
 	"Significance": "اهمیت",
@@ -177,5 +176,9 @@
 	"Versions": "ترجمه‌ها",
 	"Settings": "تنظیمات",
 	"Help": "راهنما",
-	"Show": "نمایش"
+	"Show": "نمایش",
+	"Show all uses in the main panel": "نمایش همه کاربردها در پنل اصلی",
+	"No uses of {word} in {version}.": "هیچ کاربردی از {word} در {version} یافت نشد.",
+	"Add to the word list in the main panel": "افزودن به فهرست واژه‌ها در پنل اصلی",
+	"Remove from the word list in the main panel": "حذف از فهرست واژه‌ها در پنل اصلی"
 }

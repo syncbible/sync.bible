@@ -23,6 +23,9 @@ const Collapsible = React.forwardRef(
 			onPointerOut,
 			open,
 			reference,
+			onShowWordList,
+			showWordListTitle,
+			wordListMode,
 		},
 		ref
 	) => {
@@ -47,6 +50,9 @@ const Collapsible = React.forwardRef(
 						textToCopy={ textToCopy }
 						onRemove={ onRemove }
 						reference={ reference }
+						onShowWordList={ onShowWordList }
+						showWordListTitle={ showWordListTitle }
+						wordListMode={ wordListMode }
 					>
 						{ header }
 					</WordBlockHeader>
@@ -78,6 +84,9 @@ Collapsible.propTypes = {
 	onPointerOut: PropTypes.func,
 	open: PropTypes.bool,
 	reference: PropTypes.object,
+	onShowWordList: PropTypes.func,
+	showWordListTitle: PropTypes.string,
+	wordListMode: PropTypes.oneOf( [ 'replace', 'add', 'remove' ] ),
 };
 
 export default React.memo( Collapsible );

@@ -29,8 +29,22 @@ const KeyboardShortcuts = () => {
 	const dispatch = useDispatch();
 	const targetColumn = useSelector( ( state ) => state.settings.targetColumn );
 	const referenceCount = useSelector( ( state ) => state.reference?.length || 0 );
+	// Chapter keys read the first column's book and change the target column,
+	// so neither can be a word list.
+	const isWordList = useSelector(
+		( state ) =>
+			!! state.reference?.[ 0 ]?.word ||
+			!! state.reference?.[ state.settings.targetColumn ]?.word
+	);
 
 	const goToChapter = ( event, combo ) => {
+		// A word list has no chapters to jump between, so start typing a
+		// reference instead.
+		if ( isWordList ) {
+			focusReferenceInput( event );
+			return;
+		}
+
 		const currentTimeStamp = Math.floor( event.timeStamp );
 
 		chapterToGoTo = combo;
@@ -49,7 +63,9 @@ const KeyboardShortcuts = () => {
 
 	const openTray = ( event, combo ) => {
 		event.preventDefault();
-		const tray = combo.split( '+' )[ 1 ];
+		const key = combo.split( '+' )[ 1 ];
+		// Alt+0 opens the tenth tray.
+		const tray = key === '0' ? '10' : key;
 		dispatch( setTrayVisibilityFilter( tray ) );
 	};
 
@@ -134,6 +150,7 @@ const KeyboardShortcuts = () => {
 				'alt+7',
 				'alt+8',
 				'alt+9',
+				'alt+0',
 			],
 			( event, combo ) => openTray( event, combo )
 		);

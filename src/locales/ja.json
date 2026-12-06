@@ -6,7 +6,6 @@
 	"Loading original texts...": "原典を読み込んでいます...",
 	"No words found in this verse.": "この節には単語が見つかりません。",
 	"Clear": "クリア",
-	"A combination of all the references in the other panels.": "他のパネルにあるすべての箇所をまとめたものです。",
 	"Uniqueness": "希少度",
 	"Density": "密度",
 	"Significance": "重要度",
@@ -177,5 +176,9 @@
 	"Versions": "訳",
 	"Settings": "設定",
 	"Help": "ヘルプ",
-	"Show": "表示"
+	"Show": "表示",
+	"Show all uses in the main panel": "すべての用例をメインパネルに表示",
+	"No uses of {word} in {version}.": "{version} に {word} の用例はありません。",
+	"Add to the word list in the main panel": "メインパネルの単語リストに追加",
+	"Remove from the word list in the main panel": "メインパネルの単語リストから削除"
 }

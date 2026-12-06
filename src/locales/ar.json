@@ -6,7 +6,6 @@
 	"Loading original texts...": "جارٍ تحميل النصوص الأصلية...",
 	"No words found in this verse.": "لم يتم العثور على كلمات في هذه الآية.",
 	"Clear": "مسح",
-	"A combination of all the references in the other panels.": "مجموع كل المراجع الموجودة في اللوحات الأخرى.",
 	"Uniqueness": "الندرة",
 	"Density": "الكثافة",
 	"Significance": "الأهمية",
@@ -219,5 +218,9 @@
 	"Versions": "الترجمات",
 	"Settings": "الإعدادات",
 	"Help": "مساعدة",
-	"Show": "عرض"
+	"Show": "عرض",
+	"Show all uses in the main panel": "عرض كل الاستخدامات في اللوحة الرئيسية",
+	"No uses of {word} in {version}.": "لا توجد استخدامات لـ {word} في {version}.",
+	"Add to the word list in the main panel": "إضافة إلى قائمة الكلمات في اللوحة الرئيسية",
+	"Remove from the word list in the main panel": "إزالة من قائمة الكلمات في اللوحة الرئيسية"
 }

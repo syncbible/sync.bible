@@ -33,20 +33,28 @@
 }
 
 
+// Chapter titles start where the verse text does, after the verse numbers.
+.chapter-title {
+	padding-inline-start: $column-padding * 1.5;
+	text-align: start;
+}
+
 .heading {
 	.copy-hidden {
 		display: none;
 		position: relative;
+	}
 
-		a {
-			position: absolute;
-			top: 0;
-			left: 20px;
+	.title-buttons {
+		display: flex;
+		gap: 5px;
+		inset-inline-start: 20px;
+		position: absolute;
+		top: 0;
 
-			&:hover {
-				path {
-					fill: var(--color)
-				}
+		a:hover {
+			path:not( [fill='none'] ) {
+				fill: var(--color)
 			}
 		}
 	}

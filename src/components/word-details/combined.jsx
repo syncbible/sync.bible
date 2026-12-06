@@ -1,19 +1,16 @@
 // External
 import React, { useState, useMemo, useRef } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 
 // Internal
-import { setTrayVisibilityFilter } from '../../actions';
 import Collapsible from '../collapsible';
-import JoinFull from '../svg/join-full';
 import SortGroupResults from '../sort-group-results';
 import { getCombinedResults } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
 
 const CombinedResults = ( { type } ) => {
-	const dispatch = useDispatch();
 	const t = useTranslate();
 	const [ open, setOpen ] = useState( false );
 	const collapsibleRef = useRef( null );
@@ -57,21 +54,7 @@ const CombinedResults = ( { type } ) => {
 			open={ open }
 			onToggle={ () => setOpen( ! open ) }
 			className="collapse"
-			header={
-				<div>
-					{ t( 'Combined' ) }{ ' ' }
-					<a
-						onClick={ ( event ) => {
-							event.stopPropagation();
-							dispatch(
-								setTrayVisibilityFilter( 'combinedall' )
-							);
-						} }
-					>
-						<JoinFull />
-					</a>
-				</div>
-			}
+			header={ <div>{ t( 'Combined' ) }</div> }
 		>
 			<SortGroupResults
 				type={ type }

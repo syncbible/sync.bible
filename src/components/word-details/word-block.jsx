@@ -10,9 +10,34 @@ import Collapsible from '../collapsible';
 import { getHighlight } from '../strongs-color.js';
 import styles from './styles.module.scss';
 import WordBlockDetails from './word-block-details';
-import { removeFromList, toggleListItemVisible } from '../../actions';
+import {
+	goToWordAction,
+	removeFromList,
+	toggleListItemVisible,
+} from '../../actions';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
+import { getWords, isWordReference } from '../../lib/reference';
+
+const wordListTitles = {
+	replace: 'Show all uses in the main panel',
+	add: 'Add to the word list in the main panel',
+	remove: 'Remove from the word list in the main panel',
+};
+
+const getWordListMode = ( reference, lemma ) => {
+	if ( ! isWordReference( reference ) ) {
+		return 'replace';
+	}
+
+	const words = getWords( reference.word );
+	if ( ! words.includes( lemma ) ) {
+		return 'add';
+	}
+
+	// The list can't be emptied, so its only word just shows the list.
+	return words.length > 1 ? 'remove' : 'replace';
+};
 
 const WordBlock = ( props ) => {
 	const { data, visible, highlight, setFocus, word } = props;
@@ -70,6 +95,16 @@ const WordBlock = ( props ) => {
 
 	const wordDetail = strongsDictionary && strongsDictionary[ lemma ];
 
+	// What the word list icon does, given what the main panel shows.
+	const wordListMode = useSelector( ( state ) =>
+		getWordListMode(
+			state.settings.inSync
+				? state.reference[ 0 ]
+				: state.reference[ state.settings.targetColumn ],
+			lemma
+		)
+	);
+
 	const dispatch = useDispatch();
 
 	const header = (
@@ -106,6 +141,11 @@ const WordBlock = ( props ) => {
 				setFocus( null );
 				dispatch( removeFromList( props ) );
 			} }
+			onShowWordList={ () =>
+				dispatch( goToWordAction( lemma, undefined, wordListMode ) )
+			}
+			showWordListTitle={ t( wordListTitles[ wordListMode ] ) }
+			wordListMode={ wordListMode }
 			onPointerOver={ handlePointerOver }
 			onPointerOut={ handlePointerOut }
 		>

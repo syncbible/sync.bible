@@ -21,7 +21,6 @@ import Stats from '../stats';
 import Compare from '../compare';
 import ReferenceSelector from '../reference-selector';
 import WordDetails from '../word-details';
-import CombinedAll from '../combined-all';
 import Help from './help';
 import Search from '../search';
 import VersionsTray from '../versions';
@@ -35,7 +34,6 @@ import EyeSvg from '../svg/eye';
 import SearchSvg from '../svg/search';
 import StatsSvg from '../svg/stats';
 import CalendarSvg from '../svg/calendar';
-import JoinFull from '../svg/join-full';
 import CogSvg from '../svg/cog';
 import LibraryBooksSvg from '../svg/library-books';
 
@@ -67,13 +65,6 @@ export const trays = [
 		text: 'Bookmarks',
 		component: BookMarks,
 		icon: <BookmarksSvg />,
-	},
-	{
-		visible: false,
-		id: 'combinedall',
-		text: 'Combined',
-		component: CombinedAll,
-		icon: <JoinFull />,
 	},
 	{
 		visible: false,

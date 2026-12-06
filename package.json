@@ -8,6 +8,7 @@
     "prebuild": "node scripts/update-cache-version.js",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node --test scripts",
     "preview": "vite preview"
   },
   "dependencies": {

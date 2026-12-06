@@ -17,6 +17,9 @@ const FILES_TO_CACHE = [
 	'/assets/index.css',
 	'/api/searchApi.js',
 	'/workers/worker.js',
+	// Parts of the app loaded on demand (translations, cross references...),
+	// filled in after the build by scripts/add-chunks-to-sw.js.
+	...[],
 ];
 
 // Data files to cache

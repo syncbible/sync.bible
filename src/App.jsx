@@ -14,6 +14,7 @@ import storage from 'redux-persist-indexeddb-storage';
 // Internal
 import Root from './components/root';
 import reducers from './reducers';
+import { getLocaleForVersion, loadLocale } from './lib/i18n';
 
 function App() {
   const history = createHashHistory();
@@ -33,7 +34,17 @@ function App() {
 
   return (
     <Provider store={ store }>
-      <PersistGate loading={ null } persistor={ persistor }>
+      <PersistGate
+        loading={ null }
+        persistor={ persistor }
+        // Load the saved interface language before showing anything, so the
+        // page doesn't appear in English first.
+        onBeforeLift={ () =>
+          loadLocale(
+            getLocaleForVersion( store.getState().settings?.interfaceLanguage )
+          )
+        }
+      >
       	<ReduxRouter
 					history={ history }
 				>

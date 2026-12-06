@@ -1,6 +1,6 @@
 // External
 import React, { useState, useMemo } from 'react';
-import { countBy } from 'lodash';
+import countBy from 'lodash/countBy';
 import { useSelector, useDispatch } from 'react-redux';
 import PropTypes from 'prop-types';
 

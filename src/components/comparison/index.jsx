@@ -1,7 +1,7 @@
 // External
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { union } from 'lodash';
+import union from 'lodash/union';
 
 // Internal
 import VerseWrapper from '../reference/verse-wrapper.js';

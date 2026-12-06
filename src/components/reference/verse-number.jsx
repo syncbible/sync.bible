@@ -7,7 +7,7 @@ import { useSelector, useDispatch, useStore } from 'react-redux';
 import { addToList, addTray, goToReferenceAction } from '../../actions';
 import styles from './styles.module.scss';
 import Bookmark from '../svg/bookmark';
-import { getCrossReferences } from '../../lib/cross-references';
+import { loadCrossReferences } from '../../lib/load-cross-references';
 
 const VerseNumber = ( { book, chapter, verse, columnIndex } ) => {
 	const dispatch = useDispatch();
@@ -20,8 +20,11 @@ const VerseNumber = ( { book, chapter, verse, columnIndex } ) => {
 	);
 	const darkMode = useSelector( ( state ) => state.settings.darkMode );
 
-	const addBookmarkAction = () => {
+	const addBookmarkAction = async () => {
 		dispatch( addTray( 'bookmark' ) );
+		// The cross reference table is a separate file, usually already
+		// loaded in the background by the time anyone clicks.
+		const { getCrossReferences } = await loadCrossReferences();
 		dispatch(
 			addToList( {
 				listType: 'bookmark',

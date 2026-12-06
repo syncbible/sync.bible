@@ -7,7 +7,11 @@ import PropTypes from 'prop-types';
 
 // Internal
 import bible from '../../data/bible.js';
-import { fetchData, getResultsForWord } from '../../actions';
+import {
+	fetchData,
+	getResultsForWord,
+	goToReferenceAction,
+} from '../../actions';
 import {
 	getNumberOfVerses,
 	getReferenceFromSearchResult,
@@ -158,55 +162,81 @@ const WordList = ( { word, columns } ) => {
 
 	const firstColumnIndex = columns[ 0 ].index;
 
+	// A "…" row standing for verses that aren't shown. Clicking it opens the
+	// first of them.
+	const renderHiddenVerses = ( book, chapter, verse ) => (
+		<div className={ referenceStyles.singleReference }>
+			{ columns.map( ( { version, index } ) => (
+				<div
+					key={ index }
+					className={ classnames(
+						referenceStyles.verseWrapper,
+						styles.gap
+					) }
+					dir={ bible.isRtlVersion( version, book ) ? 'rtl' : 'ltr' }
+				>
+					<div className={ referenceStyles.helpers } />
+					<a
+						className={ referenceStyles.verse }
+						href="#"
+						onClick={ ( event ) => {
+							event.preventDefault();
+							dispatch(
+								goToReferenceAction(
+									{ book, chapter, verse },
+									index
+								)
+							);
+						} }
+					>
+						…
+					</a>
+				</div>
+			) ) }
+		</div>
+	);
+
 	const renderRow = ( rowIndex ) => {
 		const reference = getReferenceFromSearchResult( rows[ rowIndex ] );
 		const previous =
 			rowIndex > 0 && getReferenceFromSearchResult( rows[ rowIndex - 1 ] );
+		const next =
+			rowIndex < rows.length - 1 &&
+			getReferenceFromSearchResult( rows[ rowIndex + 1 ] );
+		const { book } = reference;
 		const chapter = parseInt( reference.chapter, 10 );
 		const verse = parseInt( reference.verse, 10 );
-		const isNewChapter =
-			! previous ||
-			previous.book !== reference.book ||
-			previous.chapter !== reference.chapter;
-		// Verses skipped since the previous result in the same chapter.
-		const hasGap =
-			! isNewChapter && verse - parseInt( previous.verse, 10 ) > 1;
+		const isSameChapter = ( other ) =>
+			other &&
+			other.book === book &&
+			parseInt( other.chapter, 10 ) === chapter;
+		const isFirstInChapter = ! isSameChapter( previous );
+		const isLastInChapter = ! isSameChapter( next );
+		// The first verse hidden before this one: the start of the chapter, or
+		// the verse after the previous one shown.
+		const firstHidden = isFirstInChapter
+			? 1
+			: parseInt( previous.verse, 10 ) + 1;
+		const hiddenBefore = verse > firstHidden ? firstHidden : null;
+		const hasHiddenAfter =
+			isLastInChapter && verse < getNumberOfVerses( { book, chapter } );
 
 		return (
 			<div>
-				{ isNewChapter && (
+				{ isFirstInChapter && (
 					<div className={ referenceStyles.chapterColumn }>
 						{ columns.map( ( { version, index } ) => (
 							<Title
 								key={ index }
-								book={ reference.book }
+								book={ book }
 								chapter={ chapter }
 								version={ version }
 							/>
 						) ) }
 					</div>
 				) }
-				{ hasGap && (
-					<div className={ referenceStyles.singleReference }>
-						{ columns.map( ( { version, index } ) => (
-							<div
-								key={ index }
-								className={ classnames(
-									referenceStyles.verseWrapper,
-									styles.gap
-								) }
-								dir={
-									bible.isRtlVersion( version, reference.book )
-										? 'rtl'
-										: 'ltr'
-								}
-							>
-								<div className={ referenceStyles.helpers } />
-								<div className={ referenceStyles.verse }>…</div>
-							</div>
-						) ) }
-					</div>
-				) }
+				{ hiddenBefore &&
+					renderHiddenVerses( book, chapter, hiddenBefore ) }
 				<div className={ referenceStyles.singleReference }>
 					{ columns.map( ( { version, index } ) => (
 						<VerseWrapper
@@ -223,6 +253,8 @@ const WordList = ( { word, columns } ) => {
 						/>
 					) ) }
 				</div>
+				{ hasHiddenAfter &&
+					renderHiddenVerses( book, chapter, verse + 1 ) }
 			</div>
 		);
 	};

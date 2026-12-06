@@ -57,7 +57,9 @@ const KeyboardShortcuts = () => {
 
 	const openTray = ( event, combo ) => {
 		event.preventDefault();
-		const tray = combo.split( '+' )[ 1 ];
+		const key = combo.split( '+' )[ 1 ];
+		// Alt+0 opens the tenth tray.
+		const tray = key === '0' ? '10' : key;
 		dispatch( setTrayVisibilityFilter( tray ) );
 	};
 
@@ -142,6 +144,7 @@ const KeyboardShortcuts = () => {
 				'alt+7',
 				'alt+8',
 				'alt+9',
+				'alt+0',
 			],
 			( event, combo ) => openTray( event, combo )
 		);

@@ -10,6 +10,7 @@ import { mapVersionToData } from '../../lib/reference';
 import TrayHeaderButtons from './tray-header-buttons';
 import VersionSelect from '../version-select';
 import LibraryBooksSvg from '../svg/library-books';
+import GridSvg from '../svg/grid';
 import styles from './styles.module.scss';
 import {
 	TRAY_WIDTH,
@@ -58,6 +59,22 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 	const hasOpenItemsForTray = ( trayId ) => {
 		const itemsOfType = list.filter( ( item ) => item.listType === trayId );
 		return itemsOfType.some( ( item ) => userInterface[ item.id ] );
+	};
+
+	// Opens the word grid with every word in the Words tray selected.
+	const openWordGrid = () => {
+		const words = [
+			...new Set(
+				list
+					.filter( ( item ) => item.listType === 'word' )
+					.map( ( item ) => item.data.lemma )
+			),
+		];
+		window.open(
+			`wordgrid/?strongs=${ words.join( '+' ) }`,
+			'_blank',
+			'noopener'
+		);
 	};
 
 	const changeInterfaceLanguage = useCallback(
@@ -132,6 +149,16 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 									/>
 								</div>
 							) }
+						{ tray.id === 'word' && hasTrayItems && (
+							<button
+								className={ styles.trayHeaderButton }
+								type="button"
+								onClick={ openWordGrid }
+								title={ t( 'Open in word grid' ) }
+							>
+								<GridSvg />
+							</button>
+						) }
 						<TrayHeaderButtons
 							trayId={ tray.id }
 							trayText={ t( tray.text ) }

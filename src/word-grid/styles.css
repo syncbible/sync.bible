@@ -1,0 +1,127 @@
+body {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	overflow: hidden;
+	background: var(--background);
+	color: var(--color);
+	font-family: system-ui, sans-serif;
+	font-size: 13px;
+}
+
+/* The selected words, as pills like the main app's word lists. */
+/* One row that always keeps its height, scrolling sideways when full, so
+   the grid never moves under the mouse as pills come and go. */
+#pills {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+	gap: 4px;
+	height: 60px;
+	padding: 0 6px;
+	overflow-x: auto;
+	border-bottom: 1px solid var(--mid);
+}
+
+#pills.is-empty::before {
+	content: "Click a word to select it";
+	opacity: 0.6;
+}
+
+.pill {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 2px;
+	padding: 2px 4px 2px 10px;
+	border-radius: 1em;
+	/* The main app's pill sizes. */
+	font-size: 0.9rem;
+	font-weight: 300;
+	white-space: nowrap;
+	cursor: default;
+}
+
+.remove-pill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1.4em;
+	width: 1.4em;
+	height: 1.4em;
+	padding: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.remove-pill svg {
+	width: 1em;
+	height: 1em;
+	fill: currentColor;
+}
+
+/* The icon is black or white to suit its pill, so swap to the other. */
+.remove-pill:hover svg {
+	filter: invert(1);
+}
+
+#tooltip {
+	position: fixed;
+	top: 0;
+	left: 0;
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: var(--background-smoke);
+	box-shadow: 0 1px 4px var(--shadow);
+	font-size: 14px;
+	white-space: pre;
+	pointer-events: none;
+}
+
+#tooltip[hidden] {
+	display: none;
+}
+
+#grid {
+	display: flex;
+	align-items: flex-start;
+	flex: 1;
+	overflow-y: auto;
+	background: var(--background-ui);
+}
+
+/* The book names, in a margin that scrolls with the grid. */
+#books {
+	position: relative;
+	flex: 0 0 48px;
+}
+
+.book {
+	position: absolute;
+	right: 6px;
+	font-size: 11px;
+	line-height: 12px;
+	opacity: 0.7;
+	white-space: nowrap;
+}
+
+/* Marks the exact row a book starts on, when its name has had to move. */
+.book-tick {
+	position: absolute;
+	right: 0;
+	width: 4px;
+	height: 1px;
+	background: var(--color);
+	opacity: 0.5;
+}
+
+#canvas {
+	display: block;
+}
+
+/* Not shown: main.js reads its colour for the unlit blocks. They sit only
+   just above the grid's background, so even the darkest Strong's colours
+   stand out when lit. */
+#unlit {
+	background: color-mix(in srgb, var(--mid) 40%, var(--background-ui));
+}

@@ -10,7 +10,6 @@ import stripPointing from '../lib/strip-pointing.js';
 const grid = document.getElementById( 'grid' );
 const canvas = document.getElementById( 'canvas' );
 const unlitProbe = document.getElementById( 'unlit' );
-const books = document.getElementById( 'books' );
 const pills = document.getElementById( 'pills' );
 const tooltip = document.getElementById( 'tooltip' );
 const context = canvas.getContext( '2d' );
@@ -29,8 +28,6 @@ const mains = [];
 const blocksOf = new Map();
 // One entry per verse, in grid order, so a block's index finds its verse.
 const verses = [];
-// Where each book's first word is, in grid order.
-const bookStarts = [];
 let pinned = new Set();
 let lit;
 let columns = 1;
@@ -90,43 +87,14 @@ const restNumber = ( number ) => {
 	}
 };
 
-// Each book's short name in the margin, level with the row its first word is
-// on, with a tick marking that row exactly. Short books can start a row or
-// two apart, so a name that would overlap the one above moves down just
-// enough to clear it, and names near the end move up to stay in the margin.
-const placeBookNames = ( ratio ) => {
-	books.style.height = canvas.style.height;
-	const height = canvas.height / ratio;
-	const tops = bookStarts.map( ( { start, tick } ) => {
-		const top = ( Math.floor( start / columns ) * CELL ) / ratio;
-		tick.style.top = top + 'px';
-		return top;
-	} );
-
-	let clearFrom = 0;
-	bookStarts.forEach( ( { label }, i ) => {
-		tops[ i ] = Math.max( tops[ i ], clearFrom );
-		clearFrom = tops[ i ] + label.offsetHeight;
-	} );
-	let clearTo = height;
-	for ( let i = bookStarts.length - 1; i >= 0; i-- ) {
-		const { label } = bookStarts[ i ];
-		tops[ i ] = Math.min( tops[ i ], clearTo - label.offsetHeight );
-		clearTo = tops[ i ];
-		label.style.top = tops[ i ] + 'px';
-	}
-};
-
 const draw = () => {
 	const ratio = window.devicePixelRatio || 1;
-	const width = grid.clientWidth - books.offsetWidth;
-	columns = Math.max( 1, Math.floor( ( width * ratio ) / CELL ) );
+	columns = Math.max( 1, Math.floor( ( grid.clientWidth * ratio ) / CELL ) );
 	const rows = Math.ceil( tokens.length / columns );
 	canvas.width = columns * CELL;
 	canvas.height = rows * CELL;
 	canvas.style.width = canvas.width / ratio + 'px';
 	canvas.style.height = canvas.height / ratio + 'px';
-	placeBookNames( ratio );
 
 	// Unlit blocks fill every row; the last row only part way.
 	context.fillStyle = unlitColour();
@@ -307,17 +275,6 @@ const load = async () => {
 	// lemmas.json keeps its books out of order, so walk them Genesis to Revelation.
 	for ( const book of bible.Data.allBooks ) {
 		const chapters = lemmas[ book ] ?? [];
-		const label = document.createElement( 'span' );
-		label.className = 'book';
-		// The app's short name, e.g. Gen; the full one shows on hover.
-		label.textContent =
-			bible.Data.books.find( ( names ) => names[ 0 ] === book )?.[ 1 ] ??
-			book;
-		label.title = book;
-		const tick = document.createElement( 'span' );
-		tick.className = 'book-tick';
-		books.append( label, tick );
-		bookStarts.push( { label, tick, start: tokens.length } );
 		chapters.forEach( ( chapterVerses, chapter ) => {
 			chapterVerses.forEach( ( words, verse ) => {
 				verses.push( { book, chapter, verse, start: tokens.length } );

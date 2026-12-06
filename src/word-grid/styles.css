@@ -83,36 +83,9 @@ body {
 }
 
 #grid {
-	display: flex;
-	align-items: flex-start;
 	flex: 1;
 	overflow-y: auto;
 	background: var(--background-ui);
-}
-
-/* The book names, in a margin that scrolls with the grid. */
-#books {
-	position: relative;
-	flex: 0 0 48px;
-}
-
-.book {
-	position: absolute;
-	right: 6px;
-	font-size: 11px;
-	line-height: 12px;
-	opacity: 0.7;
-	white-space: nowrap;
-}
-
-/* Marks the exact row a book starts on, when its name has had to move. */
-.book-tick {
-	position: absolute;
-	right: 0;
-	width: 4px;
-	height: 1px;
-	background: var(--color);
-	opacity: 0.5;
 }
 
 #canvas {

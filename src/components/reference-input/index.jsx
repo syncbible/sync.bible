@@ -17,7 +17,6 @@ import {
 	parseStrongsNumbers,
 } from '../../lib/reference';
 import stripPointing from '../../lib/strip-pointing.js';
-import { setPendingWords, usePendingWords } from '../../lib/pending-words';
 import { getClassNameWithSettings } from '../strongs-color';
 import RemoveSvg from '../svg/remove';
 
@@ -77,15 +76,14 @@ const ReferenceInput = ( { index } ) => {
 		? reference[ index ].word
 		: null;
 	// Words removed here show at once, before the slower list update lands.
-	const pendingWords = usePendingWords( index );
-	const inSync = useSelector( ( state ) => state.settings.inSync );
+	const [ pendingWords, setPendingWords ] = useState( null );
 	const pendingNavigation = useRef();
 	const words =
 		pendingWords ?? ( columnWord === null ? null : getWords( columnWord ) );
 
 	useEffect( () => {
-		setPendingWords( [ index ], null );
-	}, [ index, columnWord ] );
+		setPendingWords( null );
+	}, [ columnWord ] );
 
 	const cancelPendingNavigation = () => {
 		cancelAnimationFrame( pendingNavigation.current?.frame );
@@ -105,11 +103,7 @@ const ReferenceInput = ( { index } ) => {
 
 	const removeWord = ( word ) => {
 		const remainingWords = words.filter( ( other ) => other !== word );
-		// Synced columns all list the same words, so update every one.
-		setPendingWords(
-			inSync ? reference.map( ( _, column ) => column ) : [ index ],
-			remainingWords
-		);
+		setPendingWords( remainingWords );
 
 		// Rebuilding the list blocks the page, so wait until the pills have
 		// been painted before changing the URL.

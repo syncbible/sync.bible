@@ -333,7 +333,10 @@ export const getReferenceFromHashFragment = function ( hash ) {
 			.filter( ( part ) => wordReferencePattern.test( part ) );
 		return {
 			version: reference[ 1 ],
-			word: words.map( ( word ) => word.toUpperCase() ).join( ' ' ),
+			// Drop repeats, e.g. from a hand-edited URL.
+			word: [ ...new Set( words.map( ( word ) => word.toUpperCase() ) ) ].join(
+				' '
+			),
 		};
 	}
 

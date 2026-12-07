@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -20,6 +21,10 @@ const versionNumberPlugin = () => {
 export default defineConfig( {
 	build: {
 		rollupOptions: {
+			input: {
+				main: resolve( import.meta.dirname, 'index.html' ),
+				wordgrid: resolve( import.meta.dirname, 'wordgrid/index.html' ),
+			},
 			output: {
 				entryFileNames: 'assets/[name].js', // Don't use hashing, instead rely on clearing the cache with the version name.
 				chunkFileNames: 'assets/[name].js',

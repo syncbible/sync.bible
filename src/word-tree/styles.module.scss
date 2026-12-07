@@ -118,16 +118,6 @@
 	}
 }
 
-.rootEdge {
-	stroke-dasharray: 4 3;
-}
-
-.legend .branchEdge,
-.legend .rootEdge {
-	stroke: var(--color);
-	stroke-width: 1.5;
-}
-
 .node {
 	cursor: pointer;
 

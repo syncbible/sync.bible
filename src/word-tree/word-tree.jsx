@@ -253,11 +253,6 @@ export default function WordTree() {
 								<path
 									key={ node.id }
 									d={ stem( parent, node ) }
-									className={
-										node.relation === 'root'
-											? styles.rootEdge
-											: styles.branchEdge
-									}
 								/>
 							);
 						} ) }
@@ -404,11 +399,6 @@ export default function WordTree() {
 									<path
 										key={ id }
 										d={ stem( parent, node ) }
-										className={
-											node.relation === 'root'
-												? styles.rootEdge
-												: styles.branchEdge
-										}
 									/>
 								)
 							);
@@ -464,27 +454,9 @@ export default function WordTree() {
 						</p>
 					) }
 					<p className={ styles.legend }>
-						<svg width="28" height="8" aria-hidden="true">
-							<line
-								x1="0"
-								y1="4"
-								x2="28"
-								y2="4"
-								className={ styles.branchEdge }
-							/>
-						</svg>{ ' ' }
-						branch (comes from the word nearer the ground)
-						<br />
-						<svg width="28" height="8" aria-hidden="true">
-							<line
-								x1="0"
-								y1="4"
-								x2="28"
-								y2="4"
-								className={ styles.rootEdge }
-							/>
-						</svg>{ ' ' }
-						root (the word nearer the ground comes from it)
+						Each line joins a word to one of its roots or branches.
+						The starting word&apos;s branches grow up from the
+						ground and its roots go down.
 					</p>
 				</aside>
 			) }

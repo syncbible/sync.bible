@@ -138,6 +138,7 @@ function getHighlightStyle(
 }
 
 export {
+	getStrongsColor,
 	getHighlight,
 	getHighlightBorder,
 	getHighlightStyle,

@@ -11,12 +11,13 @@ import styles from './styles.module.scss';
 import SearchLink from '../search-link';
 import InlineResultsToggle from '../inline-results-toggle';
 import SortForm from '../sort-form';
-import { searchForWord, addSearchResults } from '../../actions';
+import { searchForWord, addSearchResults, fetchData } from '../../actions';
 import MoreDetails from './more-details';
 import WordStats from './word-stats';
 import bible from '../../data/bible.js';
 import { getReferenceFromSearchResult, getVerseData } from '../../lib/reference';
 import { useTranslate, useTranslatePlural } from '../../lib/i18n';
+import { nextStepForUses } from '../../lib/word-uses';
 
 const WordBlockDetails = ( {
 	morphologyProp,
@@ -52,20 +53,24 @@ const WordBlockDetails = ( {
 		return numberOfUses < 1000;
 	};
 
+	// The uses are found in the word's own version, which may not be loaded
+	// yet if a different version is being read.
+	const nextStep = nextStepForUses( {
+		results: resultsFromProps,
+		versionData,
+		count: numberOfUses,
+	} );
+
 	useEffect( () => {
-		if ( ! resultsFromProps && shouldDisplayResults() ) {
+		if ( nextStep === 'fetch' ) {
+			dispatch( fetchData( version ) );
+		} else if ( nextStep === 'search' ) {
 			// Pause to render the list before we load the results
 			setTimeout( () => {
 				dispatch( addSearchResults( word ) );
 			}, 100 );
 		}
-	}, [
-		resultsFromProps,
-		shouldDisplayResults,
-		dispatch,
-		addSearchResults,
-		word,
-	] );
+	}, [ nextStep, dispatch, version, word ] );
 
 	let resultsData = resultsFromProps;
 

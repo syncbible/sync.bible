@@ -13,12 +13,11 @@ const FILES_TO_CACHE = [
 	'/index.html',
 	'/manifest.json',
 	'/syncbible.svg',
-	'/assets/index.js',
-	'/assets/index.css',
 	'/api/searchApi.js',
 	'/workers/worker.js',
-	// Parts of the app loaded on demand (translations, cross references...),
-	// filled in after the build by scripts/add-chunks-to-sw.js.
+	// The built scripts and styles in /assets, including the parts loaded on
+	// demand (translations, cross references...). Their names depend on the
+	// build, so scripts/add-chunks-to-sw.js fills this in after each build.
 	...[],
 ];
 

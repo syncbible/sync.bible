@@ -14,7 +14,6 @@ import {
 	getUnSyncReference,
 	getNewVersionHash,
 	swapColumnsHash,
-	sortReferences,
 	getHarmonisedVerses,
 	findHarmonisedReference,
 } from '../lib/reference.js';
@@ -326,9 +325,10 @@ if ( typeof window !== 'undefined' && window.worker ) {
 	} );
 }
 
-function postMessageToWorker( task, parameters, state ) {
+function postMessageToWorker( task, parameters, state, dataKeyOverride ) {
 	const dataKey =
-		parameters.version === 'LC' ? 'original' : parameters.version;
+		dataKeyOverride ||
+		( parameters.version === 'LC' ? 'original' : parameters.version );
 	const data = state.data[ dataKey ];
 	const message = { task, parameters, dataKey };
 	latestState = state;
@@ -347,34 +347,6 @@ function postMessageToWorker( task, parameters, state ) {
 	worker.postMessage( message );
 }
 
-export const getResultsForWord = ( versionData, strongsNumber ) => {
-	const resultData = [];
-	Object.keys( versionData ).forEach( ( book ) =>
-		versionData[ book ].forEach( ( chapter, chapterNumber ) =>
-			chapter.forEach( ( verse, verseNumber ) =>
-				verse.forEach( ( word ) => {
-					const lemmaArray = word[ 1 ] && word[ 1 ].split( / |\// ); // should also split by &.
-					if (
-						lemmaArray &&
-						lemmaArray.indexOf( strongsNumber ) > -1
-					) {
-						resultData.push( {
-							reference:
-								book +
-								'.' +
-								( chapterNumber + 1 ) +
-								'.' +
-								( verseNumber + 1 ),
-							word,
-						} );
-					}
-				} )
-			)
-		)
-	);
-	return resultData.sort( sortReferences );
-};
-
 export const addWord = ( word ) => {
 	return function ( dispatch ) {
 		// Send data to our worker.
@@ -386,13 +358,15 @@ export const addSearchResults = ( word ) => {
 	return function ( dispatch, getState ) {
 		word.data.clusivity = 'exclusive';
 		word.data.range = 'verse';
-		const state = getState();
-		const versionData = state.data[ word.data.version ];
-		dispatch( {
-			terms: word.data,
-			results: getResultsForWord( versionData, word.data.lemma ),
-			type: 'ADD_SEARCH_RESULTS',
-		} );
+		// Finding every use means reading every word of the Bible, so the
+		// worker does it, keeping the page responsive. It sends the results
+		// back as ADD_SEARCH_RESULTS for these terms (see index.html).
+		postMessageToWorker(
+			'word',
+			word.data,
+			getState(),
+			word.data.version
+		);
 	};
 };
 

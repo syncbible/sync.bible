@@ -69,6 +69,13 @@
 .chapter-column {
 	display: flex;
 	justify-content: center;
+
+	// Let justify-content position the titles, like the verse columns below.
+	// Auto margins would soak up the spare space once the columns reach their
+	// max-width, pushing the titles out of line with the text.
+	.heading {
+		margin-inline: 0;
+	}
 }
 
 .verseWrapper {

@@ -357,7 +357,10 @@ export const getResultsForWord = ( versionData, strongsNumber ) => {
 				verse.forEach( ( word ) => {
 					// Only split the word's numbers apart when it could match,
 					// rather than making an array for every word in the Bible.
-					if ( ! word[ 1 ] || ! word[ 1 ].includes( strongsNumber ) ) {
+					if (
+						! word[ 1 ] ||
+						! word[ 1 ].includes( strongsNumber )
+					) {
 						return;
 					}
 					const lemmaArray = word[ 1 ].split( / |\// ); // should also split by &.
@@ -393,12 +396,7 @@ export const addSearchResults = ( word ) => {
 		// Finding every use means reading every word of the Bible, so the
 		// worker does it, keeping the page responsive. It sends the results
 		// back as ADD_SEARCH_RESULTS for these terms (see index.html).
-		postMessageToWorker(
-			'word',
-			word.data,
-			getState(),
-			word.data.version
-		);
+		postMessageToWorker( 'word', word.data, getState(), word.data.version );
 	};
 };
 
@@ -696,25 +694,23 @@ export function fetchDataAsync( key ) {
 }
 
 async function loadDataFile( key, dispatch ) {
-	{
-		try {
-			const url = `data/${ key }.json`;
-			const response = await fetch( url, {
-				mode: 'same-origin',
-				credentials: 'same-origin',
-			} );
-			if ( ! response.ok ) {
-				throw new Error( `Response status: ${ response.status }` );
-			}
-
-			// Add to the cache - most things are already, except comparisonData.
-			saveToCache( url, response.clone() );
-			const json = await response.json();
-			dispatch( receiveData( key, json ) );
-		} catch ( error ) {
-			console.error( `Failed to fetch ${ key }:`, error.message );
-			console.error( 'Full error:', error );
+	try {
+		const url = `data/${ key }.json`;
+		const response = await fetch( url, {
+			mode: 'same-origin',
+			credentials: 'same-origin',
+		} );
+		if ( ! response.ok ) {
+			throw new Error( `Response status: ${ response.status }` );
 		}
+
+		// Add to the cache - most things are already, except comparisonData.
+		saveToCache( url, response.clone() );
+		const json = await response.json();
+		dispatch( receiveData( key, json ) );
+	} catch ( error ) {
+		console.error( `Failed to fetch ${ key }:`, error.message );
+		console.error( 'Full error:', error );
 	}
 }
 

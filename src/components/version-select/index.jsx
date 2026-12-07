@@ -1,10 +1,12 @@
 // External
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
-import { useDispatch, useSelector } from 'react-redux';
+import { useMemo } from 'react';
+import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 
 // Internal
 import bible from '../../data/bible.js';
+import versionsByTongue from '../../lib/versions-by-tongue';
 import styles from './styles.module.scss';
 import { settingsChange, setTrayVisibilityFilter, removeColumn } from '../../actions/';
 import { useTranslate } from '../../lib/i18n';
@@ -19,13 +21,55 @@ export default function VersionSelect( {
 } ) {
 	const dispatch = useDispatch();
 	const t = useTranslate();
-	const { availableVersions, interfaceLanguage, referenceCount } = useSelector( ( state ) => {
-		return {
+	const { availableVersions, interfaceLanguage, referenceCount } = useSelector(
+		( state ) => ( {
 			availableVersions: state.settings.versions,
 			interfaceLanguage: state.settings.interfaceLanguage,
 			referenceCount: state.reference?.length || 0,
-		};
-	} );
+		} ),
+		// Only re-render when one of these changes, not on every store update.
+		shallowEqual
+	);
+
+	// The list of versions only changes when the chosen versions do, so build
+	// the options once rather than on every render.
+	const versionGroups = useMemo(
+		() =>
+			Object.keys( bible.Data.tongues ).map( ( key ) => {
+				const versionOption = versionsByTongue[ key ]
+					.filter(
+						( versionToFilter ) =>
+							! interfaceLanguage ||
+							availableVersions.indexOf( versionToFilter ) > -1
+					)
+					.map( ( version ) => {
+						const versionData =
+							bible.Data.supportedVersions[ version ];
+						return (
+							<option
+								value={ version }
+								key={ version }
+								title={ versionData.name }
+							>
+								{ version }
+								{ versionData.strongs ? ' *' : '' } -{ ' ' }
+								{ versionData.name }
+							</option>
+						);
+					} );
+				return (
+					versionOption.length > 0 && (
+						<optgroup
+							key={ 'optgroup' + key }
+							label={ bible.Data.tongues[ key ] }
+						>
+							{ versionOption }
+						</optgroup>
+					)
+				);
+			} ),
+		[ availableVersions, interfaceLanguage ]
+	);
 	const classes = classnames(
 		styles.sidebarSelect,
 		large ? styles.large : styles.small
@@ -64,47 +108,7 @@ export default function VersionSelect( {
 			<option disabled hidden value="default">
 				{ t( 'Select a version to get started' ) }
 			</option>
-			{ Object.keys( bible.Data.tongues ).map( ( key ) => {
-				const versionsForLanguage = Object.keys(
-					bible.Data.supportedVersions
-				).filter( ( versionForLanguage ) => {
-					return (
-						bible.Data.supportedVersions[ versionForLanguage ]
-							.tongue === key
-					);
-				} );
-				const versionOption = versionsForLanguage
-					.filter(
-						( versionToFilter ) =>
-							! interfaceLanguage ||
-							availableVersions.indexOf( versionToFilter ) > -1
-					)
-					.map( ( version ) => {
-						const versionData =
-							bible.Data.supportedVersions[ version ];
-						return (
-							<option
-								value={ version }
-								key={ version }
-								title={ versionData.name }
-							>
-								{ version }
-								{ versionData.strongs ? ' *' : '' } -{ ' ' }
-								{ versionData.name }
-							</option>
-						);
-					} );
-				return (
-					versionOption.length && (
-						<optgroup
-							key={ 'optgroup' + key }
-							label={ bible.Data.tongues[ key ] }
-						>
-							{ versionOption }
-						</optgroup>
-					)
-				);
-			} ) }
+			{ versionGroups }
 			<option value="more">{ t( 'Select more versions' ) }</option>
 			{ referenceCount > 1 && (
 				<option value="delete-column">

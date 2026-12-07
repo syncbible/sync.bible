@@ -15780,7 +15780,14 @@ bible.Reference = function () {
 	};
 };
 bible.utility = {};
+// Looking a book up means working through every name of every book, which
+// was slow when done for each of thousands of search results. The answer only
+// depends on the text, so remember it.
+var bookIdCache = new Map();
 bible.getBookId = function ( textReference ) {
+	if ( bookIdCache.has( textReference ) ) {
+		return bookIdCache.get( textReference );
+	}
 	var input = textReference;
 	var bookID = -1;
 	// tear off book name
@@ -15799,6 +15806,12 @@ bible.getBookId = function ( textReference ) {
 		}
 		if ( bookID > -1 ) break;
 	}
+	// Keep the cache from growing without limit if it's given lots of
+	// different strings.
+	if ( bookIdCache.size > 5000 ) {
+		bookIdCache.clear();
+	}
+	bookIdCache.set( textReference, bookID );
 	return bookID;
 };
 bible.getBook = function ( bookId ) {

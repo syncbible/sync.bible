@@ -22,10 +22,17 @@ function SharedWords( { type } ) {
 	const [ open, setOpen ] = useState( false );
 	const collapsibleRef = useRef( null );
 	const list = useSelector( ( state ) => state.list );
-	const listOfReferences = getListOfReferencesFromType( list, type );
+	const listOfReferences = useMemo(
+		() => getListOfReferencesFromType( list, type ),
+		[ list, type ]
+	);
 	const dispatch = useDispatch();
 	const t = useTranslate();
-	const data = useSelector( ( state ) => state.data );
+	// Only the data this uses, so loading other data doesn't re-render it.
+	const original = useSelector( ( state ) => state.data.original );
+	const strongsObjectWithFamilies = useSelector(
+		( state ) => state.data.strongsObjectWithFamilies
+	);
 
 	// Scroll into view when this panel is opened
 	useScrollIntoView( collapsibleRef, open );
@@ -37,10 +44,18 @@ function SharedWords( { type } ) {
 		}
 	}, [ listOfReferences.length, dispatch ] );
 
-	const sharedWords = getSharedWordsFromReferences(
-		listOfReferences,
-		data,
-		limit
+	// Reading every word of every result is slow, and only shown when the
+	// section is open, so only work it out then (and only when it changes).
+	const sharedWords = useMemo(
+		() =>
+			open
+				? getSharedWordsFromReferences(
+						listOfReferences,
+						{ original, strongsObjectWithFamilies },
+						limit
+				  )
+				: {},
+		[ open, listOfReferences, original, strongsObjectWithFamilies, limit ]
 	);
 
 	// Filter to only show words that appear in more than one reference

@@ -1,6 +1,6 @@
 // External
 import React, { useState, useMemo, useRef } from 'react';
-import { useSelector } from 'react-redux';
+import { useSelector, shallowEqual } from 'react-redux';
 import PropTypes from 'prop-types';
 
 // Internal
@@ -14,9 +14,13 @@ const CombinedResults = ( { type } ) => {
 	const t = useTranslate();
 	const [ open, setOpen ] = useState( false );
 	const collapsibleRef = useRef( null );
-	const words = useSelector( ( state ) => {
-		return state.list.filter( ( { listType } ) => listType === type );
-	} );
+	const words = useSelector(
+		( state ) =>
+			state.list.filter( ( { listType } ) => listType === type ),
+		// The filter makes a new array each time, so compare its items, or
+		// this re-renders on every store update.
+		shallowEqual
+	);
 
 	// Scroll into view when this panel is opened
 	useScrollIntoView( collapsibleRef, open );

@@ -1,5 +1,5 @@
 // External
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { Activity, useEffect, useCallback, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
@@ -167,7 +167,12 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 						/>
 					</div>
 				</div>
-				<tray.component isActive={ isActive } />
+				{ /* Closed panels stay mounted, keeping their state, but React
+				only updates them when it's idle, so they don't slow down
+				changing chapter or opening another panel. */ }
+				<Activity mode={ isActive ? 'visible' : 'hidden' }>
+					<tray.component isActive={ isActive } />
+				</Activity>
 			</div>
 		);
 	} );

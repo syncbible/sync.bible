@@ -16,6 +16,7 @@ import {
 	swapColumnsHash,
 	getHarmonisedVerses,
 	findHarmonisedReference,
+	sortReferences,
 } from '../lib/reference.js';
 import { isValidWord } from '../lib/word.js';
 import bible from '../data/bible.js';
@@ -346,6 +347,37 @@ function postMessageToWorker( task, parameters, state, dataKeyOverride ) {
 
 	worker.postMessage( message );
 }
+
+// Every use of a Strong's number in a version's data, in Bible order.
+export const getResultsForWord = ( versionData, strongsNumber ) => {
+	const resultData = [];
+	Object.keys( versionData ).forEach( ( book ) =>
+		versionData[ book ].forEach( ( chapter, chapterNumber ) =>
+			chapter.forEach( ( verse, verseNumber ) =>
+				verse.forEach( ( word ) => {
+					// Only split the word's numbers apart when it could match,
+					// rather than making an array for every word in the Bible.
+					if ( ! word[ 1 ] || ! word[ 1 ].includes( strongsNumber ) ) {
+						return;
+					}
+					const lemmaArray = word[ 1 ].split( / |\// ); // should also split by &.
+					if ( lemmaArray.indexOf( strongsNumber ) > -1 ) {
+						resultData.push( {
+							reference:
+								book +
+								'.' +
+								( chapterNumber + 1 ) +
+								'.' +
+								( verseNumber + 1 ),
+							word,
+						} );
+					}
+				} )
+			)
+		)
+	);
+	return resultData.sort( sortReferences );
+};
 
 export const addWord = ( word ) => {
 	return function ( dispatch ) {

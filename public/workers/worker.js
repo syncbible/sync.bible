@@ -106,11 +106,13 @@ function getResultsForWord( parameters, versionData ) {
 		versionData[ book ].forEach( ( chapter, chapterNumber ) =>
 			chapter.forEach( ( verse, verseNumber ) =>
 				verse.forEach( ( word ) => {
-					const lemmaArray = word[ 1 ] && word[ 1 ].split( / |\// ); // should also split by &.
-					if (
-						lemmaArray &&
-						lemmaArray.indexOf( strongsNumber ) > -1
-					) {
+					// Only split the word's numbers apart when it could match,
+					// rather than making an array for every word in the Bible.
+					if ( ! word[ 1 ] || ! word[ 1 ].includes( strongsNumber ) ) {
+						return;
+					}
+					const lemmaArray = word[ 1 ].split( / |\// ); // should also split by &.
+					if ( lemmaArray.indexOf( strongsNumber ) > -1 ) {
 						resultData.push( {
 							reference:
 								book +

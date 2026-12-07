@@ -22,7 +22,6 @@ import Connections from './connections';
 import WordStatsTable from '../word-stats-table';
 import LimitControl from '../limit-control';
 import { useTranslate } from '../../lib/i18n';
-import { useDataFiles } from '../../hooks/use-data-files';
 
 export default function Compare() {
 	const [ compareAllChapters, setCompareAllChapters ] = useState( false );
@@ -38,7 +37,6 @@ export default function Compare() {
 	const isActiveTray = useSelector( ( state ) =>
 		state.trays.includes( 'reference' )
 	);
-	useDataFiles( [ 'lemmas' ], isActiveTray );
 	const reference = useSelector( ( state ) => state.referenceInfo.reference );
 	const referenceToCompareWith = useSelector(
 		( state ) => state.referenceInfo.referenceToCompareWith

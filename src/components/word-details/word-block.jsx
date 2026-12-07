@@ -18,7 +18,6 @@ import {
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
 import { getWords, isWordReference } from '../../lib/reference';
-import { useDataFiles } from '../../hooks/use-data-files';
 
 const wordListTitles = {
 	replace: 'Show all uses in the main panel',
@@ -39,7 +38,6 @@ const WordBlock = ( props ) => {
 	const { data, visible, highlight, setFocus, word } = props;
 	const { clickedWord, morphology, lemma, version } = data;
 	const t = useTranslate();
-	useDataFiles( [ 'strongsDictionary' ] );
 	const strongsDictionary = useSelector(
 		( state ) => state.data.strongsDictionary
 	);

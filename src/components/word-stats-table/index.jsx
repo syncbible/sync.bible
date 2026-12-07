@@ -10,12 +10,10 @@ import { createSortFunctions, getSortFunction } from './word-stats-utils';
 import stripPointing from '../../lib/strip-pointing.js';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
-import { useDataFiles } from '../../hooks/use-data-files';
 
 const WordStatsTable = ( { common, sort, setSort } ) => {
 	const dispatch = useDispatch();
 	const t = useTranslate();
-	useDataFiles( [ 'strongsDictionary' ] );
 	const strongsDictionary = useSelector(
 		( state ) => state.data.strongsDictionary
 	);

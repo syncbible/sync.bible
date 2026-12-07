@@ -64,8 +64,8 @@ export default function Root() {
 	//
 	// The word families are needed to colour the words, so load them now. The
 	// cross references, dictionary and lemmas (about 10 MB) aren't needed until
-	// something is clicked, so load them once the page is idle; anything that
-	// needs them sooner asks for them with useDataFiles.
+	// something is clicked, so load them once the page is idle. Anything that
+	// reads them re-renders when they arrive.
 	useEffect( () => {
 		dispatch( fetchDataAsync( 'strongsObjectWithFamilies' ) );
 

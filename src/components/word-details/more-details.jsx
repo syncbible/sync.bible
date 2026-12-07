@@ -8,7 +8,7 @@ import PropTypes from 'prop-types';
 import KJVDef from './kjv-def';
 import morphology from '../../lib/morphology';
 import stripPointing from '../../lib/strip-pointing.js';
-import { getFamily } from '../../lib/word';
+import { getFamily, getLinkedWords } from '../../lib/word';
 import WordBlockLink from './word-block-link';
 import { useTranslate } from '../../lib/i18n';
 
@@ -74,6 +74,31 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 		return t( 'None' );
 	};
 
+	// Compared, akin and other linked words, both ways. A line only shows
+	// when the word has some.
+	const getLinked = ( key, label ) => {
+		const linked = getLinkedWords(
+			strongsNumber,
+			strongsWithFamilies,
+			key
+		);
+		if ( ! linked.length ) {
+			return null;
+		}
+		return (
+			<div>
+				<strong>{ label } </strong>
+				{ linked.map( ( linkedNumber ) => (
+					<WordBlockLink
+						key={ linkedNumber }
+						strongsNumber={ linkedNumber }
+						version={ version }
+					/>
+				) ) }
+			</div>
+		);
+	};
+
 	const getMorphology = () => {
 		return (
 			morphologyProp &&
@@ -127,6 +152,9 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 				<strong>{ t( 'Branches:' ) } </strong>
 				{ getBranches() }
 			</div>
+			{ getLinked( 'compare', t( 'Compare:' ) ) }
+			{ getLinked( 'akin', t( 'Akin to:' ) ) }
+			{ getLinked( 'related', t( 'Related:' ) ) }
 			<div>
 				<strong>{ t( 'Family:' ) } </strong>
 				{ getFamily( strongsNumber, strongsWithFamilies ) }

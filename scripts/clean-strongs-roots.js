@@ -26,6 +26,9 @@
  * for is kept as a root. Numbers that were picked up from verse references
  * ("(Joel 4:19)") or list markers ("(1)") are dropped.
  *
+ * A few links are filed by hand, after checking them against the Strong's
+ * XML: typos, numbers the text writes as words, and links nothing supports.
+ *
  * Each word's family is then the word at the top of its chain of first roots.
  *
  * Run with: node scripts/clean-strongs-roots.js
@@ -40,6 +43,34 @@ const LAST_GREEK = 5624;
 const CORRECTIONS = {
 	// ὀλιγόψυχος is from ὀλίγος and ψυχή (G5590).
 	G3642: { G6590: 'G5590' },
+	// The Greek XML's "See also" list has εἰσί (G1526), not G1527.
+	G1510: { G1527: 'G1526' },
+	// The Hebrew XML notes "number 250, corrected to 251".
+	H269: { H250: 'H251' },
+	// Strong's itself has H1960 (songs); Diblathaim is from H1690 (fig cake).
+	H5963: { H1960: 'H1690' },
+};
+
+// Links the dictionary text writes as a word rather than a number, checked
+// against the Hebrew XML (openscriptures/HebrewLexicon), and where they go.
+const WRITTEN_AS_WORDS = {
+	// "(like [H1])"
+	H251: { H1: 'compare' },
+	// "(like father)", as in H251.
+	H517: { H1: 'compare' },
+	// "(like father or brother)"
+	H1121: { H1: 'compare', H251: 'compare' },
+	// "עַיִן and the dual of [H5695]": עַיִן is H5869.
+	H5882: { H5869: 'roots' },
+	// "perhaps rather from [H7760]"
+	H8034: { H7760: 'roots' },
+};
+
+// Links in the old data that no copy of Strong's supports.
+const UNSUPPORTED = {
+	// Next to its real root, H4234.
+	H4246: [ 'H4284' ],
+	G2467: [ 'G1942' ],
 };
 
 const COMPARE =
@@ -350,8 +381,16 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 		if (
 			! strongsNumber ||
 			strongsNumber === id ||
-			placed.has( strongsNumber )
+			placed.has( strongsNumber ) ||
+			UNSUPPORTED[ id ]?.includes( strongsNumber )
 		) {
+			return;
+		}
+		const writtenAsWord = WRITTEN_AS_WORDS[ id ]?.[ strongsNumber ];
+		if ( writtenAsWord ) {
+			placed.set( strongsNumber, writtenAsWord );
+			spelling.set( strongsNumber, [] );
+			buckets[ writtenAsWord ].push( strongsNumber );
 			return;
 		}
 		const kindOf = ( number, alternatives ) =>

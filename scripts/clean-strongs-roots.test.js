@@ -431,7 +431,7 @@ test( 'cleanEntry restores a root where the text has a hole for its number', () 
 
 test( 'cleanEntry keeps an unmentioned link as related when there is no hole', () => {
 	const cleaned = cleanEntry(
-		'H1121',
+		'H1122',
 		{ roots: [ 'H1129', 'H1' ] },
 		{ derivation: 'from H1129 (בָּנָה); a son' },
 		{ ...dictionary, H1129: {} }
@@ -532,4 +532,102 @@ test( 'cleanEntry keeps a Hebrew link near a root, as the text may be the typo',
 		{ ...dictionary, H3607: {}, H3608: {}, H3627: {} }
 	);
 	assert.deepEqual( cleaned.related, [ 'H3607' ] );
+} );
+
+const handChecked = {
+	...dictionary,
+	H251: {},
+	H250: {},
+	H1015: {},
+	H1690: {},
+	H1960: {},
+	H4234: {},
+	H4284: {},
+	H5695: {},
+	H5869: {},
+	H5960: {},
+	G1526: {},
+	G1527: {},
+};
+
+test( 'cleanEntry files a link the text writes as a word by hand', () => {
+	// Strong's has "(like H1)"; the dictionary text has "(like father)".
+	const cleaned = cleanEntry(
+		'H251',
+		{ related: [ 'H1' ] },
+		{
+			derivation: 'a primitive word;',
+			strongs_def: 'a brother (… resemblance (like father))',
+		},
+		handChecked
+	);
+	assert.deepEqual( cleaned, { compare: [ 'H1' ] } );
+} );
+
+test( 'cleanEntry puts a root the text writes as a word first', () => {
+	// עַיִן is H5869, named before H5695.
+	const cleaned = cleanEntry(
+		'H5882',
+		{ roots: [ 'H5695' ], related: [ 'H5869' ] },
+		{ derivation: 'עַיִן and the dual of H5695 (עֵגֶל);' },
+		handChecked
+	);
+	assert.deepEqual( cleaned.roots, [ 'H5869', 'H5695' ] );
+	assert.equal( cleaned.related, undefined );
+} );
+
+test( 'cleanEntry corrects a number Strong\'s itself mistypes', () => {
+	// Diblathaim is from H1690 (fig cake), not H1960 (songs).
+	const word = {
+		derivation:
+			'from the same as H5960 (עַלְמוֹן) and the dual of H1960 (הֻיְּדָה) (compare H1015 (בֵּית דִּבְלָתַיִם))',
+	};
+	const cleaned = cleanEntry(
+		'H5963',
+		{
+			roots: [ 'H5960', 'H1960' ],
+			compare: [ 'H1015' ],
+			related: [ 'H1690' ],
+		},
+		word,
+		handChecked
+	);
+	assert.deepEqual( cleaned, {
+		roots: [ 'H5960', 'H1690' ],
+		compare: [ 'H1015' ],
+	} );
+	assert.deepEqual( cleanEntry( 'H5963', cleaned, word, handChecked ), cleaned );
+} );
+
+test( 'cleanEntry corrects mistyped links in the old data', () => {
+	// The Hebrew XML notes "number 250, corrected to 251".
+	assert.deepEqual(
+		cleanEntry(
+			'H269',
+			{ roots: [ 'H251' ], related: [ 'H250' ] },
+			{ derivation: 'irregular feminine of H251 (אָח);' },
+			handChecked
+		),
+		{ roots: [ 'H251' ] }
+	);
+	// The Greek XML's "See also" list has G1526, not G1527.
+	assert.deepEqual(
+		cleanEntry(
+			'G1510',
+			{ related: [ 'G1527' ] },
+			{ derivation: 'a primary verb; See also G1526' },
+			handChecked
+		),
+		{ compare: [ 'G1526' ] }
+	);
+} );
+
+test( 'cleanEntry drops links in the old data that nothing supports', () => {
+	const cleaned = cleanEntry(
+		'H4246',
+		{ roots: [ 'H4234' ], related: [ 'H4284' ] },
+		{ derivation: 'feminine of H4234 (מָחוֹל);' },
+		handChecked
+	);
+	assert.deepEqual( cleaned, { roots: [ 'H4234' ] } );
 } );

@@ -643,13 +643,28 @@ export const fetchData = ( key ) => {
 	};
 };
 
+// Data files being downloaded, so asking twice doesn't download twice.
+const dataFilesLoading = {};
+
 export function fetchDataAsync( key ) {
-	return async function ( dispatch, getState ) {
+	return function ( dispatch, getState ) {
 		const { data } = getState();
 		if ( data[ key ] ) {
-			return;
+			return Promise.resolve();
 		}
+		if ( ! dataFilesLoading[ key ] ) {
+			dataFilesLoading[ key ] = loadDataFile( key, dispatch ).finally(
+				() => {
+					delete dataFilesLoading[ key ];
+				}
+			);
+		}
+		return dataFilesLoading[ key ];
+	};
+}
 
+async function loadDataFile( key, dispatch ) {
+	{
 		try {
 			const url = `data/${ key }.json`;
 			const response = await fetch( url, {
@@ -668,7 +683,7 @@ export function fetchDataAsync( key ) {
 			console.error( `Failed to fetch ${ key }:`, error.message );
 			console.error( 'Full error:', error );
 		}
-	};
+	}
 }
 
 export const setReferenceInfo = ( reference ) => {

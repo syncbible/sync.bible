@@ -22,6 +22,7 @@ import LimitControl from '../limit-control';
 
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
+import { useDataFiles } from '../../hooks/use-data-files';
 
 const Rare = () => {
 	const dispatch = useDispatch();
@@ -37,6 +38,7 @@ const Rare = () => {
 	const isActiveTray = useSelector( ( state ) =>
 		state.trays.includes( 'stats' )
 	);
+	useDataFiles( [ 'lemmas' ], isActiveTray );
 	const reference = useSelector( ( state ) => state.referenceInfo.reference );
 	const data = useSelector( ( state ) => state.data );
 	const common = useMemo(

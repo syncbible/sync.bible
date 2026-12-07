@@ -18,10 +18,12 @@ import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import searchStyles from '../search/styles.module.scss';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
+import { useDataFiles } from '../../hooks/use-data-files';
 
 export default function Single( { bookmark, index } ) {
 	const dispatch = useDispatch();
 	const t = useTranslate();
+	useDataFiles( [ 'crossReferences', 'lemmas' ] );
 	const data = useSelector( ( state ) => state.data );
 	const interfaceLanguage = useSelector(
 		( state ) => state.settings.interfaceLanguage

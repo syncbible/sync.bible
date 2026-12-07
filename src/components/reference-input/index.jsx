@@ -23,6 +23,7 @@ import RemoveSvg from '../svg/remove';
 // Internal
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
+import { useDataFiles } from '../../hooks/use-data-files';
 
 const getBookFromState = ( reference, scrollChapter ) => {
 	if ( scrollChapter && scrollChapter.book ) {
@@ -91,6 +92,8 @@ const ReferenceInput = ( { index } ) => {
 	};
 
 	useEffect( () => cancelPendingNavigation, [] );
+	// The word pills show each word's lemma.
+	useDataFiles( [ 'strongsDictionary' ], !! words && words.length > 0 );
 	const strongsDictionary = useSelector(
 		( state ) => state.data.strongsDictionary
 	);

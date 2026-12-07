@@ -4,7 +4,12 @@ import classnames from 'classnames';
 import { useSelector, useDispatch, useStore } from 'react-redux';
 
 // Internal
-import { addToList, addTray, goToReferenceAction } from '../../actions';
+import {
+	addToList,
+	addTray,
+	fetchDataAsync,
+	goToReferenceAction,
+} from '../../actions';
 import styles from './styles.module.scss';
 import Bookmark from '../svg/bookmark';
 import { loadCrossReferences } from '../../lib/load-cross-references';
@@ -22,9 +27,12 @@ const VerseNumber = ( { book, chapter, verse, columnIndex } ) => {
 
 	const addBookmarkAction = async () => {
 		dispatch( addTray( 'bookmark' ) );
-		// The cross reference table is a separate file, usually already
-		// loaded in the background by the time anyone clicks.
-		const { getCrossReferences } = await loadCrossReferences();
+		// The cross reference lookup code and data are loaded separately,
+		// usually in the background before anyone clicks.
+		const [ { getCrossReferences } ] = await Promise.all( [
+			loadCrossReferences(),
+			dispatch( fetchDataAsync( 'crossReferences' ) ),
+		] );
 		dispatch(
 			addToList( {
 				listType: 'bookmark',

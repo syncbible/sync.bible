@@ -122,13 +122,33 @@ test( 'layoutTree grows branches up and roots down, one level per step', () => {
 	assert.equal( byId.G1.side, 'down' );
 } );
 
-test( 'layoutTree keeps everything reached through a root below ground', () => {
-	// G3 is a branch of G1, but G1 is a root of the start, so G3 goes down.
+test( "layoutTree grows a root's branches back up from it", () => {
+	// G3 is a branch of G1, which is a root of the start, so G3 sits one
+	// level above G1: back on the ground.
 	const byId = layout( 'G2', 2 );
 	assert.equal( byId.G3.relation, 'branch' );
-	assert.equal( byId.G3.side, 'down' );
-	assert.equal( byId.G3.y, 200 );
+	assert.equal( byId.G3.side, 'up' );
+	assert.equal( byId.G3.y, 0 );
 	assert.equal( byId.G3.parent, 'G1' );
+} );
+
+test( "layoutTree hangs a branch's roots back down from it", () => {
+	// H5 is a root of G3, which is a branch of the start.
+	const byId = layout( 'G1', 2 );
+	assert.equal( byId.G3.y, -100 );
+	assert.equal( byId.H5.relation, 'root' );
+	assert.equal( byId.H5.side, 'down' );
+	assert.equal( byId.H5.y, 0 );
+} );
+
+test( 'layoutTree gives every word its own column', () => {
+	[ 'G1', 'G2', 'G3', 'H5' ].forEach( ( start ) => {
+		const xs = layoutTree(
+			buildWordTree( start, 3, families, branches ),
+			GAPS
+		).map( ( node ) => node.x );
+		assert.equal( new Set( xs ).size, xs.length, start );
+	} );
 } );
 
 test( 'layoutTree spaces words in a row at least a sibling gap apart', () => {
@@ -158,4 +178,30 @@ test( 'layoutTree centres a word over its children', () => {
 		nodes.map( ( node ) => [ node.id, node ] )
 	);
 	assert.equal( ( byId.G2.x + byId.G3.x ) / 2, byId.G1.x );
+} );
+
+test( "layoutTree can leave room for the starting word's label", () => {
+	// From G1, H5 comes back down to the ground, right of the start.
+	const nodes = layoutTree( buildWordTree( 'G1', 2, families, branches ), {
+		...GAPS,
+		startLabelWidth: 100,
+	} );
+	const byId = Object.fromEntries(
+		nodes.map( ( node ) => [ node.id, node ] )
+	);
+	assert.equal( byId.H5.y, 0 );
+	assert.ok( byId.H5.x >= 100 );
+} );
+
+test( "layoutTree only moves words on the ground for the start's label", () => {
+	// From G3, H5 is a root to the right: below ground, clear of the label.
+	const nodes = layoutTree( buildWordTree( 'G3', 1, families, branches ), {
+		...GAPS,
+		startLabelWidth: 100,
+	} );
+	const byId = Object.fromEntries(
+		nodes.map( ( node ) => [ node.id, node ] )
+	);
+	assert.equal( byId.H5.y, 100 );
+	assert.equal( byId.H5.x, 20 );
 } );

@@ -17,6 +17,8 @@ const LEVEL_GAP = 150;
 const SIBLING_GAP = 18;
 const LABEL_SPACE = 130;
 const MARGIN = 40;
+// Room for the starting word's label, which sits to its right.
+const START_LABEL_WIDTH = 180;
 
 // A stem that leaves one word vertically and curves into the next.
 const stem = ( from, to ) => {
@@ -112,16 +114,24 @@ export default function WordTree() {
 		const nodes = layoutTree( tree, {
 			levelGap: LEVEL_GAP,
 			siblingGap: SIBLING_GAP,
+			startLabelWidth: START_LABEL_WIDTH,
 		} );
 		const xs = nodes.map( ( node ) => node.x );
-		const ys = nodes.map( ( node ) => node.y );
-		// Leave room for the starting word's label, which sits to its right.
-		const left = Math.min( ...xs, -160 ) - MARGIN;
-		const right = Math.max( ...xs, 160 ) + MARGIN;
-		const top =
-			Math.min( ...ys ) - ( Math.min( ...ys ) < 0 ? LABEL_SPACE : 60 );
-		const bottom =
-			Math.max( ...ys ) + ( Math.max( ...ys ) > 0 ? LABEL_SPACE : 60 );
+		const left = Math.min( ...xs, -START_LABEL_WIDTH ) - MARGIN;
+		const right = Math.max( ...xs, START_LABEL_WIDTH ) + MARGIN;
+		// Branch labels run up from their word and root labels run down.
+		const top = Math.min(
+			-60,
+			...nodes.map( ( node ) =>
+				node.side === 'up' ? node.y - LABEL_SPACE : node.y
+			)
+		);
+		const bottom = Math.max(
+			60,
+			...nodes.map( ( node ) =>
+				node.side === 'down' ? node.y + LABEL_SPACE : node.y
+			)
+		);
 		return {
 			nodes,
 			byId: Object.fromEntries(
@@ -454,9 +464,8 @@ export default function WordTree() {
 						</p>
 					) }
 					<p className={ styles.legend }>
-						Each line joins a word to one of its roots or branches.
-						The starting word&apos;s branches grow up from the
-						ground and its roots go down.
+						A word&apos;s roots always hang below it and its
+						branches always grow above it.
 					</p>
 				</aside>
 			) }

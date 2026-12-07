@@ -67,73 +67,71 @@ export function buildWordTree( start, depth, families, branches ) {
 }
 
 /**
- * Lay a tree out upright: the starting word on the ground, its branches (and
- * everything reached through them) growing up, and its roots (and everything
- * reached through them) growing down. Each half is a tidy tree with every
- * outermost word given its own column and each word centred over its
- * children.
+ * Lay a tree out upright: the starting word on the ground, every root one
+ * level below the word it hangs from and every branch one level above it.
+ * Following roots always goes down and following branches always goes up,
+ * so a root's other branches come back up beside the words they branch from.
+ *
+ * Each word gets its own column, between its children's columns, so no two
+ * words or their labels overlap however the levels zigzag.
  *
  * @param {Object} tree                  The result of buildWordTree.
  * @param {Object} gaps
  * @param {number} gaps.levelGap   Distance between levels.
  * @param {number} gaps.siblingGap Distance between neighbouring columns.
+ * @param {number=} gaps.startLabelWidth Room to leave right of the starting
+ *                                       word for its label.
  * @return {Array} Flat list of { id, relation, depth, side, x, y, parent },
- *                 where side is 'up', 'down' or null for the start.
+ *                 where side is 'up' for a branch, 'down' for a root and
+ *                 null for the start.
  */
-export function layoutTree( tree, { levelGap, siblingGap } ) {
-	const nodes = [
-		{
-			id: tree.id,
-			relation: tree.relation,
-			depth: 0,
-			side: null,
-			parent: null,
-			x: 0,
-			y: 0,
-		},
-	];
+export function layoutTree(
+	tree,
+	{ levelGap, siblingGap, startLabelWidth = 0 }
+) {
+	const nodes = [];
+	const labelColumns = Math.ceil( startLabelWidth / siblingGap );
+	let column = 0;
+	let startColumn = null;
 
-	const layoutHalf = ( children, side ) => {
-		const half = [];
-		let columns = 0;
-		const place = ( node, depth, parent ) => {
-			const placed = {
-				id: node.id,
-				relation: node.relation,
-				depth,
-				side,
-				parent,
-				y: ( side === 'up' ? -1 : 1 ) * depth * levelGap,
-			};
-			half.push( placed );
-			if ( ! node.children.length ) {
-				placed.x = columns++;
-			} else {
-				const xs = node.children.map(
-					( child ) => place( child, depth + 1, node.id ).x
-				);
-				placed.x = ( xs[ 0 ] + xs[ xs.length - 1 ] ) / 2;
-			}
-			return placed;
+	const place = ( node, depth, level, parent ) => {
+		const side = { branch: 'up', root: 'down' }[ node.relation ] || null;
+		const placed = {
+			id: node.id,
+			relation: node.relation,
+			depth,
+			side,
+			parent,
+			y: level * levelGap,
 		};
-		children.forEach( ( child ) => place( child, 1, tree.id ) );
-
-		// Centre the half under the starting word.
-		const middle = ( columns - 1 ) / 2;
-		half.forEach( ( node ) => {
-			node.x = ( node.x - middle ) * siblingGap;
-		} );
-		nodes.push( ...half );
+		// Half the children to the left, then the word, then the rest.
+		const middle = Math.floor( node.children.length / 2 );
+		const placeChild = ( child ) =>
+			place(
+				child,
+				depth + 1,
+				level + ( child.relation === 'root' ? 1 : -1 ),
+				node.id
+			);
+		node.children.slice( 0, middle ).forEach( placeChild );
+		// A word back on the ground right of the start moves past its label.
+		if ( level === 0 && depth > 0 && startColumn !== null ) {
+			column = Math.max( column, startColumn + labelColumns + 1 );
+		}
+		placed.x = column++;
+		nodes.push( placed );
+		if ( depth === 0 ) {
+			startColumn = placed.x;
+		}
+		node.children.slice( middle ).forEach( placeChild );
 	};
+	place( tree, 0, 0, null );
 
-	layoutHalf(
-		tree.children.filter( ( child ) => child.relation === 'branch' ),
-		'up'
-	);
-	layoutHalf(
-		tree.children.filter( ( child ) => child.relation === 'root' ),
-		'down'
-	);
+	// Put the starting word at the middle.
+	nodes.forEach( ( node ) => {
+		node.x = ( node.x - startColumn ) * siblingGap;
+	} );
 
-	return nodes;
+	// The starting word first, as before.
+	return nodes.sort( ( a, b ) => a.depth - b.depth );
 }

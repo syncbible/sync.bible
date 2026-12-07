@@ -1,10 +1,10 @@
 // External
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useSelector } from 'react-redux';
 
 // Internal
 import bible from '../data/bible.js';
-import locales from '../locales';
+import localeLoaders from '../locales';
 
 /**
  * Interface translations.
@@ -56,13 +56,59 @@ const languageAliases = {
 
 export const defaultLocale = 'en';
 
+// Translations that have loaded, keyed by locale code.
+const locales = { en: {} };
+const loading = {};
+const listeners = new Set();
+let loadedCount = 0;
+
+/**
+ * Load a locale's translations. Strings show in English until it has loaded.
+ *
+ * @param {string} locale Locale code.
+ * @return {Promise} Resolves once the translations are available.
+ */
+export const loadLocale = ( locale ) => {
+	if ( locales[ locale ] || ! localeLoaders[ locale ] ) {
+		return Promise.resolve();
+	}
+	if ( ! loading[ locale ] ) {
+		loading[ locale ] = localeLoaders[ locale ]()
+			.then( ( strings ) => {
+				locales[ locale ] = strings;
+				loadedCount++;
+				listeners.forEach( ( listener ) => listener() );
+			} )
+			.catch( ( error ) => {
+				delete loading[ locale ];
+				console.log( error );
+			} );
+	}
+	return loading[ locale ];
+};
+
+const subscribe = ( listener ) => {
+	listeners.add( listener );
+	return () => listeners.delete( listener );
+};
+const getLoadedCount = () => loadedCount;
+
+// The strings for a locale, starting to load them if they haven't yet.
+const getStrings = ( locale ) => {
+	if ( ! locales[ locale ] ) {
+		loadLocale( locale );
+		return {};
+	}
+	return locales[ locale ];
+};
+
 const normaliseLanguage = ( code ) => {
 	if ( ! code ) {
 		return null;
 	}
 	const lower = String( code ).toLowerCase();
 	const aliased = languageAliases[ lower ] || lower;
-	return locales[ aliased ] ? aliased : null;
+	return localeLoaders[ aliased ] ? aliased : null;
 };
 
 /**
@@ -104,7 +150,7 @@ const fillPlaceholders = ( text, vars ) => {
 };
 
 export const translate = ( locale, text, vars ) => {
-	const strings = locales[ locale ] || {};
+	const strings = getStrings( locale );
 	const result =
 		typeof strings[ text ] === 'string' && strings[ text ] !== ''
 			? strings[ text ]
@@ -142,7 +188,7 @@ const getPluralCategory = ( locale, count ) => {
  * @return {string} The translated text, with {count} filled in.
  */
 export const translatePlural = ( locale, singular, plural, count, vars ) => {
-	const strings = locales[ locale ] || {};
+	const strings = getStrings( locale );
 	const forms = strings[ plural ];
 	let result;
 
@@ -182,12 +228,18 @@ export const useLocale = () => {
 	return getLocaleForVersion( interfaceLanguage );
 };
 
+// Re-render when a locale's translations finish loading.
+const useLoadedLocales = () =>
+	useSyncExternalStore( subscribe, getLoadedCount, getLoadedCount );
+
 /** @return {Function} t( text, vars ) for the current interface language. */
 export const useTranslate = () => {
 	const locale = useLocale();
+	const loaded = useLoadedLocales();
 	return useCallback(
 		( text, vars ) => translate( locale, text, vars ),
-		[ locale ]
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[ locale, loaded ]
 	);
 };
 
@@ -197,9 +249,11 @@ export const useTranslate = () => {
  */
 export const useTranslatePlural = () => {
 	const locale = useLocale();
+	const loaded = useLoadedLocales();
 	return useCallback(
 		( singular, plural, count, vars ) =>
 			translatePlural( locale, singular, plural, count, vars ),
-		[ locale ]
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[ locale, loaded ]
 	);
 };

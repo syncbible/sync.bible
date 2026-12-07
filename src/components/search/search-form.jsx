@@ -1,7 +1,6 @@
 // External
 import React, { useCallback, useEffect } from 'react';
 import { useDispatch, useSelector, shallowEqual } from 'react-redux';
-import { motion } from 'framer-motion';
 import PropTypes from 'prop-types';
 
 // Internal
@@ -129,11 +128,6 @@ const SearchForm = ( { isActive } ) => {
 		}
 	}, [ searchForm.version, versionHasLoaded, dispatch ] );
 
-	const variants = {
-		open: { height: 'auto' },
-		closed: { height: '0' },
-	};
-
 	return (
 		<div className={ styles.search }>
 			<form onSubmit={ submit }>
@@ -155,12 +149,7 @@ const SearchForm = ( { isActive } ) => {
 					{ pickerButton( 'word' ) }
 				</fieldset>
 				{ searchAdvanced && (
-					<motion.div
-						initial={ searchAdvanced ? 'open' : 'closed' }
-						animate={ searchAdvanced ? 'open' : 'closed' }
-						variants={ variants }
-						style={ { overflow: 'hidden' } }
-					>
+					<div style={ { overflow: 'hidden' } }>
 						<fieldset>
 							<label htmlFor="lemma" className="has-placeholder">
 								{ t( 'Strongs number' ) }
@@ -227,7 +216,7 @@ const SearchForm = ( { isActive } ) => {
 								value={ searchForm.strict }
 							/>
 						</fieldset>
-					</motion.div>
+					</div>
 				) }
 				<fieldset className={ styles.advanced }>
 					<input type="reset" value={ t( 'Reset' ) } onClick={ reset } />

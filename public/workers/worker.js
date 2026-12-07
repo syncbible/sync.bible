@@ -128,27 +128,85 @@ function getResultsForWord( parameters, versionData ) {
 	return resultData.sort( sortReferences );
 }
 
+// Bible data, keyed by version. The worker loads each version once and keeps
+// it, so the main thread doesn't have to copy a whole Bible for every search.
+const versionData = {};
+const versionLoading = {};
+
+function getVersionData( dataKey, sentData ) {
+	if ( sentData ) {
+		if ( Object.keys( sentData ).length === 0 ) {
+			// The page has no copy either: answer this request with no results,
+			// but don't keep it, so the next search tries loading again.
+			return Promise.resolve( sentData );
+		}
+		// The page sent its copy (edited, or one we couldn't load), so use that.
+		versionData[ dataKey ] = sentData;
+	}
+	if ( versionData[ dataKey ] ) {
+		return Promise.resolve( versionData[ dataKey ] );
+	}
+	if ( ! versionLoading[ dataKey ] ) {
+		versionLoading[ dataKey ] = fetch( '../bibles/' + dataKey + '.json' )
+			.then( function ( response ) {
+				if ( ! response.ok ) {
+					throw new Error( 'Response status: ' + response.status );
+				}
+				return response.json();
+			} )
+			.then( function ( json ) {
+				// Don't overwrite an edited copy that arrived while loading.
+				if ( ! versionData[ dataKey ] ) {
+					versionData[ dataKey ] = json.books ? json.books : json;
+				}
+				return versionData[ dataKey ];
+			} )
+			.finally( function () {
+				delete versionLoading[ dataKey ];
+			} );
+	}
+	return versionLoading[ dataKey ];
+}
+
+// Handle messages one at a time, in order.
+let queue = Promise.resolve();
+
 self.addEventListener(
 	'message',
 	function ( e ) {
-		let result;
-		if ( e.data.task === 'search' ) {
-			result = javascripture.api.search.getReferences(
-				e.data.parameters,
-				e.data.data
-			);
-		}
-		if ( e.data.task === 'word' ) {
-			result = getResultsForWord( e.data.parameters, e.data.data );
+		const { task, parameters, dataKey, data } = e.data;
+		if ( task !== 'search' && task !== 'word' ) {
+			return;
 		}
 
-		if ( result ) {
-			self.postMessage( {
-				task: e.data.task,
-				parameters: e.data.parameters,
-				result: result,
-			} );
-		}
+		queue = queue.then( function () {
+			return getVersionData( dataKey, data ).then(
+				function ( loadedData ) {
+					let result = [];
+					try {
+						result =
+							task === 'search'
+								? javascripture.api.search.getReferences(
+										parameters,
+										loadedData
+								  )
+								: getResultsForWord( parameters, loadedData );
+					} catch ( error ) {
+						console.error( error );
+					}
+					self.postMessage( { task, parameters, result } );
+				},
+				function ( error ) {
+					// Couldn't load it (e.g. offline with nothing cached), so ask
+					// the page to send the copy it has.
+					console.log( 'Worker could not load ' + dataKey, error );
+					self.postMessage( {
+						task: 'needData',
+						request: { task, parameters, dataKey },
+					} );
+				}
+			);
+		} );
 	},
 	false
 );

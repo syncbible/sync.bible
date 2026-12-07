@@ -114,9 +114,33 @@ function getHighlightBorder(
 	);
 }
 
+// The class name and colours used to highlight a word, for styling the
+// matching elements directly rather than through a stylesheet.
+function getHighlightStyle(
+	strongsNumber,
+	highlightWordsWith,
+	strongsObjectWithFamilies
+) {
+	const background = getStrongsColorWithSettings(
+		strongsNumber,
+		highlightWordsWith,
+		strongsObjectWithFamilies
+	);
+	return {
+		className: getClassNameWithSettings(
+			strongsNumber,
+			highlightWordsWith,
+			strongsObjectWithFamilies
+		),
+		background,
+		color: tinycolor( background ).isDark() ? '#fff' : '#000',
+	};
+}
+
 export {
 	getStrongsColor,
 	getHighlight,
 	getHighlightBorder,
+	getHighlightStyle,
 	getClassNameWithSettings,
 };

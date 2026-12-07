@@ -1,5 +1,7 @@
-import _ from 'lodash';
-import { uniq, forEach, groupBy, orderBy } from 'lodash';
+import uniq from 'lodash/uniq';
+import forEach from 'lodash/forEach';
+import groupBy from 'lodash/groupBy';
+import orderBy from 'lodash/orderBy';
 import harmonised from '../data/harmonised.js';
 import bible from '../data/bible.js';
 
@@ -288,11 +290,10 @@ export const calculateCommonWords = ( reference, data, limit = Infinity ) => {
 			}
 		} );
 
-		return _( counted )
-			.toPairs( counted )
-			.orderBy( [ 1 ], [ 'desc' ] )
-			.fromPairs()
-			.value();
+		// Most used first.
+		return Object.fromEntries(
+			Object.entries( counted ).sort( ( a, b ) => b[ 1 ] - a[ 1 ] )
+		);
 	}
 };
 

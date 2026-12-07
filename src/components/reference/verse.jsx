@@ -5,22 +5,56 @@ import PropTypes from 'prop-types';
 
 // Internal
 import { mapVersionToData } from '../../lib/reference';
-import { selectVerseComponentData } from '../../selectors';
+
 import Word from './word';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
+
+const LOADING = 'loading';
+const NOT_AVAILABLE = 'notAvailable';
+const NOT_FOUND = 'notFound';
+
+function hasKeys( object ) {
+	for ( const key in object ) {
+		return true;
+	}
+	return false;
+}
+
+// Returns the chapter's data, or a status string if it can't be shown yet.
+function getChapterStatus( versionData, book, chapter, language ) {
+	if ( ! versionData || ! hasKeys( versionData ) ) {
+		return LOADING;
+	}
+	if ( ! versionData[ book ] ) {
+		return language === 'LC' ? NOT_FOUND : NOT_AVAILABLE;
+	}
+	return versionData[ book ][ chapter ] || NOT_FOUND;
+}
 
 const Verse = ( { reference, version } ) => {
 	const { book, chapter, verse } = reference;
 	const t = useTranslate();
 
-	// Single selector instead of 4 separate subscriptions - improves performance
-	const { data, lcData, farsiTranslations, strongsObjectWithFamilies } =
-		useSelector( selectVerseComponentData );
-
 	const language = useMemo(
 		() => mapVersionToData( book, version ),
 		[ book, version ]
+	);
+
+	// Subscribe only to the data this verse shows, so that loading other data
+	// (another Bible, cross references, the dictionary...) doesn't re-render
+	// every verse on the page.
+	const chapterData = useSelector( ( state ) =>
+		getChapterStatus( state.data[ language ], book, chapter, language )
+	);
+	const lcData = useSelector( ( state ) =>
+		version === 'LC' ? state.data.LC : undefined
+	);
+	const farsiTranslations = useSelector( ( state ) =>
+		version === 'NMV_strongs' ? state.data.farsiTranslations : undefined
+	);
+	const strongsObjectWithFamilies = useSelector(
+		( state ) => state.data.strongsObjectWithFamilies
 	);
 	let prevWord = null;
 	let words = null;
@@ -47,25 +81,19 @@ const Verse = ( { reference, version } ) => {
 		);
 	};
 
-	if ( ! data[ language ] || Object.keys( data[ language ] ).length === 0 ) {
+	if ( chapterData === LOADING ) {
 		return placeholder( verse );
 	}
 
-	if ( ! data[ language ][ book ] && language !== 'LC' ) {
+	if ( chapterData === NOT_AVAILABLE ) {
 		return notAvailable( verse );
 	}
 
-	if (
-		( ! language ||
-			typeof data[ language ] === 'undefined' ||
-			typeof data[ language ][ book ] === 'undefined' ||
-			typeof data[ language ][ book ][ chapter ] === 'undefined' ) &&
-		language !== 'LC'
-	) {
+	if ( chapterData === NOT_FOUND ) {
 		return null;
 	}
 
-	const verseData = data[ language ][ book ][ chapter ][ verse ];
+	const verseData = chapterData[ verse ];
 	if ( verseData && verseData.map ) {
 		words = verseData.map( ( word, index ) => {
 			const wordComponentInstance = (
@@ -101,7 +129,7 @@ Verse.propTypes = {
 };
 
 // Note: We don't need to check data in comparison because useSelector
-// will automatically trigger re-renders when state.data changes.
+// will re-render when this verse's chapter or lookup data changes.
 // Custom comparison function for better memoization
 const arePropsEqual = ( prevProps, nextProps ) => {
 	return (

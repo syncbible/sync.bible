@@ -77,8 +77,29 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 	}, [ missingDataKeys, dispatch ] );
 
 	const currentReference = reference?.[ index ];
-	const numberOfVerses =
-		book && chapter ? getNumberOfVerses( { book, chapter } ) : 0;
+	// Some translations number verses differently from the KJV (e.g. the ESV
+	// has 15 verses in 3 John where the KJV has 14), so use the longest
+	// chapter among the versions shown rather than cutting at the KJV count.
+	// Returns a number, so this only re-renders when the count changes.
+	const numberOfVerses = useSelector( ( state ) => {
+		if ( ! book || ! chapter ) {
+			return 0;
+		}
+		const kjvCount = getNumberOfVerses( { book, chapter } );
+		if ( book === 'Harmony' ) {
+			return kjvCount;
+		}
+		const versions = inSync
+			? ( state.reference || [] ).map( ( { version } ) => version )
+			: [ state.reference?.[ index ]?.version ];
+		return versions.reduce( ( max, version ) => {
+			const chapterData =
+				state.data[ mapVersionToData( book, version ) ]?.[ book ]?.[
+					chapter - 1
+				];
+			return chapterData?.length > max ? chapterData.length : max;
+		}, kjvCount );
+	} );
 
 	// Memoize verseMap to avoid recreating on every render
 	const verseMap = useMemo( () => {

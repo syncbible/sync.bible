@@ -6,6 +6,7 @@ import PropTypes from 'prop-types';
 
 // Internal
 import bible from '../../data/bible.js';
+import versionsByTongue from '../../lib/versions-by-tongue';
 import styles from './styles.module.scss';
 import {
 	addColumnAction,
@@ -191,11 +192,7 @@ const Versions = ( { initialView = false } ) => {
 				{ Object.keys( bible.Data.tongues ).map( ( key ) => {
 					const languageName = bible.Data.tongues[ key ];
 					const query = searchQuery.toLowerCase();
-					const versionsForLanguage = allVersions.filter(
-						( versionForLanguage ) =>
-							bible.Data.supportedVersions[ versionForLanguage ]
-								.tongue === key
-					);
+					const versionsForLanguage = versionsByTongue[ key ];
 					const visibleVersionsForLanguage =
 						versionsForLanguage.filter( ( versionForLanguage ) => {
 							const versionData =

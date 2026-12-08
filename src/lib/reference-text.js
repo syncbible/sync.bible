@@ -1,9 +1,9 @@
 import bible from '../data/bible.js';
 import { mapVersionToData } from './reference';
 
-export function startsWithPunctuation( word ) {
-	return /^[.)?!:;,]/.test( word );
-}
+import { startsWithPunctuation } from './punctuation';
+
+export { startsWithPunctuation };
 
 export function getLiteralConsistentTranslation(
 	LC,

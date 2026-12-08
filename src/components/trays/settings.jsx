@@ -8,6 +8,18 @@ import VersionSelect from '../version-select';
 import { useTranslate } from '../../lib/i18n';
 import styles from './styles.module.scss';
 
+// The darkMode setting is null when following the system colour scheme.
+const appearanceToDarkMode = { system: null, light: false, dark: true };
+const darkModeToAppearance = ( darkMode ) => {
+	if ( darkMode === true ) {
+		return 'dark';
+	}
+	if ( darkMode === false ) {
+		return 'light';
+	}
+	return 'system';
+};
+
 const SettingsTray = () => {
 	const dispatch = useDispatch();
 	const t = useTranslate();
@@ -46,6 +58,16 @@ const SettingsTray = () => {
 		},
 		[ settingsChange ]
 	);
+
+	const changeAppearance = ( event ) => {
+		dispatch(
+			settingsChange(
+				'darkMode',
+				appearanceToDarkMode[ event.target.value ] ?? null
+			)
+		);
+		event.target.blur();
+	};
 
 	const changeCheckboxSetting = ( event ) => {
 		dispatch( settingsChange( event.target.name, event.target.checked ) );
@@ -164,15 +186,21 @@ const SettingsTray = () => {
 								</label>
 							</li>
 							<li className={ styles.settingsLi }>
-								<label>
-									<input
-										type="checkbox"
-										name="darkMode"
-										checked={ darkMode }
-										onChange={ changeCheckboxSetting }
-									/>{ ' ' }
-									{ t( 'Dark Mode' ) }
+								<label htmlFor="appearance">
+									{ t( 'Appearance:' ) }
 								</label>
+								<select
+									value={ darkModeToAppearance( darkMode ) }
+									id="appearance"
+									name="appearance"
+									onChange={ changeAppearance }
+								>
+									<option value="system">
+										{ t( 'Use system setting' ) }
+									</option>
+									<option value="light">{ t( 'Light' ) }</option>
+									<option value="dark">{ t( 'Dark' ) }</option>
+								</select>
 							</li>
 							<li className={ styles.settingsLi }>
 								<label>

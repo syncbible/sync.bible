@@ -1,9 +1,10 @@
 import bible from '../data/bible.js';
 import { mapVersionToData } from './reference';
 
-export function startsWithPunctuation( word ) {
-	return /^[.)?!:;,]/.test( word );
-}
+import { needsSpaceBefore, startsWithPunctuation } from './punctuation';
+import { stripTags } from './strip-tags';
+
+export { startsWithPunctuation };
 
 export function getLiteralConsistentTranslation(
 	LC,
@@ -122,7 +123,7 @@ export function getWordText( {
 
 export function getVerseText( { verseData, version, lcData } ) {
 	if ( typeof verseData === 'string' ) {
-		return verseData.replace( /<[^>]+>/g, '' ).trim();
+		return stripTags( verseData ).trim();
 	}
 
 	if ( ! Array.isArray( verseData ) ) {
@@ -140,9 +141,7 @@ export function getVerseText( { verseData, version, lcData } ) {
 
 		return (
 			text +
-			( startsWithPunctuation( wordText ) || text === ''
-				? ''
-				: ' ' ) +
+			( needsSpaceBefore( wordText, text, version ) ? ' ' : '' ) +
 			wordText
 		);
 	}, '' );

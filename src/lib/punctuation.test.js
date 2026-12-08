@@ -122,3 +122,9 @@ test( 'Greek apparatus signs and quotes that open', () => {
 	assert.equal( needsSpaceBefore( '’Dzi', 'der.' ), true );
 	assert.equal( needsSpaceBefore( '’s', 'the LORD' ), false );
 } );
+
+test( 'numbered apparatus signs open the next word; ⸆ stands alone', () => {
+	assert.equal( needsSpaceBefore( '⸆', 'Πᾶν' ), true );
+	assert.equal( needsSpaceBefore( 'δένδρον', 'Πᾶν ⸆' ), true );
+	assert.equal( needsSpaceBefore( 'τὸ', 'εἶδεν ⸂2' ), false );
+} );

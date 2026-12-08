@@ -16,6 +16,10 @@ javascripture.api.search = {
 		var self = this;
 		data = data.toLowerCase();
 		term = term.toLowerCase();
+		if ( type === 'word' ) {
+			// Ignore punctuation attached to a word: "earth—", "“Why", "said,".
+			data = data.replace( /^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '' );
+		}
 		if ( data === term ) {
 			//exact match
 			return true;

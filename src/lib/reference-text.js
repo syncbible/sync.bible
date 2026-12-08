@@ -2,6 +2,7 @@ import bible from '../data/bible.js';
 import { mapVersionToData } from './reference';
 
 import { needsSpaceBefore, startsWithPunctuation } from './punctuation';
+import { stripTags } from './strip-tags';
 
 export { startsWithPunctuation };
 
@@ -122,7 +123,7 @@ export function getWordText( {
 
 export function getVerseText( { verseData, version, lcData } ) {
 	if ( typeof verseData === 'string' ) {
-		return verseData.replace( /<[^>]+>/g, '' ).trim();
+		return stripTags( verseData ).trim();
 	}
 
 	if ( ! Array.isArray( verseData ) ) {

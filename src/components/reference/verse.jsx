@@ -9,6 +9,7 @@ import { mapVersionToData } from '../../lib/reference';
 import Word from './word';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
+import { stripTags } from '../../lib/strip-tags';
 
 const LOADING = 'loading';
 const NOT_AVAILABLE = 'notAvailable';
@@ -113,7 +114,7 @@ const Verse = ( { reference, version } ) => {
 			return wordComponentInstance;
 		} );
 	} else if ( verseData ) {
-		words = verseData.replace( /<[^>]+>/g, '' ); // to strip tags like <FI>
+		words = stripTags( verseData ); // to strip tags like <FI>
 	}
 
 	return words;

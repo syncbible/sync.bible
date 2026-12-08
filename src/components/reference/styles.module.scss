@@ -28,6 +28,7 @@
 	font-weight: 100;
 	margin: 0 auto;
 	max-width: $column-width;
+	min-width: 0;
 	padding: 10px 0;
 	text-align: center;
 }
@@ -84,6 +85,9 @@
 	flex-basis: 0;
 	flex-grow: 1;
 	max-width: $column-width;
+	// Without this a long unbreakable word makes this column wider than its
+	// neighbours for that one verse, so the columns don't line up.
+	min-width: 0;
 	display: flex;
 
 	.verseNumber {
@@ -106,6 +110,8 @@
 .verse {
 	flex-basis: 0;
 	flex-grow: 1;
+	min-width: 0;
+	overflow-wrap: break-word;
 }
 
 /*.hebrew {

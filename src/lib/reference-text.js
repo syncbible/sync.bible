@@ -1,7 +1,7 @@
 import bible from '../data/bible.js';
 import { mapVersionToData } from './reference';
 
-import { startsWithPunctuation } from './punctuation';
+import { needsSpaceBefore, startsWithPunctuation } from './punctuation';
 
 export { startsWithPunctuation };
 
@@ -139,11 +139,7 @@ export function getVerseText( { verseData, version, lcData } ) {
 		}
 
 		return (
-			text +
-			( startsWithPunctuation( wordText ) || text === ''
-				? ''
-				: ' ' ) +
-			wordText
+			text + ( needsSpaceBefore( wordText, text ) ? ' ' : '' ) + wordText
 		);
 	}, '' );
 }

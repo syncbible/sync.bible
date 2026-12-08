@@ -8,8 +8,8 @@ import {
 	getLiteralConsistentTranslation,
 	getWordParts,
 	getWordSingleText,
-	startsWithPunctuation,
 } from '../../lib/reference-text';
+import { needsSpaceBefore } from '../../lib/punctuation';
 
 const WordComponent = ( {
 	word,
@@ -82,14 +82,21 @@ const WordComponent = ( {
 					reference={ reference }
 					index={ index }
 					farsiTranslations={ farsiTranslations }
-					literalConsistentTranslation={ literalConsistentTranslation }
+					literalConsistentTranslation={
+						literalConsistentTranslation
+					}
 					strongsObjectWithFamilies={ strongsObjectWithFamilies }
 				/>
 			);
 		} );
 
 	// Having this earlier helps speed.
-	if ( startsWithPunctuation( wordValue ) ) {
+	if (
+		! needsSpaceBefore(
+			wordValue,
+			typeof prevWord?.[ 0 ] === 'string' ? prevWord[ 0 ] : ' '
+		)
+	) {
 		return wordString;
 	}
 
@@ -135,7 +142,8 @@ const arePropsEqual = ( prevProps, nextProps ) => {
 		prevProps.reference.verse === nextProps.reference.verse &&
 		prevProps.lcData === nextProps.lcData && // Check for LC data updates
 		prevProps.farsiTranslations === nextProps.farsiTranslations && // Check for Farsi updates
-		prevProps.strongsObjectWithFamilies === nextProps.strongsObjectWithFamilies // Check for Strongs updates
+		prevProps.strongsObjectWithFamilies ===
+			nextProps.strongsObjectWithFamilies // Check for Strongs updates
 	);
 };
 

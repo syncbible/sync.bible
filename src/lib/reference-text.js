@@ -140,7 +140,9 @@ export function getVerseText( { verseData, version, lcData } ) {
 		}
 
 		return (
-			text + ( needsSpaceBefore( wordText, text ) ? ' ' : '' ) + wordText
+			text +
+			( needsSpaceBefore( wordText, text, version ) ? ' ' : '' ) +
+			wordText
 		);
 	}, '' );
 }

@@ -95,3 +95,21 @@ test( 'needsSpaceBefore', () => {
 	assert.equal( needsSpaceBefore( '，', '起初' ), false );
 	assert.equal( needsSpaceBefore( 'Word', '' ), false );
 } );
+
+test( 'needsSpaceBefore closes up a dash attached to the word before', () => {
+	assert.equal( needsSpaceBefore( 'that', 'the earth—' ), false );
+	assert.equal( needsSpaceBefore( 'that', 'the earth —' ), true );
+	assert.equal( needsSpaceBefore( 'and', '—' ), true );
+} );
+
+test( 'needsSpaceBefore joins Chinese and Japanese words', () => {
+	assert.equal( needsSpaceBefore( '创造', '起初，神', 'ChiUns' ), false );
+	assert.equal( needsSpaceBefore( '要有', '说：「', 'ChiUns' ), false );
+	assert.equal( needsSpaceBefore( 'ユダヤ', '旅人――', 'JapBungo' ), false );
+	assert.equal( needsSpaceBefore( 'ユダヤ', '旅人', 'JapBungo' ), false );
+	// The Chinese Union Version's honorific space before 神
+	assert.equal( needsSpaceBefore( '神', '起初，', 'ChiUns' ), true );
+	assert.equal( needsSpaceBefore( '神', 'は', 'JapKougo' ), false );
+	// Latin text next to Chinese keeps its space
+	assert.equal( needsSpaceBefore( 'Jesus', '耶稣', 'ChiUns' ), true );
+} );

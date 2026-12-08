@@ -94,7 +94,8 @@ const WordComponent = ( {
 	if (
 		! needsSpaceBefore(
 			wordValue,
-			typeof prevWord?.[ 0 ] === 'string' ? prevWord[ 0 ] : ' '
+			typeof prevWord?.[ 0 ] === 'string' ? prevWord[ 0 ] : ' ',
+			version
 		)
 	) {
 		return wordString;

@@ -14,9 +14,9 @@ import {
 	getUnSyncReference,
 	getNewVersionHash,
 	swapColumnsHash,
-	sortReferences,
 	getHarmonisedVerses,
 	findHarmonisedReference,
+	sortReferences,
 } from '../lib/reference.js';
 import { isValidWord } from '../lib/word.js';
 import bible from '../data/bible.js';
@@ -326,9 +326,10 @@ if ( typeof window !== 'undefined' && window.worker ) {
 	} );
 }
 
-function postMessageToWorker( task, parameters, state ) {
+function postMessageToWorker( task, parameters, state, dataKeyOverride ) {
 	const dataKey =
-		parameters.version === 'LC' ? 'original' : parameters.version;
+		dataKeyOverride ||
+		( parameters.version === 'LC' ? 'original' : parameters.version );
 	const data = state.data[ dataKey ];
 	const message = { task, parameters, dataKey };
 	latestState = state;
@@ -347,17 +348,23 @@ function postMessageToWorker( task, parameters, state ) {
 	worker.postMessage( message );
 }
 
+// Every use of a Strong's number in a version's data, in Bible order.
 export const getResultsForWord = ( versionData, strongsNumber ) => {
 	const resultData = [];
 	Object.keys( versionData ).forEach( ( book ) =>
 		versionData[ book ].forEach( ( chapter, chapterNumber ) =>
 			chapter.forEach( ( verse, verseNumber ) =>
 				verse.forEach( ( word ) => {
-					const lemmaArray = word[ 1 ] && word[ 1 ].split( / |\// ); // should also split by &.
+					// Only split the word's numbers apart when it could match,
+					// rather than making an array for every word in the Bible.
 					if (
-						lemmaArray &&
-						lemmaArray.indexOf( strongsNumber ) > -1
+						! word[ 1 ] ||
+						! word[ 1 ].includes( strongsNumber )
 					) {
+						return;
+					}
+					const lemmaArray = word[ 1 ].split( / |\// ); // should also split by &.
+					if ( lemmaArray.indexOf( strongsNumber ) > -1 ) {
 						resultData.push( {
 							reference:
 								book +
@@ -386,13 +393,10 @@ export const addSearchResults = ( word ) => {
 	return function ( dispatch, getState ) {
 		word.data.clusivity = 'exclusive';
 		word.data.range = 'verse';
-		const state = getState();
-		const versionData = state.data[ word.data.version ];
-		dispatch( {
-			terms: word.data,
-			results: getResultsForWord( versionData, word.data.lemma ),
-			type: 'ADD_SEARCH_RESULTS',
-		} );
+		// Finding every use means reading every word of the Bible, so the
+		// worker does it, keeping the page responsive. It sends the results
+		// back as ADD_SEARCH_RESULTS for these terms (see index.html).
+		postMessageToWorker( 'word', word.data, getState(), word.data.version );
 	};
 };
 
@@ -669,32 +673,45 @@ export const fetchData = ( key ) => {
 	};
 };
 
+// Data files being downloaded, so asking twice doesn't download twice.
+const dataFilesLoading = {};
+
 export function fetchDataAsync( key ) {
-	return async function ( dispatch, getState ) {
+	return function ( dispatch, getState ) {
 		const { data } = getState();
 		if ( data[ key ] ) {
-			return;
+			return Promise.resolve();
 		}
-
-		try {
-			const url = `data/${ key }.json`;
-			const response = await fetch( url, {
-				mode: 'same-origin',
-				credentials: 'same-origin',
-			} );
-			if ( ! response.ok ) {
-				throw new Error( `Response status: ${ response.status }` );
-			}
-
-			// Add to the cache - most things are already, except comparisonData.
-			saveToCache( url, response.clone() );
-			const json = await response.json();
-			dispatch( receiveData( key, json ) );
-		} catch ( error ) {
-			console.error( `Failed to fetch ${ key }:`, error.message );
-			console.error( 'Full error:', error );
+		if ( ! dataFilesLoading[ key ] ) {
+			dataFilesLoading[ key ] = loadDataFile( key, dispatch ).finally(
+				() => {
+					delete dataFilesLoading[ key ];
+				}
+			);
 		}
+		return dataFilesLoading[ key ];
 	};
+}
+
+async function loadDataFile( key, dispatch ) {
+	try {
+		const url = `data/${ key }.json`;
+		const response = await fetch( url, {
+			mode: 'same-origin',
+			credentials: 'same-origin',
+		} );
+		if ( ! response.ok ) {
+			throw new Error( `Response status: ${ response.status }` );
+		}
+
+		// Add to the cache - most things are already, except comparisonData.
+		saveToCache( url, response.clone() );
+		const json = await response.json();
+		dispatch( receiveData( key, json ) );
+	} catch ( error ) {
+		console.error( `Failed to fetch ${ key }:`, error.message );
+		console.error( 'Full error:', error );
+	}
 }
 
 export const setReferenceInfo = ( reference ) => {

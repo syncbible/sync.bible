@@ -61,11 +61,27 @@ export default function Root() {
 	// and we want them to work in offline mode.
 	// Don't store it in the global state as that is cached in local storage
 	// and we don't want to fill up local storage with immutable data.
+	//
+	// The word families are needed to colour the words, so load them now. The
+	// cross references, dictionary and lemmas (about 10 MB) aren't needed until
+	// something is clicked, so load them once the page is idle. Anything that
+	// reads them re-renders when they arrive.
 	useEffect( () => {
-		dispatch( fetchDataAsync( 'crossReferences' ) );
-		dispatch( fetchDataAsync( 'strongsDictionary' ) );
 		dispatch( fetchDataAsync( 'strongsObjectWithFamilies' ) );
-		dispatch( fetchDataAsync( 'lemmas' ) ); // So that stats and comparison tabs work offline.
+
+		const loadTheRest = () => {
+			dispatch( fetchDataAsync( 'crossReferences' ) );
+			dispatch( fetchDataAsync( 'strongsDictionary' ) );
+			dispatch( fetchDataAsync( 'lemmas' ) ); // So that stats and comparison tabs work offline.
+		};
+		if ( typeof window.requestIdleCallback === 'function' ) {
+			const id = window.requestIdleCallback( loadTheRest, {
+				timeout: 10000,
+			} );
+			return () => window.cancelIdleCallback( id );
+		}
+		const timeout = setTimeout( loadTheRest, 3000 );
+		return () => clearTimeout( timeout );
 	}, [] ); // Use the useEffect so this runs after the component mounts.
 
 	const reference = useSelector( selectReferenceData );

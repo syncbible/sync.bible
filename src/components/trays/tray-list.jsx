@@ -1,5 +1,5 @@
 // External
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { Activity, useEffect, useCallback, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
@@ -95,6 +95,15 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 		}
 	}, [ interfaceLanguage, dispatch ] );
 
+	// Render every panel once before hiding the closed ones, as before, so
+	// their effects run with the panel closed. Otherwise the first time a
+	// panel was opened after a reload, its open items would all count as
+	// newly shown (e.g. useScrollIntoView would scroll to them).
+	const [ hasMounted, setHasMounted ] = useState( false );
+	useEffect( () => {
+		setHasMounted( true );
+	}, [] );
+
 	return trays.map( ( tray ) => {
 		const isActive = activeTrays.includes( tray.id );
 		const hasListItems = hasMultipleListItems( tray.id );
@@ -167,7 +176,14 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 						/>
 					</div>
 				</div>
-				<tray.component isActive={ isActive } />
+				{ /* Closed panels stay mounted, keeping their state, but React
+				only updates them when it's idle, so they don't slow down
+				changing chapter or opening another panel. */ }
+				<Activity
+					mode={ isActive || ! hasMounted ? 'visible' : 'hidden' }
+				>
+					<tray.component isActive={ isActive } />
+				</Activity>
 			</div>
 		);
 	} );

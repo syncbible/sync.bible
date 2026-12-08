@@ -14,8 +14,10 @@ import styles from './styles.module.scss';
 const MAX_DEPTH = 6;
 // Room between levels for a word's label, which runs up or down the page.
 const LEVEL_GAP = 150;
-const SIBLING_GAP = 18;
-const LABEL_SPACE = 130;
+// Wide enough for a word's label, which sits level, centred on the word.
+const SIBLING_GAP = 110;
+// Height of a label above or below its word.
+const LABEL_SPACE = 30;
 const MARGIN = 40;
 // Room for the starting word's label, which sits to its right.
 const START_LABEL_WIDTH = 180;
@@ -117,8 +119,11 @@ export default function WordTree() {
 			startLabelWidth: START_LABEL_WIDTH,
 		} );
 		const xs = nodes.map( ( node ) => node.x );
-		const left = Math.min( ...xs, -START_LABEL_WIDTH ) - MARGIN;
-		const right = Math.max( ...xs, START_LABEL_WIDTH ) + MARGIN;
+		// Labels reach half a column either side of their word.
+		const left =
+			Math.min( ...xs, -START_LABEL_WIDTH ) - SIBLING_GAP / 2 - MARGIN;
+		const right =
+			Math.max( ...xs, START_LABEL_WIDTH ) + SIBLING_GAP / 2 + MARGIN;
 		// Branch labels run up from their word and root labels run down.
 		const top = Math.min(
 			-60,
@@ -282,6 +287,9 @@ export default function WordTree() {
 							href={ `?strongs=${ node.id }&depth=${ depth }` }
 							className={ styles.node }
 							data-side={ node.side || undefined }
+							data-soil={
+								( up ? node.y > 0 : node.y >= 0 ) || undefined
+							}
 							onClick={ ( event ) => {
 								event.preventDefault();
 								setState( ( state ) => ( {
@@ -312,10 +320,13 @@ export default function WordTree() {
 							) : (
 								<text
 									className={ styles.label }
-									transform={ `translate(${ node.x },${ node.y }) rotate(-90)` }
-									x={ up ? radius + 4 : -( radius + 4 ) }
-									textAnchor={ up ? 'start' : 'end' }
-									dominantBaseline="middle"
+									x={ node.x }
+									y={
+										node.y +
+										( up ? -( radius + 4 ) : radius + 4 )
+									}
+									textAnchor="middle"
+									dominantBaseline={ up ? 'auto' : 'hanging' }
 								>
 									{ label }
 								</text>

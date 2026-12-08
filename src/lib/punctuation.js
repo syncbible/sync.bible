@@ -10,15 +10,19 @@
 // - words after opening punctuation (( “ ‘ « ¿ ¡) that stands on its own or
 //   after a space, or after a maqaf.
 //
-// Straight quotes, *, /, †, ¶, long dashes and the Greek apparatus signs
-// ⸀ ⸁ are left spaced, because they can go either way.
+// Straight quotes, *, /, †, ¶ and long dashes on their own are left spaced,
+// because they can go either way.
 
+// Greek critical apparatus signs that open a variant reading (⸀ ⸁ ⸂ ⸄ ⸉ ⸋)
+// keep their space before, and ⸌ ⸍ close one (Unicode calls them opening);
+// ’ before a capital, ¡ or ¿ opens a quote.
 const ATTACHES_TO_PREVIOUS =
-	/^(?![⸀⸁¿¡"'*†‡¶§/\\#%&@׀])[\p{Pe}\p{Pf}\p{Po}\-‐‑־]/u;
+	/^(?![⸀⸁⸂⸄⸉⸋¿¡"'*†‡¶§/\\#%&@׀]|’(?=[\p{Lu}¡¿]))[\p{Pe}\p{Pf}\p{Po}\-‐‑־⸌⸍]/u;
 // Opening brackets ( [ 「 『 （ „ always open what follows. Opening quotes
 // “ ‘ « ‹ only when they stand alone or after a space ("said, “"), because
 // German closes quotes with “ (as in „Text“).
-const OPENS_NEXT = /\p{Ps}$|(?:^|\s)[\p{Pi}¿¡]+$|־$|[\p{L}\p{N}][—―–]$/u;
+const OPENS_NEXT =
+	/\p{Ps}$|(?:^|\s)(?![⸌⸍])[\p{Pi}¿¡]+$|[־⸀⸁⸂⸄⸉⸋]$|[\p{L}\p{N}][—―–]$/u;
 
 export function startsWithPunctuation( word ) {
 	return typeof word === 'string' && ATTACHES_TO_PREVIOUS.test( word );

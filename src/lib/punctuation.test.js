@@ -113,3 +113,12 @@ test( 'needsSpaceBefore joins Chinese and Japanese words', () => {
 	// Latin text next to Chinese keeps its space
 	assert.equal( needsSpaceBefore( 'Jesus', '耶稣', 'ChiUns' ), true );
 } );
+
+test( 'Greek apparatus signs and quotes that open', () => {
+	assert.equal( needsSpaceBefore( '⸋ὁ', 'Δαυὶδ δὲ' ), true );
+	assert.equal( needsSpaceBefore( 'κυρίου', 'ὑπὸ ⸋τοῦ⸌' ), true );
+	assert.equal( needsSpaceBefore( '⸌', 'τοῦ' ), false );
+	assert.equal( needsSpaceBefore( 'προφήτην', 'ἐξήλθατε ⸂' ), false );
+	assert.equal( needsSpaceBefore( '’Dzi', 'der.' ), true );
+	assert.equal( needsSpaceBefore( '’s', 'the LORD' ), false );
+} );

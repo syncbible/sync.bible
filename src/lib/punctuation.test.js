@@ -1,22 +1,97 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { startsWithPunctuation } from './punctuation.js';
+import {
+	endsWithOpeningPunctuation,
+	needsSpaceBefore,
+	startsWithPunctuation,
+} from './punctuation.js';
 
 test( 'startsWithPunctuation attaches punctuation to the word before', () => {
-	for ( const word of [ '.', ',', ';', ':', '?', '!', ')', '.”' ] ) {
+	for ( const word of [ '.', ',', ';', ':', '?', '!', ')', '.”', '…' ] ) {
 		assert.equal( startsWithPunctuation( word ), true, word );
 	}
 } );
 
 test( 'startsWithPunctuation attaches closing quotes, brackets and ’s', () => {
-	for ( const word of [ '’s', '’', '”', '»', ']', '}' ] ) {
+	for ( const word of [ '’s', '’', '”', '»', ']', '}', '›' ] ) {
 		assert.equal( startsWithPunctuation( word ), true, word );
 	}
 } );
 
-test( 'startsWithPunctuation keeps a space before words and opening quotes', () => {
-	for ( const word of [ 'Lord', '“The', '‘Go', '(For', '«Dieu', "'s", '' ] ) {
+test( 'startsWithPunctuation attaches punctuation in other scripts', () => {
+	// Chinese, Arabic, Devanagari, Myanmar, Hebrew sof pasuq, Greek ano teleia
+	for ( const word of [
+		'，',
+		'。',
+		'、',
+		'」',
+		'،',
+		'؟',
+		'।',
+		'။',
+		'׃',
+		'·',
+	] ) {
+		assert.equal( startsWithPunctuation( word ), true, word );
+	}
+} );
+
+test( 'startsWithPunctuation attaches hyphens and the Hebrew maqaf', () => {
+	for ( const word of [ '-heap', '‑a', '־אַמְנ֥וֹן' ] ) {
+		assert.equal( startsWithPunctuation( word ), true, word );
+	}
+} );
+
+test( 'startsWithPunctuation keeps a space before words and ambiguous marks', () => {
+	for ( const word of [
+		'Lord',
+		'“The',
+		'‘Go',
+		'(For',
+		'«Dieu',
+		'„Gott',
+		'¿Qué',
+		"'s",
+		'"',
+		'*',
+		'/',
+		'†',
+		'¶',
+		'—',
+		'⸀δὲ',
+		'',
+	] ) {
 		assert.equal( startsWithPunctuation( word ), false, word );
 	}
+} );
+
+test( 'endsWithOpeningPunctuation only counts punctuation on its own or after a space', () => {
+	for ( const word of [
+		'(',
+		'“',
+		'‘',
+		'«',
+		'¿',
+		'thither (',
+		'said, “',
+		'בַּֽ־',
+		'说：「',
+		'word(',
+	] ) {
+		assert.equal( endsWithOpeningPunctuation( word ), true, word );
+	}
+	// A German closing “ belongs to the word before it.
+	for ( const word of [ 'Gott.“', 'word', 'end.”' ] ) {
+		assert.equal( endsWithOpeningPunctuation( word ), false, word );
+	}
+} );
+
+test( 'needsSpaceBefore', () => {
+	assert.equal( needsSpaceBefore( 'Passover', 'the LORD’s' ), true );
+	assert.equal( needsSpaceBefore( '’s', 'the LORD' ), false );
+	assert.equal( needsSpaceBefore( 'Is', 'thither (' ), false );
+	assert.equal( needsSpaceBefore( 'Und', 'Gott.“' ), true );
+	assert.equal( needsSpaceBefore( '，', '起初' ), false );
+	assert.equal( needsSpaceBefore( 'Word', '' ), false );
 } );

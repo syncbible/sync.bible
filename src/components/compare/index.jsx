@@ -81,7 +81,7 @@ export default function Compare() {
 		if ( isActiveTray ) {
 			dispatch( fetchData( 'original' ) );
 		}
-	}, [ isActiveTray ] );
+	}, [ isActiveTray, dispatch ] );
 
 	const getOverlap = () => {
 		if ( ! overlap ) {

@@ -15,7 +15,7 @@ import { searchForWord, addSearchResults, fetchData } from '../../actions';
 import MoreDetails from './more-details';
 import WordStats from './word-stats';
 import bible from '../../data/bible.js';
-import { getReferenceFromSearchResult, getVerseData } from '../../lib/reference';
+import { getReferenceFromSearchResult } from '../../lib/reference';
 import { useTranslate, useTranslatePlural } from '../../lib/i18n';
 import { nextStepForUses } from '../../lib/word-uses';
 

@@ -1,7 +1,7 @@
 // External
 import React, { useEffect } from 'react';
 import mousetrap from 'mousetrap';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 
 // Internal
 import {
@@ -23,11 +23,14 @@ let lastTimeStamp = 0,
 	chapterToGoTo;
 
 const KeyboardShortcuts = () => {
-	/* Taking this out for performance reasons.
-		const currentListItemFromState = useSelector( ( state ) =>
-		state.list.filter( ( { current } ) => typeof current !== 'undefined' )
-	);
-	const currentListItem = currentListItemFromState.shift();*/
+	// The search result being stepped through with = and -. Read from the store
+	// when a key is pressed, rather than with useSelector, so the list changing
+	// doesn't re-render this component.
+	const store = useStore();
+	const getCurrentListItem = () =>
+		store
+			.getState()
+			.list.find( ( { current } ) => typeof current !== 'undefined' );
 
 	const dispatch = useDispatch();
 	const targetColumn = useSelector( ( state ) => state.settings.targetColumn );
@@ -98,6 +101,7 @@ const KeyboardShortcuts = () => {
 
 	useEffect( () => {
 		mousetrap.bind( [ '=' ], () => {
+			const currentListItem = getCurrentListItem();
 			if (
 				currentListItem &&
 				currentListItem.current < currentListItem.results.length - 1
@@ -120,6 +124,7 @@ const KeyboardShortcuts = () => {
 			}
 		} );
 		mousetrap.bind( [ '-' ], () => {
+			const currentListItem = getCurrentListItem();
 			if ( currentListItem && currentListItem.current > 0 ) {
 				dispatch(
 					goToReferenceAction(

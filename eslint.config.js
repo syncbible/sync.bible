@@ -5,19 +5,27 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
+  { ignores: [ 'dist/**', 'build/**' ] },
   {
     files: ['**/*.{js,jsx}'],
-    ignores: ['dist/**', 'build/**'],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: {
+        ...globals.browser,
+        // Set up in index.html.
+        javascripture: 'readonly',
+        worker: 'readonly',
+        timer: 'writable',
+        // Google Analytics, if it's loaded.
+        ga: 'readonly',
+      },
       parserOptions: {
         ecmaVersion: 'latest',
         ecmaFeatures: { jsx: true },
         sourceType: 'module',
       },
     },
-    settings: { react: { version: '18.3' } },
+    settings: { react: { version: 'detect' } },
     plugins: {
       react,
       'react-hooks': reactHooks,
@@ -35,5 +43,25 @@ export default [
       ],
       'semi': ['error', 'always'],
     },
+  },
+  {
+    // The search web worker...
+    files: [ 'public/workers/**/*.js', 'public/api/**/*.js' ],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { ...globals.worker, javascripture: 'off' },
+    },
+  },
+  {
+    // ...and the search code it loads with importScripts, which uses its globals.
+    files: [ 'public/api/**/*.js' ],
+    languageOptions: {
+      globals: { javascripture: 'readonly', allBooks: 'readonly' },
+    },
+  },
+  {
+    // Node scripts and config.
+    files: [ 'scripts/**/*.js', '*.config.js' ],
+    languageOptions: { globals: globals.node },
   },
 ];

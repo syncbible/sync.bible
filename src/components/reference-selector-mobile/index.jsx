@@ -45,7 +45,7 @@ const ReferenceSelectorMobile = ( { index, version } ) => {
 	useEffect( () => {
 		const handleClickOutside = ( event ) => {
 			if ( containerRef.current && ! containerRef.current.contains( event.target ) && open ) {
-				close();
+				dispatch( closeReferenceSelectorMobile( index ) );
 			}
 		};
 
@@ -56,7 +56,7 @@ const ReferenceSelectorMobile = ( { index, version } ) => {
 		return () => {
 			document.removeEventListener( 'mousedown', handleClickOutside );
 		};
-	}, [ open ] );
+	}, [ open, index, dispatch ] );
 
 	const goToReference = ( newReference ) => {
 		close();

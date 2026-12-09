@@ -82,7 +82,7 @@ export default function Root() {
 		}
 		const timeout = setTimeout( loadTheRest, 3000 );
 		return () => clearTimeout( timeout );
-	}, [] ); // Use the useEffect so this runs after the component mounts.
+	}, [ dispatch ] ); // Use the useEffect so this runs after the component mounts.
 
 	const reference = useSelector( selectReferenceData );
 	const settings = useSelector( selectAllSettings );

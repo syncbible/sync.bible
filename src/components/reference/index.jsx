@@ -12,8 +12,7 @@ import styles from './styles.module.scss';
 import { getNextChapter, getPreviousChapter } from '../../lib/reference';
 
 let oldHeight = 0,
-	scroller = null,
-	isScrolling = false;
+	scroller = null;
 
 const getReferencesFromProps = ( nextProps ) => {
 	if ( ! nextProps.reference || ! nextProps.reference.book ) {
@@ -49,8 +48,11 @@ const ReferenceComponent = ( props ) => {
 	const inSync = useSelector( ( state ) => state.settings.inSync );
 	const dispatch = useDispatch();
 
+	// Only rebuild the list of chapters when the book or chapter changes, not
+	// when other props (like the verse) do.
 	useEffect( () => {
 		setReferences( getReferencesFromProps( props ) );
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ props.reference?.book, props.reference?.chapter, props.index ] );
 
 	useLayoutEffect( () => {
@@ -82,12 +84,8 @@ const ReferenceComponent = ( props ) => {
 			return setTimeout( callback, 250 );
 		};
 
-		if ( ! scroller ) {
-			isScrolling = true;
-		}
 		clearTimeout( scroller );
 		scroller = debouncedScroll( () => {
-			isScrolling = false;
 
 			if ( referenceWindow.current ) {
 				if ( referenceWindow.current.scrollTop < 500 ) {
@@ -267,6 +265,8 @@ ReferenceComponent.propTypes = {
 		book: PropTypes.string,
 		chapter: PropTypes.number,
 		verse: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
+		endVerse: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
+		version: PropTypes.string,
 	} ),
 	index: PropTypes.number,
 };

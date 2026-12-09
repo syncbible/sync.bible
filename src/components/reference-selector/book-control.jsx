@@ -28,11 +28,7 @@ const BookControl = ( { chapters, name } ) => {
 		}
 	};
 
-	const handleTouchStart = () => {
-		setTouched( true );
-	};
-
-	const handleTouchEnd = ( event ) => {
+	const handleTouchEnd = () => {
 		setTouchChapter( false );
 		handleGoToReference();
 	};
@@ -59,7 +55,6 @@ const BookControl = ( { chapters, name } ) => {
 		<div
 			className={ styles.bookControl }
 			onClick={ handleGoToReference }
-			onTouchStart={ handleTouchStart }
 			onMouseMove={ handleMouseMove }
 			onTouchMove={ handleTouchMove }
 			onTouchEnd={ handleTouchEnd }

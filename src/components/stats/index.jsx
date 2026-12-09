@@ -5,17 +5,8 @@ import classnames from 'classnames';
 
 // Internal
 import bible from '../../data/bible.js';
-import {
-	calculateCommonWords,
-	calculateConnectionQuality,
-} from '../../lib/reference';
-import {
-	fetchData,
-	selectWord,
-	setReferenceInfo,
-	setReferenceInfoLimit,
-	setTrayVisibilityFilter,
-} from '../../actions';
+import { calculateCommonWords } from '../../lib/reference';
+import { fetchData, setReferenceInfo } from '../../actions';
 import { getBooks, getCompareChapters } from '../../lib/select-helpers';
 import WordStatsTable from '../word-stats-table';
 import LimitControl from '../limit-control';
@@ -48,7 +39,7 @@ const Rare = () => {
 		if ( isActiveTray ) {
 			dispatch( fetchData( 'original' ) );
 		}
-	}, [ isActiveTray ] );
+	}, [ isActiveTray, dispatch ] );
 
 	const getVerses = ( reference ) => {
 		if ( reference && reference.book && reference.chapter ) {

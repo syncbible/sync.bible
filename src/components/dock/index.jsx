@@ -17,7 +17,7 @@ const Dock = () => {
 	const versionArray = useSelector(
 		( state ) =>
 			state.reference.map(
-				( reference, index ) => reference.version ?? 'KJV'
+				( reference ) => reference.version ?? 'KJV'
 			),
 		shallowEqual
 	);

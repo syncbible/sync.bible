@@ -142,8 +142,7 @@ const WordSingleComponent = ( props ) => {
 
 				// Update the farsi strongs translation.
 				if ( version === 'NMV_strongs' ) {
-					reference.index = index;
-					dispatch( activateSearchSelect( reference ) );
+					dispatch( activateSearchSelect( { ...reference, index } ) );
 				}
 			} else {
 				dispatch( selectWord( props ) );

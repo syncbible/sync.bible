@@ -1,8 +1,9 @@
-// Cache versions - automatically generated from build (scripts/update-cache-version.js).
+// Cache versions - filled in by the build in dist/sw.js
+// (scripts/vite-plugin-build-output.js). Don't edit them here.
 // CACHE_VERSION changes with every build and holds the app itself.
 // DATA_CACHE_VERSION only changes when files in public/bibles or public/data
 // change, so downloaded Bibles survive deploys of new app code.
-const CACHE_VERSION = 'sync.bible.25.ff8b912';
+const CACHE_VERSION = 'sync.bible.dev';
 const DATA_CACHE_VERSION = 'sync.bible.data.dev';
 const CACHE_NAME = CACHE_VERSION;
 const DATA_CACHE_NAME = DATA_CACHE_VERSION;
@@ -17,7 +18,7 @@ const FILES_TO_CACHE = [
 	'/workers/worker.js',
 	// The built scripts and styles in /assets, including the parts loaded on
 	// demand (translations, cross references...). Their names depend on the
-	// build, so scripts/add-chunks-to-sw.js fills this in after each build.
+	// build, so scripts/vite-plugin-build-output.js fills this in.
 	...[],
 ];
 
@@ -37,13 +38,19 @@ function isDataRequest( url ) {
 	);
 }
 
+// Fetch from the server, not the browser's HTTP cache. GitHub Pages lets
+// browsers keep files for 10 minutes, so a new version could otherwise cache
+// the previous index.html, which points at built files the deploy removed.
+const fresh = ( files ) =>
+	files.map( ( file ) => new Request( file, { cache: 'reload' } ) );
+
 // Install - cache files
 self.addEventListener( 'install', ( event ) => {
 	event.waitUntil(
 		Promise.all( [
 			caches
 				.open( CACHE_NAME )
-				.then( ( cache ) => cache.addAll( FILES_TO_CACHE ) ),
+				.then( ( cache ) => cache.addAll( fresh( FILES_TO_CACHE ) ) ),
 			caches.open( DATA_CACHE_NAME ).then( async ( cache ) => {
 				// Only download data files we don't already have.
 				const missing = [];
@@ -52,7 +59,7 @@ self.addEventListener( 'install', ( event ) => {
 						missing.push( file );
 					}
 				}
-				return cache.addAll( missing );
+				return cache.addAll( fresh( missing ) );
 			} ),
 		] )
 	);

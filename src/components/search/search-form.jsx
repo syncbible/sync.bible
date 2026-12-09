@@ -1,5 +1,5 @@
 // External
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import PropTypes from 'prop-types';
 
@@ -8,7 +8,6 @@ import {
 	addSearch,
 	closeAdvancedSearch,
 	openAdvancedSearch,
-	settingsChange,
 	activateSearchSelect,
 	updateSearchForm,
 	clearSearch,
@@ -33,8 +32,7 @@ const isSimpleLemmaSearch = ( { lemma, word, morph, clusivity, range } ) => {
 
 const SearchForm = ( { isActive } ) => {
 	const searchAdvanced = useSelector( ( state ) => state.searchAdvanced );
-	// TODO - get the actual settings and form details, not an object.
-	const settings = useSelector( ( state ) => state.settings, shallowEqual );
+	// TODO - get the actual form details, not an object.
 	const searchForm = useSelector(
 		( state ) => state.searchForm,
 		shallowEqual
@@ -116,9 +114,9 @@ const SearchForm = ( { isActive } ) => {
 		);
 	};
 
-	let textInput = null;
+	const textInput = useRef( null );
 	useEffect( () => {
-		textInput.focus();
+		textInput.current?.focus();
 	}, [ isActive ] );
 
 	// Fetch data for selected version if not already loaded
@@ -142,9 +140,7 @@ const SearchForm = ( { isActive } ) => {
 						placeholder={ t( 'Word' ) }
 						onChange={ change }
 						value={ searchForm.word }
-						ref={ ( button ) => {
-							textInput = button;
-						} }
+						ref={ textInput }
 					/>
 					{ pickerButton( 'word' ) }
 				</fieldset>

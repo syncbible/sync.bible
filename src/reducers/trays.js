@@ -1,4 +1,4 @@
-import { trays as traysList } from '../components/trays';
+import { trays as traysList } from '../components/trays/tray-definitions';
 import { REHYDRATE } from 'redux-persist';
 import { MOBILE_BREAKPOINT } from '../constants/dimensions';
 

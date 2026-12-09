@@ -166,6 +166,7 @@ javascripture.api.search = {
 							) {
 								if ( word[ typeKey ] ) {
 									var terms = termString.split( ' ' );
+									var wordTypes;
 									if ( typeof word === 'string' ) {
 										wordTypes = word;
 									} else {

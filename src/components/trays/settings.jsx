@@ -56,7 +56,7 @@ const SettingsTray = () => {
 			dispatch( settingsChange( event.target.name, event.target.value ) );
 			event.target.blur();
 		},
-		[ settingsChange ]
+		[ dispatch ]
 	);
 
 	const changeAppearance = ( event ) => {

@@ -123,10 +123,12 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 		} );
 	}, [ verseMap, startVerse, endVerse ] );
 
+	// Only scroll when the reference changes, not on every render.
 	useEffect( () => {
 		if ( currentReference ) {
 			scrollToCurrentChapter();
 		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		currentReference?.book,
 		currentReference?.chapter,

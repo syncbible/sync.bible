@@ -1,6 +1,15 @@
 // Internal
 import bible from '../data/bible.js';
 
+const ROUTER_ON_LOCATION_CHANGED = '@@router/ON_LOCATION_CHANGED';
+
+// The versions in a URL like /KJV/Genesis/1/1/&/ESV/Genesis/1/1/.
+const getVersionsFromPathname = ( pathname = '' ) =>
+	pathname
+		.split( '&' )
+		.map( ( fragment ) => fragment.split( '/' )[ 1 ] )
+		.filter( ( version ) => bible.Data.supportedVersions[ version ] );
+
 const initialState = {
 	fontSize: '100%',
 	fontFamily:
@@ -52,6 +61,22 @@ export default ( state = initialState, action ) => {
 					...new Set( [ ...state.versions, action.version ] ),
 				],
 			};
+
+		// Select the versions in a link opened while the app is running, so
+		// the version dropdowns can show them. On page load, the saved
+		// settings can load after this, so root.jsx adds them again then.
+		case ROUTER_ON_LOCATION_CHANGED: {
+			const missingVersions = getVersionsFromPathname(
+				action.payload?.location?.pathname
+			).filter( ( version ) => ! state.versions.includes( version ) );
+			if ( ! missingVersions.length ) {
+				return state;
+			}
+			return {
+				...state,
+				versions: [ ...new Set( [ ...state.versions, ...missingVersions ] ) ],
+			};
+		}
 
 		case 'TOGGLE_TRAY':
 		case 'ADD_TRAY':

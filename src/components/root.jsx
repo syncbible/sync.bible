@@ -11,7 +11,7 @@ import Trays from './trays';
 import WordHighlight from './word-highlight';
 import InitialView from './inital-view';
 import styles from './root.module.scss';
-import { fetchDataAsync, settingsChange } from '../actions';
+import { addVersion, fetchDataAsync, settingsChange } from '../actions';
 import { rootClasses } from './utils';
 import { selectAllSettings, selectReferenceData } from '../selectors';
 import { getReferenceFromHash } from '../lib/reference';
@@ -48,6 +48,19 @@ export default function Root() {
 							dispatch( settingsChange( 'interfaceLanguage', version ) );
 						}
 					}
+
+					// Select the versions in the URL, so a shared link to a
+					// version that isn't selected yet still shows it. This
+					// runs after the saved settings load, so they don't
+					// overwrite it.
+					( parsedReferences || [] ).forEach( ( reference ) => {
+						if (
+							reference?.version &&
+							bible.Data.supportedVersions[ reference.version ]
+						) {
+							dispatch( addVersion( reference.version ) );
+						}
+					} );
 
 					// Navigate to URL to ensure it takes precedence over persisted state
 					const expectedPath = hash.startsWith( '/' ) ? hash : '/' + hash;

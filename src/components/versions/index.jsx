@@ -204,6 +204,9 @@ const Versions = ( { initialView = false } ) => {
 								versionForLanguage
 									.toLowerCase()
 									.includes( query ) ||
+								versionData.code
+									.toLowerCase()
+									.includes( query ) ||
 								versionData.name
 									.toLowerCase()
 									.includes( query ) ||
@@ -273,7 +276,7 @@ const Versions = ( { initialView = false } ) => {
 											/>
 										) }
 										<span className={ styles.versionCode }>
-											{ version }
+											{ versionData.code }
 											{ versionData.strongs ? ' *' : '' }
 										</span>
 										<span>{ versionData.name }</span>

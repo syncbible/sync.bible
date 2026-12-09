@@ -51,7 +51,7 @@ export default function VersionSelect( {
 								key={ version }
 								title={ versionData.name }
 							>
-								{ version }
+								{ versionData.code }
 								{ versionData.strongs ? ' *' : '' } -{ ' ' }
 								{ versionData.name }
 							</option>

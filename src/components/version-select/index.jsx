@@ -17,6 +17,7 @@ export default function VersionSelect( {
 	value = 'default',
 	onChange,
 	large,
+	compact,
 	ariaLabel,
 } ) {
 	const dispatch = useDispatch();
@@ -71,15 +72,18 @@ export default function VersionSelect( {
 	);
 	const classes = classnames(
 		styles.sidebarSelect,
-		large ? styles.large : styles.small
+		large ? styles.large : styles.small,
+		compact && styles.compactSelect
 	);
+	const selected = bible.Data.supportedVersions[ value ];
 
-	return (
+	const select = (
 		<select
 			dir="ltr" // Even for RTL languages, this select works LTR
 			className={ classes }
 			name={ name }
 			value={ value }
+			title={ compact ? selected?.name : undefined }
 			aria-label={ ariaLabel }
 			onChange={ ( event ) => {
 				if (
@@ -116,6 +120,22 @@ export default function VersionSelect( {
 			) }
 		</select>
 	);
+
+	if ( ! compact ) {
+		return select;
+	}
+
+	// Show just the version's short code (e.g. WEB) over the select, which keeps
+	// its own arrow, focus outline and full list. The select's own text is
+	// hidden, and the code sets how wide it is.
+	return (
+		<span className={ styles.compact } dir="ltr">
+			<span className={ styles.compactLabel } aria-hidden="true">
+				{ selected?.code ?? t( 'Select a version to get started' ) }
+			</span>
+			{ select }
+		</span>
+	);
 }
 
 VersionSelect.propTypes = {
@@ -123,5 +143,7 @@ VersionSelect.propTypes = {
 	value: PropTypes.string,
 	onChange: PropTypes.func.isRequired,
 	large: PropTypes.bool,
+	// Show only the selected version's short code, for narrow spaces.
+	compact: PropTypes.bool,
 	ariaLabel: PropTypes.string,
 };

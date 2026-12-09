@@ -51,9 +51,8 @@ export default function VersionSelect( {
 								key={ version }
 								title={ versionData.name }
 							>
-								{ versionData.code }
-								{ versionData.strongs ? ' *' : '' } -{ ' ' }
-								{ versionData.name }
+								{ versionData.code } - { versionData.name }
+								{ versionData.strongs ? ' *' : '' }
 							</option>
 						);
 					} );

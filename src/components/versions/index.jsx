@@ -277,9 +277,11 @@ const Versions = ( { initialView = false } ) => {
 										) }
 										<span className={ styles.versionCode }>
 											{ versionData.code }
+										</span>
+										<span>
+											{ versionData.name }
 											{ versionData.strongs ? ' *' : '' }
 										</span>
-										<span>{ versionData.name }</span>
 									</label>
 								</li>
 							);

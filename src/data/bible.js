@@ -7494,6 +7494,7 @@ bible.Data.supportedVersions = {
 		code: 'WEB',
 		name: 'World English Bible',
 		language: 'en',
+		strongs: true,
 		tongue: 'en',
 	},
 	ABP: {
@@ -16784,6 +16785,7 @@ bible.Data.supportedVersions = {
 		language: 'en',
 		tongue: 'en',
 		name: 'English - NET Bible with Strongs',
+		strongs: true,
 	},
 	engourb2016eb: {
 		code: 'OUR',

@@ -38,3 +38,43 @@ test( 'a URL with no reference leaves the versions alone', () => {
 	assert.equal( settings( state, locationChanged( '/' ) ), state );
 	assert.equal( settings( state, locationChanged( undefined ) ), state );
 } );
+
+test( 'going back from a harmony to synced columns turns harmony off', () => {
+	const newState = settings(
+		{ ...state, inSync: 'harmonised' },
+		locationChanged( '/KJV/Matthew/5/3/&/ESV/Matthew/5/3/' )
+	);
+	assert.equal( newState.inSync, true );
+} );
+
+test( 'going back from a harmony to un-synced columns turns harmony off', () => {
+	const newState = settings(
+		{ ...state, inSync: 'harmonised' },
+		locationChanged( '/KJV/Matthew/5/3/&/ESV/Genesis/1/1/' )
+	);
+	assert.equal( newState.inSync, false );
+} );
+
+test( 'going forward into a harmony turns harmony on', () => {
+	const newState = settings(
+		{ ...state, inSync: true },
+		locationChanged( '/KJV/Harmony/1/1/&/ESV/Harmony/1/1/' )
+	);
+	assert.equal( newState.inSync, 'harmonised' );
+} );
+
+test( 'showing words from a harmony keeps harmony on', () => {
+	const newState = settings(
+		{ ...state, inSync: 'harmonised' },
+		locationChanged( '/KJV/G26/&/ESV/G26/' )
+	);
+	assert.equal( newState.inSync, 'harmonised' );
+} );
+
+test( 'moving around un-synced columns leaves them un-synced', () => {
+	const newState = settings(
+		{ ...state, inSync: false },
+		locationChanged( '/KJV/Matthew/5/3/&/ESV/Matthew/5/3/' )
+	);
+	assert.equal( newState.inSync, false );
+} );

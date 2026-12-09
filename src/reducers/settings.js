@@ -1,5 +1,10 @@
 // Internal
 import bible from '../data/bible.js';
+import {
+	areReferencesInSync,
+	getReferenceFromHash,
+	isWordReference,
+} from '../lib/reference.js';
 
 const ROUTER_ON_LOCATION_CHANGED = '@@router/ON_LOCATION_CHANGED';
 
@@ -9,6 +14,28 @@ const getVersionsFromPathname = ( pathname = '' ) =>
 		.split( '&' )
 		.map( ( fragment ) => fragment.split( '/' )[ 1 ] )
 		.filter( ( version ) => bible.Data.supportedVersions[ version ] );
+
+// Harmony mode follows the URL, so going back from a harmony restores the
+// mode the columns were in, and going forward into one turns it back on.
+// A list of words doesn't change the mode, as words can be shown from either.
+const getInSyncFromPathname = ( pathname, inSync ) => {
+	const references = (
+		pathname && pathname !== '/' ? getReferenceFromHash( pathname ) : []
+	).filter( Boolean );
+	if ( ! references.length || references.every( isWordReference ) ) {
+		return inSync;
+	}
+
+	if ( references[ 0 ].book === 'Harmony' ) {
+		return 'harmonised';
+	}
+
+	if ( inSync === 'harmonised' ) {
+		return areReferencesInSync( references );
+	}
+
+	return inSync;
+};
 
 const initialState = {
 	fontSize: '100%',
@@ -66,15 +93,20 @@ export default ( state = initialState, action ) => {
 		// the version dropdowns can show them. On page load, the saved
 		// settings can load after this, so root.jsx adds them again then.
 		case ROUTER_ON_LOCATION_CHANGED: {
-			const missingVersions = getVersionsFromPathname(
-				action.payload?.location?.pathname
-			).filter( ( version ) => ! state.versions.includes( version ) );
-			if ( ! missingVersions.length ) {
+			const pathname = action.payload?.location?.pathname;
+			const missingVersions = getVersionsFromPathname( pathname ).filter(
+				( version ) => ! state.versions.includes( version )
+			);
+			const inSync = getInSyncFromPathname( pathname, state.inSync );
+			if ( ! missingVersions.length && inSync === state.inSync ) {
 				return state;
 			}
 			return {
 				...state,
-				versions: [ ...new Set( [ ...state.versions, ...missingVersions ] ) ],
+				inSync,
+				versions: missingVersions.length
+					? [ ...new Set( [ ...state.versions, ...missingVersions ] ) ]
+					: state.versions,
 			};
 		}
 

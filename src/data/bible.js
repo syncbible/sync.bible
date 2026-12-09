@@ -7450,12 +7450,14 @@ bible.Data.rtlLanguages = [
 bible.Data.supportedVersions = {
 	original: {
 		code: 'ORI',
+		strongs: true,
 		name: 'Original',
 		language: 'original',
 		tongue: 'original',
 	},
 	accented: {
 		code: 'ACC',
+		strongs: true,
 		name: 'Accented original',
 		language: 'original',
 		tongue: 'original',
@@ -7492,7 +7494,6 @@ bible.Data.supportedVersions = {
 		code: 'WEB',
 		name: 'World English Bible',
 		language: 'en',
-		strongs: true,
 		tongue: 'en',
 	},
 	ABP: {
@@ -9039,6 +9040,7 @@ bible.Data.supportedVersions = {
 	},
 	SpaTDP: {
 		code: 'TDP',
+		strongs: true,
 		name: 'Spanish Traducción de dominio público (Mateo a Romanos)',
 		language: 'es',
 		tongue: 'es',
@@ -9148,6 +9150,7 @@ bible.Data.supportedVersions = {
 	},
 	FreSegond: {
 		code: 'SEG',
+		strongs: true,
 		name: 'French Traduction de Louis Segond (1910)',
 		language: 'fr',
 		tongue: 'fr',
@@ -9606,6 +9609,7 @@ bible.Data.supportedVersions = {
 	},
 	DutSVVA: {
 		code: 'SVV',
+		strongs: true,
 		name: 'De ganse Heilige Schrift bevattende al de kanonieke boeken van het Oude en Nieuwe Testament, met de apocriefe (deuterocanonieke) boeken',
 		language: 'nl',
 		tongue: 'nl',
@@ -10720,6 +10724,7 @@ bible.Data.supportedVersions = {
 	},
 	deu1912eb: {
 		code: 'DEA',
+		strongs: true,
 		language: 'de',
 		tongue: 'de',
 		name: 'Deutsch (German) - Lutherbibel 1912',
@@ -10866,42 +10871,49 @@ bible.Data.supportedVersions = {
 	},
 	grcrp2018eb: {
 		code: 'RP',
+		strongs: true,
 		language: 'grc',
 		tongue: 'gr',
 		name: 'Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
 	},
 	grcf35eb: {
 		code: 'GRF',
+		strongs: true,
 		language: 'grc',
 		tongue: 'gr',
 		name: 'Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
 	},
 	grcsbl2010eb: {
 		code: 'GRS',
+		strongs: true,
 		language: 'grc',
 		tongue: 'gr',
 		name: 'Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
 	},
 	grcsr2022eb: {
 		code: 'GRR',
+		strongs: true,
 		language: 'grc',
 		tongue: 'gr',
 		name: 'Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
 	},
 	grctcgnt2022eb: {
 		code: 'GRT',
+		strongs: true,
 		language: 'grc',
 		tongue: 'gr',
 		name: 'Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
 	},
 	grctreb: {
 		code: 'GRE',
+		strongs: true,
 		language: 'grc',
 		tongue: 'gr',
 		name: 'Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
 	},
 	grcTischeb: {
 		code: 'GTI',
+		strongs: true,
 		language: 'grc',
 		tongue: 'grc',
 		name: 'tisch - gr - Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
@@ -11844,6 +11856,7 @@ bible.Data.supportedVersions = {
 	},
 	hboWLCeb: {
 		code: 'HBO',
+		strongs: true,
 		language: 'hbo',
 		tongue: 'il',
 		name: 'עברית (Hebrew) - כתבי הקודש',
@@ -12522,12 +12535,14 @@ bible.Data.supportedVersions = {
 	},
 	spaBES2018eb: {
 		code: 'BES',
+		strongs: true,
 		language: 'es',
 		tongue: 'mx',
 		name: 'Español (Spanish) - La Biblia en Español Sencillo',
 	},
 	spapddpt2022eb: {
 		code: 'SPA',
+		strongs: true,
 		language: 'es',
 		tongue: 'mx',
 		name: 'Español (Spanish - Palabra de Dios para ti',
@@ -12960,6 +12975,7 @@ bible.Data.supportedVersions = {
 	},
 	myajvb1840eb: {
 		code: 'JVB',
+		strongs: true,
 		language: 'mya',
 		tongue: 'mm',
 		name: 'ဗမာ (Burmese) - မြန်မာကျမ်းစာ',
@@ -12978,12 +12994,14 @@ bible.Data.supportedVersions = {
 	},
 	hltmcsb2019eb: {
 		code: 'HLT',
+		strongs: true,
 		language: 'hlt',
 		tongue: 'mm',
 		name: 'Matupi Chin - Baibal Olcim',
 	},
 	hlt2018eb: {
 		code: 'BO',
+		strongs: true,
 		language: 'hlt',
 		tongue: 'mm',
 		name: 'Matupi Chin - Baibal Olcim',
@@ -16160,24 +16178,28 @@ bible.Data.supportedVersions = {
 	},
 	sparvg2010eb: {
 		code: 'RVG',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia Reina Valera Gómez',
 	},
 	spablm2022eb: {
 		code: 'BLM',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia libre para el mundo',
 	},
 	spavbl2018eb: {
 		code: 'VBL',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Versión Biblia Libre',
 	},
 	spav1602peb: {
 		code: 'SBP',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia Valera 1602 Purificada',
@@ -16610,6 +16632,7 @@ bible.Data.supportedVersions = {
 	},
 	engBBE1964eb: {
 		code: 'BBE',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Bible in Basic English',
@@ -16622,12 +16645,14 @@ bible.Data.supportedVersions = {
 	},
 	engDBY1884eb: {
 		code: 'DBY',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Darby Translation',
 	},
 	engDRA1899eb: {
 		code: 'DRA',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Douay-Rheims 1899',
@@ -16658,12 +16683,14 @@ bible.Data.supportedVersions = {
 	},
 	engKJV2006eb: {
 		code: 'KJV',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - King James (Authorized) Version',
 	},
 	engKJV1769eb: {
 		code: 'KJA',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - King James Version + Apocrypha',
@@ -16688,6 +16715,7 @@ bible.Data.supportedVersions = {
 	},
 	engoebcweb: {
 		code: 'OEC',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Open English Bible (Commonwealth Spelling)',
@@ -16782,7 +16810,6 @@ bible.Data.supportedVersions = {
 		language: 'en',
 		tongue: 'en',
 		name: 'English - NET Bible with Strongs',
-		strongs: true,
 	},
 	engourb2016eb: {
 		code: 'OUR',
@@ -16792,12 +16819,14 @@ bible.Data.supportedVersions = {
 	},
 	engoebuseb: {
 		code: 'OEB',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Open English Bible (U. S. spelling)',
 	},
 	engtcent2022eb: {
 		code: 'TCE',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Text-Critical English New Testament',
@@ -16918,6 +16947,7 @@ bible.Data.supportedVersions = {
 	},
 	engf35eb: {
 		code: 'NTC',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - The New Testament with Commentary',

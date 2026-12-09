@@ -13,8 +13,9 @@
 //   so people keep their downloaded Bibles across ordinary deploys. The app
 //   reads the same value as __DATA_CACHE_VERSION__ (see src/actions/index.js).
 // - The built scripts and styles in dist/assets are added to the list of files
-//   to cache. Their names depend on the build, and a missing file would stop
-//   the new service worker installing, leaving visitors on the old version.
+//   to cache. Their names have hashes, so they change with every build, and a
+//   missing file would stop the new service worker installing, leaving
+//   visitors on the old version.
 //
 // In the dev server both versions stay as 'dev', matching public/sw.js.
 import { execSync } from 'node:child_process';

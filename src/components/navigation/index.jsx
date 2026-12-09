@@ -31,6 +31,7 @@ const Navigation = ( { index, version } ) => {
 				name={ index.toString() }
 				value={ version }
 				onChange={ handleChangeVersion }
+				compact
 			/>
 		</div>
 	);

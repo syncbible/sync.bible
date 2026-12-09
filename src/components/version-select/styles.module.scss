@@ -23,3 +23,37 @@
 		max-width: 110px;
 	}
 }
+
+// The compact select: the version's code, with the select laid over it and
+// its own text hidden. The select is positioned out of the flow, because a
+// select is as wide as its longest option, so the code sets the width.
+.compact {
+	display: inline-flex;
+	flex: none;
+	position: relative;
+}
+
+.compact-label {
+	align-self: center;
+	font-family: Helvetica, Arial, sans-serif;
+	font-size: 1.4em;
+	// The select's padding, its 5px text-indent and room for its arrow.
+	padding: 0 23px 0 17px;
+	// Above the select's background; clicks go through to the select.
+	pointer-events: none;
+	position: relative;
+	white-space: nowrap;
+	z-index: 1;
+
+	@media ( min-width: 599px ) {
+		font-size: 1.2em;
+	}
+}
+
+.sidebar-select.compact-select {
+	color: transparent;
+	inset: 0;
+	max-width: none;
+	position: absolute;
+	width: 100%;
+}

@@ -1,5 +1,5 @@
 // Cache versions - filled in by the build in dist/sw.js
-// (scripts/vite-plugin-service-worker.js). Don't edit them here.
+// (scripts/vite-plugin-build-output.js). Don't edit them here.
 // CACHE_VERSION changes with every build and holds the app itself.
 // DATA_CACHE_VERSION only changes when files in public/bibles or public/data
 // change, so downloaded Bibles survive deploys of new app code.
@@ -18,7 +18,7 @@ const FILES_TO_CACHE = [
 	'/workers/worker.js',
 	// The built scripts and styles in /assets, including the parts loaded on
 	// demand (translations, cross references...). Their names depend on the
-	// build, so scripts/vite-plugin-service-worker.js fills this in.
+	// build, so scripts/vite-plugin-build-output.js fills this in.
 	...[],
 ];
 

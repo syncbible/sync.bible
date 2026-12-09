@@ -1,5 +1,11 @@
 // External
-import React, { Activity, useEffect, useCallback, useState } from 'react';
+import React, {
+	Activity,
+	Suspense,
+	useEffect,
+	useCallback,
+	useState,
+} from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
@@ -182,7 +188,9 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 				<Activity
 					mode={ isActive || ! hasMounted ? 'visible' : 'hidden' }
 				>
-					<tray.component isActive={ isActive } />
+					<Suspense fallback={ null }>
+						<tray.component isActive={ isActive } />
+					</Suspense>
 				</Activity>
 			</div>
 		);

@@ -11,7 +11,12 @@
 	</head>
 	<body>
 		<header id="pills" class="is-empty"></header>
-		<main id="grid"><canvas id="canvas"></canvas></main>
+		<main id="grid"><canvas id="canvas"></canvas><div id="sizer"></div></main>
+		<div id="zoom">
+			<button type="button" id="zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+			<input type="range" id="zoom-range" min="0" max="1000" aria-label="Zoom">
+			<button type="button" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+		</div>
 		<div id="unlit" hidden></div>
 		<div id="tooltip" hidden></div>
 		<script type="module" src="../src/word-grid/main.js"></script>

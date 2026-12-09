@@ -88,13 +88,52 @@ body {
 	background: var(--background-ui);
 }
 
+/* The canvas covers only the visible part of the grid and stays put while
+   the sizer below it gives the grid its full scroll height. */
 #canvas {
 	display: block;
+	position: sticky;
+	top: 0;
 }
 
-/* Not shown: main.js reads its colour for the unlit blocks. They sit only
+#zoom {
+	position: fixed;
+	right: 24px;
+	bottom: 16px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 6px;
+	border-radius: 2em;
+	background: var(--background-smoke);
+	box-shadow: 0 1px 4px var(--shadow);
+}
+
+#zoom button {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: inherit;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+#zoom button:hover {
+	background: var(--hover);
+}
+
+#zoom-range {
+	width: 120px;
+}
+
+/* Not shown: main.js reads its colours for the unlit blocks and their words. They sit only
    just above the grid's background, so even the darkest Strong's colours
    stand out when lit. */
 #unlit {
 	background: color-mix(in srgb, var(--mid) 40%, var(--background-ui));
+	color: var(--color);
 }

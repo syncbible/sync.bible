@@ -7461,7 +7461,7 @@ bible.Data.supportedVersions = {
 		tongue: 'original',
 	},
 	KJV: {
-		code: 'KJB',
+		code: 'KJV',
 		name: 'King James Version (1769) with Strongs Numbers and Morphology',
 		language: 'en',
 		strongs: true,
@@ -7475,7 +7475,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	ASV: {
-		code: 'ASA',
+		code: 'ASV',
 		name: 'American Standard Version (1901) with Strongs Numbers',
 		language: 'en',
 		strongs: true,
@@ -7489,7 +7489,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	WEB: {
-		code: 'WEA',
+		code: 'WEB',
 		name: 'World English Bible',
 		language: 'en',
 		strongs: true,
@@ -7534,13 +7534,13 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	BBE: {
-		code: 'BBA',
+		code: 'BBE',
 		name: '1949/1964 Bible in Basic English',
 		language: 'en',
 		tongue: 'en',
 	},
 	BSB: {
-		code: 'BSA',
+		code: 'BSB',
 		name: 'Berean Study Bible',
 		language: 'en',
 		tongue: 'en',
@@ -7570,7 +7570,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	EMTV: {
-		code: 'MTV',
+		code: 'EMT',
 		name: 'English Majority Text Version',
 		language: 'en',
 		tongue: 'en',
@@ -7594,7 +7594,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	GW: {
-		code: 'GWT',
+		code: 'GW',
 		name: "God's Word Translation",
 		language: 'en',
 		tongue: 'en',
@@ -7612,7 +7612,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	JPS: {
-		code: 'JPT',
+		code: 'JPS',
 		name: 'Jewish Publication Society Old Testament',
 		language: 'en',
 		tongue: 'en',
@@ -7666,7 +7666,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	NET: {
-		code: 'NEA',
+		code: 'NET',
 		name: 'New English Translation',
 		language: 'en',
 		tongue: 'en',
@@ -7696,7 +7696,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	OEB: {
-		code: 'OEA',
+		code: 'OEB',
 		name: 'Open English Bible (US Spelling)',
 		language: 'en',
 		tongue: 'en',
@@ -7768,7 +7768,7 @@ bible.Data.supportedVersions = {
 		tongue: 'en',
 	},
 	WMB: {
-		code: 'WMA',
+		code: 'WMB',
 		name: 'World Messianic Bible',
 		language: 'en',
 		tongue: 'en',
@@ -7786,7 +7786,7 @@ bible.Data.supportedVersions = {
 		tongue: 'enm',
 	},
 	YLT: {
-		code: 'YLA',
+		code: 'YLT',
 		name: "Young's Literal Translation",
 		language: 'en',
 		tongue: 'en',
@@ -7810,7 +7810,7 @@ bible.Data.supportedVersions = {
 		language: 'fa',
 		tongue: 'fa',
 	},
-	NMV: { code: 'NMA', name: 'ترجمه هزارۀ نو', language: 'fa', tongue: 'fa' },
+	NMV: { code: 'NMV', name: 'ترجمه هزارۀ نو', language: 'fa', tongue: 'fa' },
 	NMV_strongs: {
 		code: 'NMS',
 		name: 'with strongs - ترجمه هزارۀ نو',
@@ -7905,7 +7905,7 @@ bible.Data.supportedVersions = {
 		tongue: 'australia',
 	},
 	dhgdhuwa2019eb: {
-		code: 'DHG',
+		code: 'DDM',
 		name: "Dhuwa Dhaŋu'mi Mäk+",
 		language: 'dhgduwadha',
 		tongue: 'australia',
@@ -7995,7 +7995,7 @@ bible.Data.supportedVersions = {
 		tongue: 'australia',
 	},
 	gupk2021eb: {
-		code: 'GUP',
+		code: 'KGS',
 		name: 'Kuninjku Gospel Selections',
 		language: 'gupk',
 		tongue: 'australia',
@@ -8073,7 +8073,7 @@ bible.Data.supportedVersions = {
 		tongue: 'australia',
 	},
 	nna2010eb: {
-		code: 'NNA',
+		code: 'NB',
 		name: 'Nyangumarta Bible',
 		language: 'nna',
 		tongue: 'australia',
@@ -8313,7 +8313,7 @@ bible.Data.supportedVersions = {
 		tongue: 'benin',
 	},
 	BulCarigradNT: {
-		code: 'NTE',
+		code: 'BNE',
 		name: 'Bulgarian New Testament from 1914, known as Tsarigrad Edition',
 		language: 'bg',
 		tongue: 'bg',
@@ -8391,7 +8391,7 @@ bible.Data.supportedVersions = {
 		tongue: 'bolivia',
 	},
 	srqNT1977eb: {
-		code: 'NT',
+		code: 'SRQ',
 		name: 'Sirionó - Mbia Cheẽ',
 		language: 'srq',
 		tongue: 'bolivia',
@@ -8499,7 +8499,7 @@ bible.Data.supportedVersions = {
 		tongue: 'brazil',
 	},
 	kgpNT2011eb: {
-		code: 'NT',
+		code: 'KGP',
 		name: 'Kaingang - Topẽ vĩ rá',
 		language: 'kgp',
 		tongue: 'brazil',
@@ -8625,7 +8625,7 @@ bible.Data.supportedVersions = {
 		tongue: 'brazil',
 	},
 	tuoNT2009eb: {
-		code: 'NT',
+		code: 'TUO',
 		name: 'Tenharim - Tupanaʼga nhiʼig̃a',
 		language: 'tuo',
 		tongue: 'brazil',
@@ -8679,7 +8679,7 @@ bible.Data.supportedVersions = {
 		tongue: 'burkinafaso',
 	},
 	guxg2020eb: {
-		code: 'BG',
+		code: 'GUG',
 		name: 'Gourmanchéma - Bible Gourmantche',
 		language: 'gux',
 		tongue: 'burkinafaso',
@@ -8848,7 +8848,7 @@ bible.Data.supportedVersions = {
 	},
 	CopNT: { code: 'CNT', name: 'The Coptic New Testament', language: 'cop' },
 	CopSahHorner: {
-		code: 'SCH',
+		code: 'SCN',
 		name: 'Sahidic Coptic New Testament, ed. by G. W. Horner',
 		language: 'cop',
 		tongue: 'cop',
@@ -8902,19 +8902,19 @@ bible.Data.supportedVersions = {
 		tongue: 'cy',
 	},
 	DaNT1819: {
-		code: 'NTO',
+		code: 'DNO',
 		name: 'Danish New Testament from 1819 with original orthography',
 		language: 'da',
 		tongue: 'da',
 	},
 	DaOT1871NT1907: {
-		code: 'ONO',
+		code: 'DOO',
 		name: 'Danish OT1871 + NT1907 with original orthography',
 		language: 'da',
 		tongue: 'da',
 	},
 	DaOT1931NT1907: {
-		code: 'OTN',
+		code: 'DON',
 		name: 'Danish OT1931 + NT1907 with original orthography',
 		language: 'da',
 		tongue: 'da',
@@ -9014,7 +9014,7 @@ bible.Data.supportedVersions = {
 		tongue: 'de',
 	},
 	Esperanto: {
-		code: 'ELB',
+		code: 'ESP',
 		name: 'Esperanto Londona Biblio',
 		language: 'eo',
 		tongue: 'eo',
@@ -9117,13 +9117,13 @@ bible.Data.supportedVersions = {
 		tongue: 'fr',
 	},
 	FreLXX: {
-		code: 'TLT',
+		code: 'GIG',
 		name: 'Traduction de la LXX par P. GIGUET et autres traducteurs, 1872.',
 		language: 'fr',
 		tongue: 'fr',
 	},
 	FreLXXGiguet: {
-		code: 'LXX',
+		code: 'GIG',
 		name: 'Traduction de la LXX par Pierre GIGUET et autres traducteurs, 1872.',
 		language: 'fr',
 		tongue: 'fr',
@@ -9184,7 +9184,7 @@ bible.Data.supportedVersions = {
 	},
 	Geez: { code: 'GB', name: 'Ge’ez Bible', language: 'gez', tongue: 'gez' },
 	ABPGRK: {
-		code: 'ABP',
+		code: 'ABG',
 		name: 'Apostolic Bible Polyglot Greek Text',
 		language: 'grc',
 		tongue: 'grc',
@@ -9331,7 +9331,7 @@ bible.Data.supportedVersions = {
 		tongue: 'hbo',
 	},
 	HebDelitzsch: {
-		code: 'NTT',
+		code: 'HNT',
 		name: "Hebrew New Testament with Niqqud, based on Delitzsch's translation",
 		language: 'he',
 		tongue: 'he',
@@ -9343,7 +9343,7 @@ bible.Data.supportedVersions = {
 		tongue: 'he',
 	},
 	hinIRV: {
-		code: 'IRV',
+		code: 'HIR',
 		name: 'हिंदी भारतीय संशोधित संस्करण बाइबिल भारत',
 		language: 'hi',
 		tongue: 'hi',
@@ -9422,7 +9422,7 @@ bible.Data.supportedVersions = {
 		tongue: 'it',
 	},
 	JapBungo: {
-		code: 'BYK',
+		code: 'JBK',
 		name: 'Japanese Bungo-yaku/Taisho-kaiyaku 大正改訳「新約聖書」(1950年版)',
 		language: 'ja',
 		tongue: 'ja',
@@ -9478,7 +9478,7 @@ bible.Data.supportedVersions = {
 		tongue: 'ksw',
 	},
 	Vulgate_HebPs: {
-		code: 'VPH',
+		code: 'LVH',
 		name: 'Latin Vulgate Psalms from Hebrew',
 		language: 'la',
 		tongue: 'la',
@@ -9544,7 +9544,7 @@ bible.Data.supportedVersions = {
 		tongue: 'lv',
 	},
 	ChiUnL: {
-		code: 'CUV',
+		code: 'CUW',
 		name: '聖經 (文理和合)',
 		language: 'lzh',
 		tongue: 'lzh',
@@ -9563,7 +9563,7 @@ bible.Data.supportedVersions = {
 	},
 	Maori: { code: 'MB', name: 'Maori Bible', language: 'mi', tongue: 'mi' },
 	MonKJV: {
-		code: 'KJV',
+		code: 'MKV',
 		name: 'Mongolian King James Version',
 		language: 'mn',
 		tongue: 'mn',
@@ -9581,7 +9581,7 @@ bible.Data.supportedVersions = {
 		tongue: 'my',
 	},
 	NorBroed: {
-		code: 'BNT',
+		code: 'NBR',
 		name: 'Brød Nye Testamente',
 		language: 'nb',
 		tongue: 'nb',
@@ -9593,7 +9593,7 @@ bible.Data.supportedVersions = {
 		tongue: 'nb',
 	},
 	Ndebele: {
-		code: 'NB',
+		code: 'NDE',
 		name: 'Ndebele Bible',
 		language: 'nd',
 		tongue: 'nd',
@@ -9701,7 +9701,7 @@ bible.Data.supportedVersions = {
 		tongue: 'pt',
 	},
 	Calo: {
-		code: 'ESE',
+		code: 'ESS',
 		name: 'El Evangelio segun S. Lucas, traducido al Romaní, ó dialecto de los Gitanos de España',
 		language: 'rmq',
 		tongue: 'rmq',
@@ -9750,7 +9750,7 @@ bible.Data.supportedVersions = {
 		tongue: 'sl',
 	},
 	SloKJV: {
-		code: 'KJV',
+		code: 'STV',
 		name: 'Slovenian translation of Holy Bible King James Version (1769)',
 		language: 'sl',
 		tongue: 'sl',
@@ -9774,7 +9774,7 @@ bible.Data.supportedVersions = {
 		language: 'so',
 		tongue: 'so',
 	},
-	Alb: { code: 'AB', name: 'Albanian Bible', language: 'sq', tongue: 'sq' },
+	Alb: { code: 'ALA', name: 'Albanian Bible', language: 'sq', tongue: 'sq' },
 	SrKDEkavski: {
 		code: 'KDE',
 		name: 'Serbian Bible Daničić-Karadžić Ekavski',
@@ -9788,7 +9788,7 @@ bible.Data.supportedVersions = {
 		tongue: 'rs',
 	},
 	Swe1917: {
-		code: 'SB',
+		code: 'SWE',
 		name: 'Swedish Bible (1917)',
 		language: 'sv',
 		tongue: 'sv',
@@ -9824,7 +9824,7 @@ bible.Data.supportedVersions = {
 		tongue: 'syr',
 	},
 	ThaiKJV: {
-		code: 'KJV',
+		code: 'TKV',
 		name: 'Thai King James Version',
 		language: 'th',
 		tongue: 'th',
@@ -9878,7 +9878,7 @@ bible.Data.supportedVersions = {
 		tongue: 'twi',
 	},
 	twkONA: {
-		code: 'WAN',
+		code: 'WAT',
 		name: 'Wonhia Akuapem Twi Nkwa Asɛm™ ho kwamma nhoma',
 		language: 'twi',
 		tongue: 'twi',
@@ -9932,7 +9932,7 @@ bible.Data.supportedVersions = {
 		tongue: 'vi',
 	},
 	vlsJoNT: {
-		code: 'NTJ',
+		code: 'NTN',
 		name: 'Het Nieuwe Testament by Nicolaas De Jonge',
 		language: 'vls',
 		tongue: 'vls',
@@ -9945,13 +9945,13 @@ bible.Data.supportedVersions = {
 	},
 	ChiNCVs: { code: 'CNV', name: '新译本', language: 'zh-hans', tongue: 'zh' },
 	ChiSB: {
-		code: 'CSB',
+		code: 'CHI',
 		name: '思高本 (Sīgāo Běn), 聖經：思高聖經學會譯釋',
 		language: 'zh-hant',
 		tongue: 'zh',
 	},
 	ChiUns: {
-		code: 'CUV',
+		code: 'CUS',
 		name: '和合本 (简体字)',
 		language: 'zh-hans',
 		strongs: true,
@@ -10104,7 +10104,7 @@ bible.Data.supportedVersions = {
 		name: 'ncvs - cn - 中国语文 (Chinese) - 新译本',
 	},
 	cmnNCVt2010eb: {
-		code: 'NCV',
+		code: 'CMC',
 		language: 'ncvt',
 		tongue: 'cmn',
 		name: 'ncvt - cn - 中國語文 (Chinese) - 新譯本',
@@ -10116,13 +10116,13 @@ bible.Data.supportedVersions = {
 		name: 'cu89s - cn - 中国语文 (Chinese) - 新标点和合本',
 	},
 	cmnCUt1889eb: {
-		code: 'CU',
+		code: 'CMU',
 		language: 'cu89t',
 		tongue: 'cmn',
 		name: 'cu89t - cn - 中國語文 (Chinese) - 新標點和合本',
 	},
 	cmnfeb: {
-		code: 'CMN',
+		code: 'CMF',
 		language: 'cmnfeb',
 		tongue: 'cn',
 		name: '中國語文 (Chinese) - 免费的易读圣经 Free Easy-to-read Bible',
@@ -10140,7 +10140,7 @@ bible.Data.supportedVersions = {
 		name: 'བོད་ཡིག (Tibetan) - Central Tibetan Bible',
 	},
 	bodn2020eb: {
-		code: 'BOD',
+		code: 'BON',
 		language: 'bodn',
 		tongue: 'cn',
 		name: 'བོད་ཡིག (Tibetan) - དམ་པའི་གསུང་རབ་བོད་འགྱུར་གསར་མ།',
@@ -10194,7 +10194,7 @@ bible.Data.supportedVersions = {
 		name: 'Camsá - Bëngbe Bëtsa Cabëngaftaca Entsoyebuambna',
 	},
 	cbc2012eb: {
-		code: 'CBC',
+		code: 'CBA',
 		language: 'cbc',
 		tongue: 'co',
 		name: 'Carapana - Dios Cʉ̃ Cauetibʉjʉ Cũrĩcã Tuti',
@@ -10340,7 +10340,7 @@ bible.Data.supportedVersions = {
 		name: 'Woun Meu - Ẽwandam Iek',
 	},
 	noaH2011eb: {
-		code: 'NOA',
+		code: 'HH',
 		language: 'noaH',
 		tongue: 'co',
 		name: 'Woun Meu - Hẽwandam Hiek',
@@ -10442,7 +10442,7 @@ bible.Data.supportedVersions = {
 		name: 'český (Czech) - Bible Kralická 1613',
 	},
 	ceslb2012eb: {
-		code: 'LB',
+		code: 'CEL',
 		language: 'ces',
 		tongue: 'cz',
 		name: 'Čeština (Czech) - Biblica® Open Slovo na cestu',
@@ -10563,7 +10563,7 @@ bible.Data.supportedVersions = {
 		name: ' العربية (Arabic) - الكتاب المقدس باللغة العربية - الترجمة المبسطة',
 	},
 	arbnav2012eb: {
-		code: 'NAV',
+		code: 'ARV',
 		language: 'arb',
 		tongue: 'eg',
 		name: 'العربية (Arabic, Standard) - كتاب الحياة مجانى',
@@ -10593,7 +10593,7 @@ bible.Data.supportedVersions = {
 		name: 'Eesti (Eestonian) - Piibel Kõigile',
 	},
 	ekkbib2022eb: {
-		code: 'BIB',
+		code: 'EKK',
 		language: 'ekk',
 		tongue: 'ee',
 		name: 'Eesti (Eestonian) - Biblica® Vaba kasutusega Uus Testament, Pühakiri kaasaegses eesti keeles',
@@ -10659,7 +10659,7 @@ bible.Data.supportedVersions = {
 		name: 'Banna - Haalin Mallano',
 	},
 	mdyeth2015eb: {
-		code: 'ETH',
+		code: 'MDY',
 		language: 'mdyeth',
 		tongue: 'et',
 		name: 'Maale - ጌኤዦ ማፃኣፖ',
@@ -10689,13 +10689,13 @@ bible.Data.supportedVersions = {
 		name: 'Brezhoneg (Breton) - an Bibl',
 	},
 	frasbl2022eb: {
-		code: 'SBL',
+		code: 'FRA',
 		language: 'fr',
 		tongue: 'fr',
 		name: 'français (French) - Sainte Bible libre pour le monde',
 	},
 	fraLSG1910eb: {
-		code: 'FRA',
+		code: 'LS',
 		language: 'fr',
 		tongue: 'fr',
 		name: 'français (French) - Louis Segond 1910',
@@ -10725,7 +10725,7 @@ bible.Data.supportedVersions = {
 		name: 'Deutsch (German) - Lutherbibel 1912',
 	},
 	deu1951eb: {
-		code: 'SB',
+		code: 'DEB',
 		language: 'de',
 		tongue: 'de',
 		name: 'Deutsch (German) - Die Schlachter-Bibel 1951',
@@ -10810,7 +10810,7 @@ bible.Data.supportedVersions = {
 	},
 	naw2013eb: { code: 'NAW', language: 'naw', tongue: 'gh', name: 'Nawuri' },
 	nkoNTeb: {
-		code: 'NT',
+		code: 'NKO',
 		language: 'nko',
 		tongue: 'gh',
 		name: 'Nkonya - Bulu ntam pɔpwɛ; Nkonya',
@@ -10919,13 +10919,13 @@ bible.Data.supportedVersions = {
 		name: 'Achi - Ri utzilaj tzij re ri kanimajawal Jesucristo',
 	},
 	acrTNT2009eb: {
-		code: 'TNT',
+		code: 'ACT',
 		language: 'acr',
 		tongue: 'gt',
 		name: 'Achi - Ri utzilaj tzij re ri kanimajawal Jesucristo',
 	},
 	acrACC2009eb: {
-		code: 'ACC',
+		code: 'ARC',
 		language: 'acr',
 		tongue: 'gt',
 		name: "Achi - I 'utz laj tzij re i dios",
@@ -10967,7 +10967,7 @@ bible.Data.supportedVersions = {
 		name: "Ixil - U ak' Testamento tu kuyob'al",
 	},
 	jacNT1997eb: {
-		code: 'NT',
+		code: 'JAC',
 		language: 'jac',
 		tongue: 'gt',
 		name: 'Jakalteko - Nuevo Testamento yin̈ abxubal',
@@ -11009,7 +11009,7 @@ bible.Data.supportedVersions = {
 		name: "Kaqchikel - Ri C'ac'a Trato ri Xuben ri Dios Quiq'uin ri Vinek",
 	},
 	cak1993eb: {
-		code: 'CAA',
+		code: 'CAB',
 		language: 'cak',
 		tongue: 'gt',
 		name: 'Kaqchikel - Ri utzilaj rutzij ri Dios pa kachʼabel',
@@ -11099,13 +11099,13 @@ bible.Data.supportedVersions = {
 		name: 'Sankaran Maninka - Alla la Kitabu Seniman',
 	},
 	suslat2015eb: {
-		code: 'LAT',
+		code: 'SUS',
 		language: 'sus',
 		tongue: 'gn',
 		name: 'Susu - Soso Kitaabuie: Tawureta, Yabura, Inyila',
 	},
 	susarb2015eb: {
-		code: 'ARB',
+		code: 'SUA',
 		language: 'susa',
 		tongue: 'gn',
 		name: 'Susu - سٌسٌ كِتَابُييٍ؛ تَوُرٍتَ، يَبُرَ، عِنيِلَ',
@@ -11147,7 +11147,7 @@ bible.Data.supportedVersions = {
 		name: 'Kreyòl Ayisyen (Haitian) - Bib Sen An',
 	},
 	cab2012eb: {
-		code: 'CAB',
+		code: 'CAD',
 		language: 'cab',
 		tongue: 'hn',
 		name: 'Garifuna - Lerérun Búngiu To Lánina Iséri Darádu',
@@ -11183,7 +11183,7 @@ bible.Data.supportedVersions = {
 		name: 'अहिराणी‎ (Ahirani) - प्रेम संदेश',
 	},
 	asmfb2017eb: {
-		code: 'IRV',
+		code: 'ASM',
 		language: 'asmfb',
 		tongue: 'in',
 		name: 'অসমীয়া (Assamese) - ইণ্ডিয়ান ৰিভাইচ ভাৰচন (IRV) আচামিচ - 2019',
@@ -11249,19 +11249,19 @@ bible.Data.supportedVersions = {
 		name: 'हरियाणवी‎ (Haryanvi) - हरियाणवी बाइबिल',
 	},
 	hincv2019eb: {
-		code: 'CV',
+		code: 'HIN',
 		language: 'hincv',
 		tongue: 'in',
 		name: 'हिन्दी (Hindi) - Biblica® हिंदी समकालीन संस्करण-स्वतंत्र उपलब्धि',
 	},
 	hin2010eb: {
-		code: 'HIN',
+		code: 'HIA',
 		language: 'hin',
 		tongue: 'in',
 		name: 'हिंदी (Hindi) - पवित्र बाइबल',
 	},
 	hin2017eb: {
-		code: 'IRV',
+		code: 'HIB',
 		language: 'hin',
 		tongue: 'in',
 		name: 'मानक हिन्दी‎ (Hindi) - इंडियन रिवाइज्ड वर्जन (IRV) हिंदी - 2019',
@@ -11291,7 +11291,7 @@ bible.Data.supportedVersions = {
 		name: 'ಕನ್ನಡ (Kannada) - ಪವಿತ್ರ ಬೈಬಲ್, ಈಸಿ ಓದುವಿಕೆ ಆವೃತ್ತಿ',
 	},
 	kan2017eb: {
-		code: 'IRV',
+		code: 'KAB',
 		language: 'kan',
 		tongue: 'in',
 		name: 'ಕನ್ನಡ (Kannada) - ಇಂಡಿಯನ್ ರಿವೈಜ್ಡ್ ವರ್ಸನ್ (IRV) - ಕನ್ನಡ - 2019',
@@ -11345,7 +11345,7 @@ bible.Data.supportedVersions = {
 		name: 'മലയാളം (Malayalam) - Indian Revised Version in Malayalam',
 	},
 	mar2017eb: {
-		code: 'IRV',
+		code: 'MAA',
 		language: 'mar',
 		tongue: 'in',
 		name: 'मराठी (Marathi) - इंडियन रीवाइज्ड वर्जन (IRV) - मराठी',
@@ -11369,7 +11369,7 @@ bible.Data.supportedVersions = {
 		name: 'মুন্ডা‎ (Muɳɖa) - ପାର୍‌ମେଶ୍ୱାର୍‌ଆଃ ଜୀନିଦ୍‌ ବାଚାନ୍‌',
 	},
 	nag2019eb: {
-		code: 'ISV',
+		code: 'NAG',
 		language: 'nag',
 		tongue: 'in',
 		name: 'Nagamiz (Naga Pidgin) - Indian Standard Version (ISV) Nagamese',
@@ -11399,7 +11399,7 @@ bible.Data.supportedVersions = {
 		name: 'Mahasui (Pahari, Mahasu) - बघल्याणी नवां विधान',
 	},
 	pan2017eb: {
-		code: 'IRV',
+		code: 'PAN',
 		language: 'pan',
 		tongue: 'in',
 		name: 'ਪੰਜਾਬੀ (Panjabi, Eastern) - ਇੰਡਿਅਨ ਰਿਵਾਇਜ਼ਡ ਵਰਜ਼ਨ (IRV) - ਪੰਜਾਬੀ',
@@ -11411,13 +11411,13 @@ bible.Data.supportedVersions = {
 		name: 'Pengu - ସତ୍‌ ବଚନ୍‌',
 	},
 	sch2017eb: {
-		code: 'SCH',
+		code: 'SCA',
 		language: 'sch',
 		tongue: 'in',
 		name: 'Sakechep - Pathien Lekhabu Inthieng Chongtung Thar',
 	},
 	sankan2018eb: {
-		code: 'NT',
+		code: 'SAN',
 		language: 'san',
 		tongue: 'in',
 		name: 'Saṃskṛtam - Sanskrit Bible (NT) in Kannada Script',
@@ -11429,13 +11429,13 @@ bible.Data.supportedVersions = {
 		name: 'Saṃskṛtam - Sanskrit Bible (NT) in Khmer Script',
 	},
 	sanmal2018eb: {
-		code: 'MAL',
+		code: 'SAM',
 		language: 'san',
 		tongue: 'in',
 		name: 'Saṃskṛtam - Sanskrit Bible (NT) in Malayalam Script (സത്യവേദഃ।)',
 	},
 	sanori2018eb: {
-		code: 'ORI',
+		code: 'SAO',
 		language: 'san',
 		tongue: 'in',
 		name: 'Saṃskṛtam - 0 Sanskrit Bible (NT) in Oriya Script (ସତ୍ୟୱେଦଃ।)',
@@ -11513,7 +11513,7 @@ bible.Data.supportedVersions = {
 		name: 'Sanskrit - Sanskrit Bible (NT) in Assamese Script',
 	},
 	sanben2018eb: {
-		code: 'BEN',
+		code: 'SAB',
 		language: 'san',
 		tongue: 'in',
 		name: 'Sanskrit - Sanskrit Bible (NT) in Bengali Script',
@@ -11525,7 +11525,7 @@ bible.Data.supportedVersions = {
 		name: 'Sanskrit - Sanskrit Bible (NT) in Devanagari Script (सत्यवेदः।)',
 	},
 	sanguj2018eb: {
-		code: 'GUJ',
+		code: 'SAG',
 		language: 'san',
 		tongue: 'in',
 		name: 'Sanskrit - Sanskrit Bible (NT) in Gujarati Script',
@@ -11561,25 +11561,25 @@ bible.Data.supportedVersions = {
 		name: 'தமிழ் (Tamil) - Biblica® திறந்தநிலை தமிழ் சமகால பதிப்பு',
 	},
 	tam2008eb: {
-		code: 'TAM',
+		code: 'TAA',
 		language: 'tam',
 		tongue: 'in',
 		name: 'தமிழ் (Tamil) - புனித பைபிள் படிக்க எளிதாக',
 	},
 	tamirv2019eb: {
-		code: 'IRV',
+		code: 'TAI',
 		language: 'tam',
 		tongue: 'in',
 		name: 'தமிழ் (Tamil) - இண்டியன் ரிவைஸ்டு வெர்ஸன் (IRV) - தமிழ்',
 	},
 	tel2010eb: {
-		code: 'TEL',
+		code: 'TEA',
 		language: 'tel',
 		tongue: 'in',
 		name: 'తెలుగు (Telugu) - హోలీ బైబిల్',
 	},
 	telirv2019eb: {
-		code: 'IRV',
+		code: 'TEI',
 		language: 'tel',
 		tongue: 'in',
 		name: 'తెలుగు (Telugu) - ఇండియన్ రివైజ్డ్ వెర్షన్ (IRV) - తెలుగు -2019',
@@ -11801,13 +11801,13 @@ bible.Data.supportedVersions = {
 		name: 'Gilaki - Gilaki John',
 	},
 	pesopcb2022eb: {
-		code: 'PES',
+		code: 'PEO',
 		language: 'pes',
 		tongue: 'ir',
 		name: 'فارسی (Iranian Persian) - Biblica® Open Persian Contemporary Bible 2022',
 	},
 	pesOPV1895eb: {
-		code: 'OPV',
+		code: 'PEP',
 		language: 'pes',
 		tongue: 'ir',
 		name: 'فارسی (Persian) - ترجمه قدیم',
@@ -11825,7 +11825,7 @@ bible.Data.supportedVersions = {
 		name: 'كوردی سۆرانی (Central Kurdish) - Biblica® وەشانی بێبەرامبەری کوردیی سۆرانیی ستاندەر',
 	},
 	heblb2009eb: {
-		code: 'LB',
+		code: 'HEB',
 		language: 'he',
 		tongue: 'il',
 		name: 'עברית (Hebrew) - Biblica®‎ ‫הברית החדשה/הדרך זכויות פתוחות',
@@ -11933,7 +11933,7 @@ bible.Data.supportedVersions = {
 		name: 'العربية (Arabic) - الكتاب المقدس باللغة العربية، فان دايك',
 	},
 	littpv2022eb: {
-		code: 'TPV',
+		code: 'LTT',
 		language: 'lit',
 		tongue: 'lt',
 		name: 'lietuvių (Lithuanian) - Tikinčiųjų paveldo vertimas',
@@ -12083,7 +12083,7 @@ bible.Data.supportedVersions = {
 		name: 'Chinantec, Sochiapam - Jú¹ chú³² quioh²¹ Jesús tsá² lɨn³ Cristo',
 	},
 	cnt1994eb: {
-		code: 'CNT',
+		code: 'CNA',
 		language: 'cnt',
 		tongue: 'mx',
 		name: 'Chinantec, Tepetotutla - Jag₁ ʼmɨ́₂ a₂ma₂lɨʼ₅₄ quianʼ₅₄ Diu₄',
@@ -12221,7 +12221,7 @@ bible.Data.supportedVersions = {
 		name: 'Mazatec, Jalapa de Díaz - Éhe̱n Nti̱a̱ná',
 	},
 	maa2013eb: {
-		code: 'MAA',
+		code: 'MAB',
 		language: 'maa',
 		tongue: 'mx',
 		name: "Mazatec, San Jerónimo Tecóatl - Én-la̱ Nainá xi kjoa̱ ts'e̱ Jesucristo",
@@ -12389,7 +12389,7 @@ bible.Data.supportedVersions = {
 		name: 'Nahuatl, Huasteca Occidental - Icamanal toteco; Santa Bíblia',
 	},
 	nhe2009eb: {
-		code: 'NHE',
+		code: 'NHA',
 		language: 'nhe',
 		tongue: 'mx',
 		name: 'Nahuatl, Huasteca Oriental - Ya ni nopa yancuic tlajtoli tlen toteco toca mocajtoc; El Nuevo Testamento de nuestro Señor Jesucristo en el náhuatl de la Huasteca Oriental',
@@ -12413,7 +12413,7 @@ bible.Data.supportedVersions = {
 		name: 'Nahuatl, Huasteca Central - Icamanal toteco; Santa Biblia',
 	},
 	nhe2005eb: {
-		code: 'NHA',
+		code: 'NHB',
 		language: 'nhe',
 		tongue: 'mx',
 		name: 'Nahuatl, Huasteca Oriental - Itlajtol toteco: Santa Biblia',
@@ -12425,7 +12425,7 @@ bible.Data.supportedVersions = {
 		name: 'Nahuatl, Isthmus-Mecayapan - Itájto̱l toTe̱ko ipan melaꞌtájto̱l',
 	},
 	ncl1998eb: {
-		code: 'NCL',
+		code: 'NCA',
 		language: 'ncl',
 		tongue: 'mx',
 		name: 'Nahuatl, Michoacán - Ilajtulisli Yancuic toTata Jesucristo',
@@ -12563,7 +12563,7 @@ bible.Data.supportedVersions = {
 		name: 'Tepehuan, Northern - Diuusi ñiooquidʌ utuducami oodamicʌdʌ',
 	},
 	stpNT2007eb: {
-		code: 'NT',
+		code: 'STP',
 		language: 'stp',
 		tongue: 'mx',
 		name: "Tepehuan, Southeastern - Gu ñio'ki'ñ gu Dios na bhaan tu a'ga guch xoi'kam",
@@ -12839,7 +12839,7 @@ bible.Data.supportedVersions = {
 		name: 'Kosrae - BIBLE MUTAL',
 	},
 	mkj2019eb: {
-		code: 'MKJ',
+		code: 'MKA',
 		language: 'mkj',
 		tongue: 'fm',
 		name: 'Mwoakilloa - Mokilese Bible',
@@ -12911,7 +12911,7 @@ bible.Data.supportedVersions = {
 		name: 'Makhuwa-Meetto - Makua New Testament 2015',
 	},
 	kde2008eb: {
-		code: 'KDE',
+		code: 'KDA',
 		language: 'kde',
 		tongue: 'mz',
 		name: 'Makonde - LILAILANO LYAHAMBI LYA NNUNGU KWA VANU VAMMALELE',
@@ -12947,7 +12947,7 @@ bible.Data.supportedVersions = {
 		name: 'Gaolkheel (Akeu) - Jalliq aqsivq Gaolkheel daoq',
 	},
 	blr2021eb: {
-		code: 'BLR',
+		code: 'BLB',
 		language: 'blr',
 		tongue: 'mm',
 		name: 'Plang (Blang) - Plang',
@@ -13013,7 +13013,7 @@ bible.Data.supportedVersions = {
 		name: 'Western Kayah - ꤜꤤ꤬ꤡꤢ꤭ꤏꤢꤧ꤭ ꤢ꤬ꤞꤢꤧ꤭ ꤔꤢ ꤜꤤ꤬ꤡꤢ꤭ꤏꤢꤧ꤭ ꤢ꤬ꤜꤟꤛꤢꤩ꤭ ꤒꤢ꤬ꤟꤢꤩ꤬ ꤊꤢ꤬ꤛꤢ꤭ꤜꤟꤤ꤬ꤍꤟꤥ',
 	},
 	kyu2014eb: {
-		code: 'KYU',
+		code: 'KYA',
 		language: 'kyu',
 		tongue: 'mm',
 		name: 'Kayah, Western - Lisǎsè̌ Athè̌ - Kayǎ Ngó̤',
@@ -13103,7 +13103,7 @@ bible.Data.supportedVersions = {
 		name: 'Eastern Tamang - परमेश्वरला बचन छार कबुल',
 	},
 	npioncb2024eb: {
-		code: 'NPI',
+		code: 'NPO',
 		language: 'np',
 		tongue: 'np',
 		name: 'नेपाली - Biblica® नेपाली समकालीन सर्वसुलभ संस्करण',
@@ -13115,7 +13115,7 @@ bible.Data.supportedVersions = {
 		name: 'Nederlands (Dutch) - De Heilige Schrift 1917',
 	},
 	nld1939eb: {
-		code: 'NLD',
+		code: 'NLA',
 		language: 'nl',
 		tongue: 'nl',
 		name: 'Nederlandse taal (Dutch) - De Heilige Schrift, Petrus Canisiusvertaling, 1939',
@@ -13133,7 +13133,7 @@ bible.Data.supportedVersions = {
 		name: 'Cemuhî - Tii Iitihi: Élele Iitihi na mwo Coho',
 	},
 	priNT2012eb: {
-		code: 'NT',
+		code: 'PRI',
 		language: 'pri',
 		tongue: 'nc',
 		name: 'Paicî - Tii Pwicîri: Âmu Aamwari naa na cî',
@@ -13205,13 +13205,13 @@ bible.Data.supportedVersions = {
 		name: 'Gude - Kura Aləkawalə ŋga Əntaŋfə',
 	},
 	hausa2020eb: {
-		code: 'SA',
+		code: 'HAU',
 		language: 'hau',
 		tongue: 'ng',
 		name: 'Hausa - Biblica® Buɗaɗɗen Littafi Mai Tsarki, Sabon Rai Don Kowa™',
 	},
 	hauulb2020eb: {
-		code: 'ULB',
+		code: 'LMT',
 		language: 'hau',
 		tongue: 'ng',
 		name: 'Hausa - Litafi Mai-tsarki',
@@ -13283,7 +13283,7 @@ bible.Data.supportedVersions = {
 		name: 'Ninzo - Ungbamvu Ku Abachi Azhi Ahe̲he̲ Ka',
 	},
 	kdlNT2010eb: {
-		code: 'NT',
+		code: 'KDL',
 		language: 'kdl',
 		tongue: 'ng',
 		name: 'Tsikimba - Kazuwamgbani ka savu n Tsikimba n aɓon a ɗa a ɗanga̱sai a kazuwamgbani ka cau',
@@ -13301,7 +13301,7 @@ bible.Data.supportedVersions = {
 		name: 'Yorùbá - Biblica® ní oore ọ̀fẹ́ láti lo Bíbélì Mímọ́ ní Èdè Yorùbá Òde-Òní',
 	},
 	noblb2005eb: {
-		code: 'LB',
+		code: 'NOB',
 		language: 'noblb',
 		tongue: 'no',
 		name: 'Norsk: Bokmål (Norwegian) - Biblica® Open En Levende Bok: Det Nye Testamentet',
@@ -13313,13 +13313,13 @@ bible.Data.supportedVersions = {
 		name: 'Balochi, Southern - بلۆچی Balochi',
 	},
 	bccl2015eb: {
-		code: 'BCC',
+		code: 'BCL',
 		language: 'bccl',
 		tongue: 'pk',
 		name: 'Balochi, Southern - Balóchi Balochi',
 	},
 	urdgvr2019eb: {
-		code: 'GVR',
+		code: 'KM',
 		language: 'ur',
 		tongue: 'pk',
 		name: 'Urdu - Kitab-i Muqaddas',
@@ -13331,13 +13331,13 @@ bible.Data.supportedVersions = {
 		name: 'اردو (Urdu) - کتابِ مقدّس',
 	},
 	urdirv2019eb: {
-		code: 'IRV',
+		code: 'URI',
 		language: 'ur',
 		tongue: 'pk',
 		name: 'اردو (Urdu) - इंडियन रिवाइज्ड वर्जन (IRV) उर्दू - 2019',
 	},
 	sab2008eb: {
-		code: 'SAB',
+		code: 'SAA',
 		language: 'sab',
 		tongue: 'pm',
 		name: 'Buglere - Chube gerua jagere Jesucristo giti degaba kwian ulita alin: El Nuevo Testamento de nuestro Señor Jesucristo en el idioma buglere',
@@ -13397,7 +13397,7 @@ bible.Data.supportedVersions = {
 		name: 'Agarabi - YISASINI KAMA VAYA',
 	},
 	spm2010eb: {
-		code: 'SPM',
+		code: 'SPB',
 		language: 'spm',
 		tongue: 'pg',
 		name: 'Akukem - Mak Osɨrisira Akaman Aghuuŋ ko Iesusɨm Mbɨsevisir Gumasi',
@@ -13427,13 +13427,13 @@ bible.Data.supportedVersions = {
 		name: 'Amanab (Naineri) - Godna mo Awai mona go',
 	},
 	amnA2001eb: {
-		code: 'AMN',
+		code: 'AAE',
 		language: 'amn',
 		tongue: 'pg',
 		name: 'Amanab - Godna mo Awai mona go',
 	},
 	abtM1983eb: {
-		code: 'ABT',
+		code: 'GK',
 		language: 'maprik',
 		tongue: 'pg',
 		name: 'Ambulas (Maprik) - Gotna Kudi',
@@ -13553,7 +13553,7 @@ bible.Data.supportedVersions = {
 		name: 'Awiyaana - Aú-aai símai kááísamakain-aai',
 	},
 	bbb2006eb: {
-		code: 'BBB',
+		code: 'GVM',
 		language: 'bbb',
 		tongue: 'pg',
 		name: 'Barai - GODIDO VUA MAEJE',
@@ -13589,7 +13589,7 @@ bible.Data.supportedVersions = {
 		name: 'Yipma (Baruya) - Yipma Genesis and New Testament',
 	},
 	beo2001eb: {
-		code: 'BEO',
+		code: 'BEB',
 		language: 'beo',
 		tongue: 'pg',
 		name: 'Bedamuni (Beami) - GODE EA SIA: IDA:IWANE GALA',
@@ -13625,7 +13625,7 @@ bible.Data.supportedVersions = {
 		name: 'Binandere - God da Ge Wasiride',
 	},
 	bon1993eb: {
-		code: 'BON',
+		code: 'IM',
 		language: 'bon',
 		tongue: 'pg',
 		name: 'Bine - Ireclota Mene',
@@ -13703,7 +13703,7 @@ bible.Data.supportedVersions = {
 		name: 'Bukiyip - God Ananin Balan',
 	},
 	apec2003eb: {
-		code: 'APE',
+		code: 'IAB',
 		language: 'apec',
 		tongue: 'pg',
 		name: 'Coastal Arapesh (Bukiyip) - IRUHIN ANANIN BARAEN',
@@ -13721,7 +13721,7 @@ bible.Data.supportedVersions = {
 		name: 'Tubetube (Bwanabwana) - Buki Tabu Waluwaluna',
 	},
 	tteo2019eb: {
-		code: 'TTE',
+		code: 'BTB',
 		language: 'tteo',
 		tongue: 'pg',
 		name: 'Tubetube (Bwanabwana) - Buki Tabu Beyabeyana',
@@ -13865,7 +13865,7 @@ bible.Data.supportedVersions = {
 		name: 'Girawa - Anut nukan Ämän Eposek',
 	},
 	bbr2013eb: {
-		code: 'BBA',
+		code: 'BBC',
 		language: 'bbr',
 		tongue: 'pg',
 		name: 'Girawa - Anut nukan Ämän Eposek',
@@ -13979,7 +13979,7 @@ bible.Data.supportedVersions = {
 		name: 'Sepik Iwam - Yai Wɨn Kɨbiya',
 	},
 	nca2009eb: {
-		code: 'NCA',
+		code: 'NCB',
 		language: 'nca',
 		tongue: 'pg',
 		name: 'Iyo - Iyo New Testament',
@@ -13997,7 +13997,7 @@ bible.Data.supportedVersions = {
 		name: 'Minimib (dialect of Kalam) - MƗNƗM KOMIŊ',
 	},
 	kmh1992eb: {
-		code: 'KMH',
+		code: 'KMB',
 		language: 'kmh',
 		tongue: 'pg',
 		name: 'Kalam - Kalam Baybol Buk Gor minim nuk kisin angayak',
@@ -14045,7 +14045,7 @@ bible.Data.supportedVersions = {
 		name: 'Kandawo - Jisas Kandjiyebe Wopake',
 	},
 	wat2016eb: {
-		code: 'WAT',
+		code: 'WAA',
 		language: 'wat',
 		tongue: 'pg',
 		name: 'Kaninuwa - Buk Baibel long Kaninuwa',
@@ -14105,7 +14105,7 @@ bible.Data.supportedVersions = {
 		name: 'Keyagana - Saufa Kotalake Gemae',
 	},
 	kij1984eb: {
-		code: 'KIJ',
+		code: 'KIA',
 		language: 'kij',
 		tongue: 'pg',
 		name: 'Kiriwina (Kilivila) - Buki Pilabumaboma Kabutubogwa Deli Kabutuvau',
@@ -14147,7 +14147,7 @@ bible.Data.supportedVersions = {
 		name: 'Kombio Wampukuamp - Kombio Wampukuamp Bible Portions',
 	},
 	xbiY2002eb: {
-		code: 'XBI',
+		code: 'XYE',
 		language: 'xbiY',
 		tongue: 'pg',
 		name: 'Kombio Yanimoi - Kombio Yanimoi Bible Portions',
@@ -14321,7 +14321,7 @@ bible.Data.supportedVersions = {
 		name: 'Mato - Urana Xuana',
 	},
 	mhl1998eb: {
-		code: 'MHL',
+		code: 'YOE',
 		language: 'mhl',
 		tongue: 'pg',
 		name: 'Mauwake - YEESUS OPOR ELIWA',
@@ -14357,7 +14357,7 @@ bible.Data.supportedVersions = {
 		name: 'Melpa - Got Nga Nambuha Ik Kai',
 	},
 	sim2005eb: {
-		code: 'SIM',
+		code: 'MAW',
 		language: 'sim',
 		tongue: 'pg',
 		name: 'Mende - Mashi Avui Wasilakahi',
@@ -14429,13 +14429,13 @@ bible.Data.supportedVersions = {
 		name: 'Hiri Motu - Buka Helaga',
 	},
 	aojM1998eb: {
-		code: 'AOJ',
+		code: 'BBG',
 		language: 'aoj',
 		tongue: 'pg',
 		name: 'Mufian - Basef Buꞌwafi Godi',
 	},
 	kqa2017eb: {
-		code: 'KQA',
+		code: 'KQB',
 		language: 'kqa',
 		tongue: 'pg',
 		name: 'Mum - Mum Language NT Portions',
@@ -14453,7 +14453,7 @@ bible.Data.supportedVersions = {
 		name: 'Saveeng (Mutu) - Maaron Saveeŋ Toni Patabuaŋ',
 	},
 	tucT2011eb: {
-		code: 'TTE',
+		code: 'TUT',
 		language: 'tucO',
 		tongue: 'pg',
 		name: 'Saveeng (Mutu) - Maaron Saveeŋ Tooni Patabuyaaŋ',
@@ -14609,7 +14609,7 @@ bible.Data.supportedVersions = {
 		name: 'Orokaiva Ehija - God Ta Duru Javotoho',
 	},
 	okv1988eb: {
-		code: 'OKV',
+		code: 'OKA',
 		language: 'okv',
 		tongue: 'pg',
 		name: 'Orokaiva - God Ta Duru Javotoho',
@@ -14627,13 +14627,13 @@ bible.Data.supportedVersions = {
 		name: 'Hinsaal (Patpatar) - No Tahut na Hinhinawas',
 	},
 	gfk1997eb: {
-		code: 'GFK',
+		code: 'GFA',
 		language: 'gfk',
 		tongue: 'pg',
 		name: 'Patpatar - No Sigar Kunubus tika ma Ira Ninge na Lotu',
 	},
 	gfks2014eb: {
-		code: 'GFK',
+		code: 'NTH',
 		language: 'gfks',
 		tongue: 'pg',
 		name: 'Sokarek (Patpatar) - No Tahut na Hininaawas',
@@ -14663,7 +14663,7 @@ bible.Data.supportedVersions = {
 		name: 'Karo (Rawa) - Anutlo Sumange Mande Keda',
 	},
 	rwoRawaeb: {
-		code: 'RWO',
+		code: 'RRA',
 		language: 'rawa',
 		tongue: 'pg',
 		name: 'Rawa - ANUTRO MANDE KETA',
@@ -14705,7 +14705,7 @@ bible.Data.supportedVersions = {
 		name: 'Saniyo-Hiyewe - Owane Sitewi lo Peri Teꞌe Naneiyei Heꞌi',
 	},
 	sps2001eb: {
-		code: 'SPS',
+		code: 'SPC',
 		language: 'sps',
 		tongue: 'pg',
 		name: 'Saposa - U VURUNGAN ROF FOUN TEN GOV NANE JISAS KRAIS',
@@ -14735,13 +14735,13 @@ bible.Data.supportedVersions = {
 		name: 'Siane - Gotiki olu kutifi ledami ka kofawa',
 	},
 	snpL1997eb: {
-		code: 'SNP',
+		code: 'SLE',
 		language: 'lambau',
 		tongue: 'pg',
 		name: 'Siane-Lambau - Goti Ukuwala Hala',
 	},
 	snc1995eb: {
-		code: 'SNC',
+		code: 'GV',
 		language: 'snc',
 		tongue: 'pg',
 		name: 'Sinaugoro - GINITAḠO VARIḠUNA',
@@ -14771,7 +14771,7 @@ bible.Data.supportedVersions = {
 		name: 'Sob Dora (Sop) - Profet Yonab Budi / Dora Nama Lukde Feiaga',
 	},
 	omwA2012eb: {
-		code: 'OMW',
+		code: 'AIM',
 		language: 'omwA',
 		tongue: 'pg',
 		name: 'Omwunra Toqura (South Tairora) - Aatasara Ioni + Maaki',
@@ -14795,7 +14795,7 @@ bible.Data.supportedVersions = {
 		name: 'Suena - TUA YESU KRISTORA OZIGA EWANANA',
 	},
 	sua1997eb: {
-		code: 'SUA',
+		code: 'SUB',
 		language: 'sua',
 		tongue: 'pg',
 		name: 'Sulka - E Nut Ka Meer Mang Ka Mokpom To A Gunngar',
@@ -14831,13 +14831,13 @@ bible.Data.supportedVersions = {
 		name: 'a - pg - Arau (North Tairora) - Isuva Soqe Uva Kuama',
 	},
 	tbgN2009eb: {
-		code: 'TBG',
+		code: 'KU',
 		language: 'tbg',
 		tongue: 'pg',
 		name: 'Tairora - Kotira Uva',
 	},
 	omw2000eb: {
-		code: 'OMW',
+		code: 'OMA',
 		language: 'omw',
 		tongue: 'pg',
 		name: 'Omwunra-Toqura (South Tairora) - QARAAKYA QUA TIMWATORA',
@@ -14855,7 +14855,7 @@ bible.Data.supportedVersions = {
 		name: 'Takuu - Na Taratara TeAtua i naa taratara Takuu',
 	},
 	tpa2010eb: {
-		code: 'TPA',
+		code: 'TM',
 		language: 'tpa',
 		tongue: 'pg',
 		name: 'Taupota - Taupota Mark',
@@ -14957,7 +14957,7 @@ bible.Data.supportedVersions = {
 		name: "Urii - ANUTUNING MIDI TOTANGAKA INGA'NI",
 	},
 	uri2016eb: {
-		code: 'URI',
+		code: 'URA',
 		language: 'uri',
 		tongue: 'pg',
 		name: 'Urim - Wurkapm a Maur Wailen',
@@ -15023,7 +15023,7 @@ bible.Data.supportedVersions = {
 		name: 'Wedau - Wedau Mark',
 	},
 	wedT2010eb: {
-		code: 'TM',
+		code: 'WTE',
 		language: 'wed',
 		tongue: 'pg',
 		name: 'Topura (Wedau) - Topura (Wedau) Mark',
@@ -15053,7 +15053,7 @@ bible.Data.supportedVersions = {
 		name: 'Witu - Weneya Totono Keraisu Yesunomo',
 	},
 	abtW1996eb: {
-		code: 'ABT',
+		code: 'AWE',
 		language: 'abt',
 		tongue: 'pg',
 		name: 'Ambulas (Wosera) - Gotna Kundi',
@@ -15101,7 +15101,7 @@ bible.Data.supportedVersions = {
 		name: 'Yele Rossel - NMÎ MÎ U KÓPU DYUU',
 	},
 	yssYAM2004eb: {
-		code: 'YAM',
+		code: 'YSS',
 		language: 'yss',
 		tongue: 'pg',
 		name: 'Yessan-Mayo (Yamano) - God Reri Teiktem Tuma Ager',
@@ -15113,7 +15113,7 @@ bible.Data.supportedVersions = {
 		name: 'Yawu (Yessan-Mayo) - GOD ETER AGERKE NAMDERASEM TUMA YENBO',
 	},
 	byrW2011eb: {
-		code: 'BWE',
+		code: 'BYW',
 		language: 'byr',
 		tongue: 'pg',
 		name: 'Yipma/Wagamwa - Selected Scriptures in Yipma/Wagamwa',
@@ -15155,7 +15155,7 @@ bible.Data.supportedVersions = {
 		name: "Maka - INTATA ȽE'ȽIJEI",
 	},
 	acuNT2008eb: {
-		code: 'NT',
+		code: 'ACU',
 		language: 'acu',
 		tongue: 'pe',
 		name: 'Achuar-shiwiar - Achuar Peru OT Por and NT 2019 4th edition',
@@ -15173,7 +15173,7 @@ bible.Data.supportedVersions = {
 		name: 'Ajyíninka Apurucayali - KAMIITHARI ÑAANTSI',
 	},
 	amrNT2008eb: {
-		code: 'NT',
+		code: 'AMR',
 		language: 'amr',
 		tongue: 'pe',
 		name: 'Amarakaeri - Jesucristo oy oa’pak: Kenda Jesucristoa; monigka’uyatenok; Diostaj mo’manopo’yarea’ika’ne',
@@ -15215,13 +15215,13 @@ bible.Data.supportedVersions = {
 		name: 'Ashéninka Ucayali del Sur - Las Escrituras en Ashéninka Ucayali del Sur del Perú',
 	},
 	cpb2000eb: {
-		code: 'CPB',
+		code: 'CPE',
 		language: 'cpb',
 		tongue: 'pe',
 		name: 'Ashéninka, Ucayali-yurúa - Kameethari Ñaantsi: ikenkitha-takoitziri awinkatharite Jesucristo; Owakerari aapatziya-wakagaantsi',
 	},
 	boa2008eb: {
-		code: 'BOA',
+		code: 'BOB',
 		language: 'boa',
 		tongue: 'pe',
 		name: 'Bora - Píívyéébé ihjyu: jetsocríjyodítyú cáátúnuháámɨ',
@@ -15281,7 +15281,7 @@ bible.Data.supportedVersions = {
 		name: 'Machiguenga - Iriniane Tasorintsi',
 	},
 	mcfNT2008eb: {
-		code: 'NT',
+		code: 'MCF',
 		language: 'mcf',
 		tongue: 'pe',
 		name: 'Matsés - Esuquidistu Chuiquin Tantiamete',
@@ -15407,7 +15407,7 @@ bible.Data.supportedVersions = {
 		name: 'Ticuna - Tupanaarü Ore i Tórü Cori ya Ngechuchu ya Cristuchiga',
 	},
 	ura2008eb: {
-		code: 'URA',
+		code: 'URC',
 		language: 'ura',
 		tongue: 'pe',
 		name: 'Urarina - Cana Coaunera Ere',
@@ -15431,7 +15431,7 @@ bible.Data.supportedVersions = {
 		name: "Yanesha' - Yompor Poʼñoñ ñeñt ̃ attõ Yepartseshar Jesucristo eʼñe etserra aʼpoctaterrnay Yomporesho",
 	},
 	pibNT2008eb: {
-		code: 'NT',
+		code: 'PIB',
 		language: 'pib',
 		tongue: 'pe',
 		name: 'Yine - Gerotu Tokanchi Gipiratkaluru',
@@ -15479,7 +15479,7 @@ bible.Data.supportedVersions = {
 		name: 'Pamplona Atta - Yù bilin ni Namarò nga meyannung kâ Apu Kesu Kiristu: Yù bagu nga tarátu ni Namarò sù ira nga mangikatalà kâ Apu Kesu Kiristu',
 	},
 	abp2020eb: {
-		code: 'ABP',
+		code: 'AA',
 		language: 'abp',
 		tongue: 'ph',
 		name: 'Ayta, Abellen',
@@ -15551,7 +15551,7 @@ bible.Data.supportedVersions = {
 		name: 'Eastern Bontok - Nan kalen apo Dios (Nan fiarú ay turag)',
 	},
 	sbl2005eb: {
-		code: 'SBL',
+		code: 'SBA',
 		language: 'sbl',
 		tongue: 'ph',
 		name: 'Botolan Sambal - Hay halitá nin Diyos hay kawkanta boy kawkahalita-an (The New Testament Psalms and Proverbs)',
@@ -15575,7 +15575,7 @@ bible.Data.supportedVersions = {
 		name: 'Caluyanun - Anang ambal ang Dios: Magandang balita Biblia',
 	},
 	cebulb2019eb: {
-		code: 'ULB',
+		code: 'CEB',
 		language: 'cebulb',
 		tongue: 'ph',
 		name: 'Cebuano - Balaan nga Bibliya',
@@ -15642,7 +15642,7 @@ bible.Data.supportedVersions = {
 		name: 'Ifugao, Tuwali - Nan Kalin Apu Dios',
 	},
 	iloulb2019eb: {
-		code: 'ULB',
+		code: 'ILO',
 		language: 'iloulb',
 		tongue: 'ph',
 		name: 'Ilocano - Ti Biblia',
@@ -15678,7 +15678,7 @@ bible.Data.supportedVersions = {
 		name: 'Kalagan - Kalagan',
 	},
 	kqew2019eb: {
-		code: 'KQE',
+		code: 'KI',
 		language: 'kqew',
 		tongue: 'ph',
 		name: 'Kalagan - Kitab Injil',
@@ -15690,7 +15690,7 @@ bible.Data.supportedVersions = {
 		name: 'Limos Kalinga - Ugud apudyus = Ti baro tulag',
 	},
 	knb2019eb: {
-		code: 'KNB',
+		code: 'KNA',
 		language: 'knb',
 		tongue: 'ph',
 		name: 'Kalinga, Lubuagan - Ha Ugud Apudyus',
@@ -15762,7 +15762,7 @@ bible.Data.supportedVersions = {
 		name: 'Sarangani Manobo - Se kaling peokit',
 	},
 	mbb2013eb: {
-		code: 'MBB',
+		code: 'MBA',
 		language: 'mbb',
 		tongue: 'ph',
 		name: 'Manobo, Western Bukidnon - Is Lalag te Megbevayà',
@@ -15780,7 +15780,7 @@ bible.Data.supportedVersions = {
 		name: 'Masbatenyo - An Maayo na Barita Hali sa Dios',
 	},
 	prfNT2012eb: {
-		code: 'NT',
+		code: 'PRF',
 		language: 'prf',
 		tongue: 'ph',
 		name: 'Paranan - En Maganda A Bareta Biblia',
@@ -15822,7 +15822,7 @@ bible.Data.supportedVersions = {
 		name: 'Tagabawa - Kagi Ka Manama',
 	},
 	tglulb2018eb: {
-		code: 'ULB',
+		code: 'TGL',
 		language: 'tgl',
 		tongue: 'ph',
 		name: 'Tagalog - banal na Bibliya',
@@ -15876,7 +15876,7 @@ bible.Data.supportedVersions = {
 		name: 'Polski - Biblica® Słowo Życia, otwarty dostęp',
 	},
 	ronBayash2023eb: {
-		code: 'RON',
+		code: 'RBA',
 		language: 'ro',
 		tongue: 'ro',
 		name: 'Bayash (Romanian) - Sfanta Biblie',
@@ -15900,7 +15900,7 @@ bible.Data.supportedVersions = {
 		name: 'Română (Romanian) - Liber Sfanta Biblie',
 	},
 	russyn1876eb: {
-		code: 'SYN',
+		code: 'RUS',
 		language: 'ru',
 		tongue: 'ru',
 		name: 'русский (Russian) - Синодальный перевод',
@@ -15984,7 +15984,7 @@ bible.Data.supportedVersions = {
 		name: 'Chergash (Romani, Vlax) - Luka',
 	},
 	rmyGurbet2018eb: {
-		code: 'RGU',
+		code: 'RMG',
 		language: 'rmy',
 		tongue: 'rs',
 		name: 'Gurbet (Romani, Vlax) - Lačho lafi taro Luka',
@@ -16074,7 +16074,7 @@ bible.Data.supportedVersions = {
 		name: 'Roviana - Buka Hope',
 	},
 	abp2005eb: {
-		code: 'ABP',
+		code: 'ABA',
 		language: 'apb',
 		tongue: 'sb',
 		name: "Sa'a - Tataroha Diana i Sulie Aalaha Ikie a Jisas Kraes",
@@ -16140,7 +16140,7 @@ bible.Data.supportedVersions = {
 		name: 'Mündü - To Ngü Mürü ka Me bete Gina Ngü (S Sudan)',
 	},
 	mur2013eb: {
-		code: 'MUR',
+		code: 'ZOJ',
 		language: 'mur',
 		tongue: 'ss',
 		name: 'Murle - ZƆƆZ O JOOWO',
@@ -16255,13 +16255,13 @@ bible.Data.supportedVersions = {
 		name: 'Sranan - Nyun Testamenti',
 	},
 	swef2015eb: {
-		code: 'SWE',
+		code: 'SWF',
 		language: 'swef',
 		tongue: 'se',
 		name: 'Svenska (Swedish) - Svenska Folkbibeln',
 	},
 	swe2019eb: {
-		code: 'SWE',
+		code: 'SWA',
 		language: 'swe',
 		tongue: 'se',
 		name: 'Swedish - Svenska Kärnbibeln - en expanderad översättning',
@@ -16315,13 +16315,13 @@ bible.Data.supportedVersions = {
 		name: 'Kutu - Lagano da Sambi kwa Wanhu Wose',
 	},
 	cwe2014eb: {
-		code: 'CWE',
+		code: 'BC',
 		language: 'cwe',
 		tongue: 'tz',
 		name: "Kwere - Biblia Ching'hwele",
 	},
 	ruf2014eb: {
-		code: 'RUF',
+		code: 'RUA',
 		language: 'ruf',
 		tongue: 'tz',
 		name: 'Luguru - Laghano Lya Sambi Kwe Iwanu Wose',
@@ -16399,13 +16399,13 @@ bible.Data.supportedVersions = {
 		name: 'Kisafwa (Safwa) - Biblia Takatifu',
 	},
 	swh1850eb: {
-		code: 'SWH',
+		code: 'BT',
 		language: 'swh',
 		tongue: 'tz',
 		name: 'Kiswahili (Swahili) - Biblia Takatifu',
 	},
 	swhulb2019eb: {
-		code: 'ULB',
+		code: 'SWU',
 		language: 'swh',
 		tongue: 'tz',
 		name: 'Kiswahili (Swahili) - Biblia Takatifu',
@@ -16447,7 +16447,7 @@ bible.Data.supportedVersions = {
 		name: 'ไทย (Thai) - ใหม่ฉบับภาษาไทย',
 	},
 	thaKJV2003eb: {
-		code: 'THA',
+		code: 'THK',
 		language: 'th',
 		tongue: 'th',
 		name: 'ไทย (Thai) - พระคัมภีร์ภาษาไทยฉบับ KJV',
@@ -16579,19 +16579,19 @@ bible.Data.supportedVersions = {
 		name: 'Romani (Romani, Vlax) - Библия пы сэрвицко ромско чиб',
 	},
 	ukr1871eb: {
-		code: 'UKR',
+		code: 'UKA',
 		language: 'ukr',
 		tongue: 'ua',
 		name: 'Українська (Ukrainian) - Біблія в пер. П.Куліша та І.Пулюя, 1905',
 	},
 	ukr1996eb: {
-		code: 'UKA',
+		code: 'UKB',
 		language: 'ukr',
 		tongue: 'ua',
 		name: 'Українська (Ukrainian) - Біблія',
 	},
 	ukrfb2024eb: {
-		code: 'FB',
+		code: 'UKF',
 		language: 'ukr',
 		tongue: 'ua',
 		name: 'Українська (Ukrainian) - Біблія свободи',
@@ -16603,7 +16603,7 @@ bible.Data.supportedVersions = {
 		name: 'Українська (Ukrainian) - Бібліка ® Відкрита Новий Переклад Українською',
 	},
 	engaoi2021eb: {
-		code: 'AEB',
+		code: 'ENG',
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Anindilyakwa English Bible',
@@ -16693,7 +16693,7 @@ bible.Data.supportedVersions = {
 		name: 'English - Open English Bible (Commonwealth Spelling)',
 	},
 	engRV1895eb: {
-		code: 'RVA',
+		code: 'ENR',
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Revised Version with Apocrypha (1895)',
@@ -16705,7 +16705,7 @@ bible.Data.supportedVersions = {
 		name: 'English - Targum Onkelos Etheridge',
 	},
 	engtnteb: {
-		code: 'TNT',
+		code: 'TYN',
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Tyndale New Testament',
@@ -16809,7 +16809,7 @@ bible.Data.supportedVersions = {
 		name: 'English - Translation for Translators',
 	},
 	engULB2017eb: {
-		code: 'ULB',
+		code: 'ENU',
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Unlocked Literal Bible',
@@ -16857,7 +16857,7 @@ bible.Data.supportedVersions = {
 		name: "Hawai'i Pidgin - Da Good An Spesho Book",
 	},
 	haw1868eb: {
-		code: 'HAW',
+		code: 'BH',
 		language: 'haw',
 		tongue: 'us',
 		name: "Olelo Hawai'i - Baibala Hemolele",
@@ -16917,7 +16917,7 @@ bible.Data.supportedVersions = {
 		name: "English - GOD'S WORD",
 	},
 	engf35eb: {
-		code: 'F35',
+		code: 'NTC',
 		language: 'en',
 		tongue: 'en',
 		name: 'English - The New Testament with Commentary',
@@ -16971,7 +16971,7 @@ bible.Data.supportedVersions = {
 		name: 'Lewo - Lologena Wo Kienane Yesu Kristo Kome Kewo',
 	},
 	klv2013eb: {
-		code: 'KLV',
+		code: 'KLA',
 		language: 'klv',
 		tongue: 'vu',
 		name: 'Maskelynes - Nasoruan siGot len nasoruan ta Uluveu',
@@ -16989,7 +16989,7 @@ bible.Data.supportedVersions = {
 		name: 'North Tanna - North Tanna New Testament',
 	},
 	pma2011eb: {
-		code: 'PMA',
+		code: 'PB',
 		language: 'pma',
 		tongue: 'vu',
 		name: 'Paama - Paama Bible',
@@ -17031,7 +17031,7 @@ bible.Data.supportedVersions = {
 		name: 'Central Mnong - Nau Kôranh Brah Ngơi Nau Tâm Rnglăp Mhe',
 	},
 	cmok2016eb: {
-		code: 'CMO',
+		code: 'CMK',
 		language: 'cmok',
 		tongue: 'vn',
 		name: 'Central Mnong - នាវ​កោរាញ​ឞ្រាស​ងើយ​​នាវ​តឹម​រាង្លាប់​មហែ',
@@ -17049,7 +17049,7 @@ bible.Data.supportedVersions = {
 		name: 'Hre - Sech Hadròih',
 	},
 	blt2020eb: {
-		code: 'BLT',
+		code: 'BLC',
 		language: 'blt',
 		tongue: 'vn',
 		name: 'Thai Den - Tai Dam',
@@ -17091,7 +17091,7 @@ bible.Data.supportedVersions = {
 		name: 'Toka-Leya-Dombe - Dombe New Testament',
 	},
 	nde2022eb: {
-		code: 'NDE',
+		code: 'NDA',
 		language: 'nde',
 		tongue: 'zw',
 		name: 'isiNdebele - Biblica® IBhayibhili Elingcwele LesiNdebele Elifinyelelekayo™',

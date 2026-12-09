@@ -86,7 +86,6 @@ const ReferenceComponent = ( props ) => {
 
 		clearTimeout( scroller );
 		scroller = debouncedScroll( () => {
-
 			if ( referenceWindow.current ) {
 				if ( referenceWindow.current.scrollTop < 500 ) {
 					addPreviousChapter();

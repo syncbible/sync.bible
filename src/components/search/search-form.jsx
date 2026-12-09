@@ -32,7 +32,7 @@ const isSimpleLemmaSearch = ( { lemma, word, morph, clusivity, range } ) => {
 
 const SearchForm = ( { isActive } ) => {
 	const searchAdvanced = useSelector( ( state ) => state.searchAdvanced );
-	// TODO - get the actual settings and form details, not an object.
+	// TODO - get the actual form details, not an object.
 	const searchForm = useSelector(
 		( state ) => state.searchForm,
 		shallowEqual

@@ -1,8 +1,9 @@
-// Cache versions - automatically generated from build (scripts/update-cache-version.js).
+// Cache versions - filled in by the build in dist/sw.js
+// (scripts/vite-plugin-service-worker.js). Don't edit them here.
 // CACHE_VERSION changes with every build and holds the app itself.
 // DATA_CACHE_VERSION only changes when files in public/bibles or public/data
 // change, so downloaded Bibles survive deploys of new app code.
-const CACHE_VERSION = 'sync.bible.25.ff8b912';
+const CACHE_VERSION = 'sync.bible.dev';
 const DATA_CACHE_VERSION = 'sync.bible.data.dev';
 const CACHE_NAME = CACHE_VERSION;
 const DATA_CACHE_NAME = DATA_CACHE_VERSION;
@@ -17,7 +18,7 @@ const FILES_TO_CACHE = [
 	'/workers/worker.js',
 	// The built scripts and styles in /assets, including the parts loaded on
 	// demand (translations, cross references...). Their names depend on the
-	// build, so scripts/add-chunks-to-sw.js fills this in after each build.
+	// build, so scripts/vite-plugin-service-worker.js fills this in.
 	...[],
 ];
 

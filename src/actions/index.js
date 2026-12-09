@@ -22,8 +22,9 @@ import { isValidWord } from '../lib/word.js';
 import bible from '../data/bible.js';
 
 // Bibles and data files live in their own cache, which only changes when the
-// files in public/bibles or public/data change (see scripts/update-cache-version.js).
-const dataCacheKey = 'sync.bible.data.dev';
+// files in public/bibles or public/data change. The build sets this to match
+// the service worker (see scripts/vite-plugin-service-worker.js).
+const dataCacheKey = __DATA_CACHE_VERSION__; // eslint-disable-line no-undef
 
 function saveToCache( url, response ) {
 	if ( typeof caches === 'undefined' ) {

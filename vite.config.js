@@ -1,21 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-
-// Cache busting: append timestamp as hash
-const versionNumberPlugin = () => {
-	return {
-		name: 'version-number-transform',
-		transformIndexHtml( html ) {
-			const hash = Date.now();
-
-			return html.replaceAll(
-				/sync.bible.23.([0-9]+)/g,
-				'sync.bible.23.' + hash
-			);
-		},
-	};
-};
+import serviceWorker from './scripts/vite-plugin-service-worker.js';
 
 // https://vitejs.dev/config/
 export default defineConfig( {
@@ -32,7 +18,7 @@ export default defineConfig( {
 			},
 		},
 	},
-	plugins: [ react(), versionNumberPlugin() ],
+	plugins: [ react(), serviceWorker() ],
 	css: {
 		modules: {
 			localsConvention: 'camelCaseOnly',

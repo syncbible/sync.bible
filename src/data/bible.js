@@ -7450,12 +7450,14 @@ bible.Data.rtlLanguages = [
 bible.Data.supportedVersions = {
 	original: {
 		code: 'ORI',
+		strongs: true,
 		name: 'Original',
 		language: 'original',
 		tongue: 'original',
 	},
 	accented: {
 		code: 'ACC',
+		strongs: true,
 		name: 'Accented original',
 		language: 'original',
 		tongue: 'original',
@@ -7492,7 +7494,6 @@ bible.Data.supportedVersions = {
 		code: 'WEB',
 		name: 'World English Bible',
 		language: 'en',
-		strongs: true,
 		tongue: 'en',
 	},
 	ABP: {
@@ -8949,14 +8950,12 @@ bible.Data.supportedVersions = {
 		name: 'Leonberger Bibel, NT (NA28)',
 		language: 'de',
 		tongue: 'de',
-		strongs: true,
 	},
 	GerLeoRP18: {
 		code: 'LRP',
 		name: 'Leonberger Bibel, NT (RP19)',
 		language: 'de',
 		tongue: 'de',
-		strongs: true,
 	},
 	GerMenge: {
 		code: 'MEN',
@@ -9148,6 +9147,7 @@ bible.Data.supportedVersions = {
 	},
 	FreSegond: {
 		code: 'SEG',
+		strongs: true,
 		name: 'French Traduction de Louis Segond (1910)',
 		language: 'fr',
 		tongue: 'fr',
@@ -9195,21 +9195,18 @@ bible.Data.supportedVersions = {
 		name: 'Antoniades Patriarchal Edition (1904/1912)',
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	byzparsed: {
 		code: 'BYZ',
 		name: 'Byzantine Majority Text',
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	Elzevir: {
 		code: 'ELZ',
 		name: 'Elzevir Textus Receptus (1624)',
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	f35: { code: 'F35', name: 'Family 35', language: 'grc', tongue: 'grc' },
 	LXX: {
@@ -9217,14 +9214,12 @@ bible.Data.supportedVersions = {
 		name: "Septuagint, Morphologically Tagged Rahlfs'",
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	MorphGNT: {
 		code: 'MGN',
 		name: 'Morphologically Parsed Greek New Testament based on the SBLGNT',
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	OxfordTR: {
 		code: 'OTJ',
@@ -9243,14 +9238,12 @@ bible.Data.supportedVersions = {
 		name: 'Statistical Restoration Greek New Testament',
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	Tisch: {
 		code: 'TIS',
 		name: "Tischendorf's 8th edition GNT",
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	TNT: {
 		code: 'TNT',
@@ -9263,14 +9256,12 @@ bible.Data.supportedVersions = {
 		name: 'Textus Receptus (1550/1894)',
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	WHNU: {
 		code: 'WH',
 		name: 'Westcott and Hort with NA27/UBS4 variants',
 		language: 'grc',
 		tongue: 'grc',
-		strongs: true,
 	},
 	ManxGaelic: {
 		code: 'MGP',
@@ -9295,28 +9286,24 @@ bible.Data.supportedVersions = {
 		name: 'Open Scriptures Hebrew Bible',
 		language: 'hbo',
 		tongue: 'hbo',
-		strongs: true,
 	},
 	SP: {
 		code: 'SP',
 		name: 'Samaritan Pentateuch',
 		language: 'hbo',
 		tongue: 'hbo',
-		strongs: true,
 	},
 	SPDSS: {
 		code: 'SPD',
 		name: 'Dead Sea Scrolls variants parallel to the Samaritan Pentateuch',
 		language: 'hbo',
 		tongue: 'hbo',
-		strongs: true,
 	},
 	SPMT: {
 		code: 'SPM',
 		name: 'Masoretic Text parallel to the Samaritan Pentateuch',
 		language: 'hbo',
 		tongue: 'hbo',
-		strongs: true,
 	},
 	SPVar: {
 		code: 'SPV',
@@ -9606,6 +9593,7 @@ bible.Data.supportedVersions = {
 	},
 	DutSVVA: {
 		code: 'SVV',
+		strongs: true,
 		name: 'De ganse Heilige Schrift bevattende al de kanonieke boeken van het Oude en Nieuwe Testament, met de apocriefe (deuterocanonieke) boeken',
 		language: 'nl',
 		tongue: 'nl',
@@ -10720,6 +10708,7 @@ bible.Data.supportedVersions = {
 	},
 	deu1912eb: {
 		code: 'DEA',
+		strongs: true,
 		language: 'de',
 		tongue: 'de',
 		name: 'Deutsch (German) - Lutherbibel 1912',
@@ -12522,12 +12511,14 @@ bible.Data.supportedVersions = {
 	},
 	spaBES2018eb: {
 		code: 'BES',
+		strongs: true,
 		language: 'es',
 		tongue: 'mx',
 		name: 'Español (Spanish) - La Biblia en Español Sencillo',
 	},
 	spapddpt2022eb: {
 		code: 'SPA',
+		strongs: true,
 		language: 'es',
 		tongue: 'mx',
 		name: 'Español (Spanish - Palabra de Dios para ti',
@@ -12960,6 +12951,7 @@ bible.Data.supportedVersions = {
 	},
 	myajvb1840eb: {
 		code: 'JVB',
+		strongs: true,
 		language: 'mya',
 		tongue: 'mm',
 		name: 'ဗမာ (Burmese) - မြန်မာကျမ်းစာ',
@@ -12978,12 +12970,14 @@ bible.Data.supportedVersions = {
 	},
 	hltmcsb2019eb: {
 		code: 'HLT',
+		strongs: true,
 		language: 'hlt',
 		tongue: 'mm',
 		name: 'Matupi Chin - Baibal Olcim',
 	},
 	hlt2018eb: {
 		code: 'BO',
+		strongs: true,
 		language: 'hlt',
 		tongue: 'mm',
 		name: 'Matupi Chin - Baibal Olcim',
@@ -16160,24 +16154,28 @@ bible.Data.supportedVersions = {
 	},
 	sparvg2010eb: {
 		code: 'RVG',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia Reina Valera Gómez',
 	},
 	spablm2022eb: {
 		code: 'BLM',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia libre para el mundo',
 	},
 	spavbl2018eb: {
 		code: 'VBL',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Versión Biblia Libre',
 	},
 	spav1602peb: {
 		code: 'SBP',
+		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia Valera 1602 Purificada',
@@ -16610,6 +16608,7 @@ bible.Data.supportedVersions = {
 	},
 	engBBE1964eb: {
 		code: 'BBE',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Bible in Basic English',
@@ -16622,12 +16621,14 @@ bible.Data.supportedVersions = {
 	},
 	engDBY1884eb: {
 		code: 'DBY',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Darby Translation',
 	},
 	engDRA1899eb: {
 		code: 'DRA',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - Douay-Rheims 1899',
@@ -16658,12 +16659,14 @@ bible.Data.supportedVersions = {
 	},
 	engKJV2006eb: {
 		code: 'KJV',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - King James (Authorized) Version',
 	},
 	engKJV1769eb: {
 		code: 'KJA',
+		strongs: true,
 		language: 'en',
 		tongue: 'en',
 		name: 'English - King James Version + Apocrypha',
@@ -16769,7 +16772,6 @@ bible.Data.supportedVersions = {
 		language: 'en',
 		tongue: 'en',
 		name: "English - God's Living Word (John)",
-		strongs: true,
 	},
 	engLXX2012eb: {
 		code: 'LXA',
@@ -16782,7 +16784,6 @@ bible.Data.supportedVersions = {
 		language: 'en',
 		tongue: 'en',
 		name: 'English - NET Bible with Strongs',
-		strongs: true,
 	},
 	engourb2016eb: {
 		code: 'OUR',

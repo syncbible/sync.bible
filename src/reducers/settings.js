@@ -1,3 +1,6 @@
+// Internal
+import bible from '../data/bible.js';
+
 const initialState = {
 	fontSize: '100%',
 	fontFamily:
@@ -12,24 +15,10 @@ const initialState = {
 	darkMode: null,
 	targetColumn: 0,
 	sidebarWidth: null,
-	versions: [
-		'KJV',
-		'ESV',
-		'original',
-		'accented',
-		'ASV',
-		'RLT',
-		'WEB',
-		'DARBY',
-		'NMV_strongs',
-		'GerSch',
-		'MCSB',
-		'RusSynodalLIO',
-		'ChiUns',
-		'ChiUn',
-		'spaRV1909eb',
-		'engNET2016eb',
-	],
+	// Offer every version with Strong's numbers (marked * in the lists).
+	versions: Object.keys( bible.Data.supportedVersions ).filter(
+		( version ) => bible.Data.supportedVersions[ version ].strongs
+	),
 };
 
 export default ( state = initialState, action ) => {

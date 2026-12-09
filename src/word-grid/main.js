@@ -11,6 +11,8 @@ import bible from '../data/bible.js';
 import tinycolor from 'tinycolor2';
 import { getStrongsColor } from '../components/strongs-color.js';
 import stripPointing from '../lib/strip-pointing.js';
+import { stripTags } from '../lib/strip-tags.js';
+import versionsByTongue from '../lib/versions-by-tongue.js';
 
 const grid = document.getElementById( 'grid' );
 const canvas = document.getElementById( 'canvas' );
@@ -19,6 +21,7 @@ const unlitProbe = document.getElementById( 'unlit' );
 const pills = document.getElementById( 'pills' );
 const tooltip = document.getElementById( 'tooltip' );
 const zoomRange = document.getElementById( 'zoom-range' );
+const versionSelect = document.getElementById( 'version' );
 const context = canvas.getContext( '2d' );
 // For measuring words without touching the canvas's own font.
 const measurer = document.createElement( 'canvas' ).getContext( '2d' );
@@ -38,10 +41,21 @@ const FONT =
 	'"SBL Hebrew", "Ezra SIL", "SBL Greek", "Gentium Plus", "Times New Roman", serif';
 const MEASURE_SIZE = 100;
 
+const DEFAULT_VERSION = 'original';
+// The versions tagged with Strong's numbers, which are the ones the grid can
+// colour.
+const VERSIONS = Object.keys( bible.Data.supportedVersions ).filter(
+	( version ) => bible.Data.supportedVersions[ version ].strongs
+);
+let version = DEFAULT_VERSION;
+// Counts version loads, so a slow one that is overtaken is dropped.
+let loads = 0;
+
 const counts = new Map();
 let dictionary = {};
-// In grid order: each word's token (e.g. `Hc/H559`), its own number, and
-// once the original text arrives, the word itself.
+// In grid order: each word's Strong's numbers (e.g. [ 'Hc', 'H559' ], or
+// none for an untagged word), its own number, and once the text arrives,
+// the word itself.
 const tokens = [];
 const mains = [];
 let words;
@@ -67,9 +81,27 @@ const inks = new Map();
 const widths = new Map();
 
 // The word's own Strong's number: the last part that is a full number, so
-// `Hc/H559` is H559. A bare prefix (`Hl`) stands for itself.
-const mainNumber = ( token ) =>
-	token.split( '/' ).findLast( ( part ) => STRONGS.test( part ) ) ?? token;
+// `Hc/H559` is H559, and the KJV's `H853 H1254` is H1254. A bare prefix
+// (`Hl`) stands for itself, and an untagged word has none.
+const mainNumber = ( parts ) =>
+	parts.findLast( ( part ) => STRONGS.test( part ) ) ?? parts.at( -1 ) ?? '';
+
+// Translations write their numbers in many ways: `H853 H1254`, `H0430`,
+// `G01722`, `addedH430`, `H1961H1961`, `H2050b`, `G1510.7.3`, or bare `3117`
+// in a book of the Old Testament. Each becomes a plain number like H430;
+// markers like `added` and `dvnNm` are dropped.
+const NUMBER_IN_TAG = /(?<![\d.])([HG]?)0*(\d+)/g;
+const parseTags = ( tags, testament ) => {
+	const parts = [];
+	for ( const [ , letter, digits ] of String( tags ?? '' ).matchAll(
+		NUMBER_IN_TAG
+	) ) {
+		if ( digits !== '0' ) {
+			parts.push( ( letter || testament ) + digits );
+		}
+	}
+	return parts;
+};
 
 const describe = ( number ) => {
 	const entry = dictionary[ number ];
@@ -143,7 +175,7 @@ const visibleBlocksOf = function* ( number ) {
 // A block's colour: the hovered number's if it has it, else the first
 // selected number it has, else unlit.
 const colourAt = ( index ) => {
-	const parts = tokens[ index ].split( '/' );
+	const parts = tokens[ index ];
 	if ( lit && parts.includes( lit ) ) {
 		return colourOf( lit );
 	}
@@ -154,26 +186,73 @@ const colourAt = ( index ) => {
 // The word's text, or its number until the original text arrives.
 const textOf = ( index ) => words?.[ index ] || mains[ index ];
 
+// A phrase split in two at the space nearest its middle, for translations
+// that give several words to one Strong's number ("In the beginning").
+const splits = new Map();
+const splitInTwo = ( text ) => {
+	if ( ! splits.has( text ) ) {
+		let best;
+		for (
+			let at = text.indexOf( ' ' );
+			at > 0;
+			at = text.indexOf( ' ', at + 1 )
+		) {
+			const lines = [ text.slice( 0, at ), text.slice( at + 1 ) ];
+			const widest = Math.max( ...lines.map( widthOf ) );
+			if ( ! best || widest < best.widest ) {
+				best = { lines, widest };
+			}
+		}
+		splits.set( text, best );
+	}
+	return splits.get( text );
+};
+
 const writeWord = ( index, x, y, size, ink ) => {
 	const inner = size - gap;
-	const showNumber = inner / ratio >= NUMBER_FROM;
+	const showNumber = inner / ratio >= NUMBER_FROM && words && mains[ index ];
 	const text = textOf( index );
-	const fontSize = Math.min(
+	if ( ! text ) {
+		return;
+	}
+	// One line, or two if that lets the text be bigger.
+	let lines = [ text ];
+	let fontSize = Math.min(
 		inner * 0.3,
 		( inner * 0.88 * MEASURE_SIZE ) / widthOf( text )
 	);
+	const split = fontSize < inner * 0.3 && splitInTwo( text );
+	if ( split ) {
+		const twoLines = Math.min(
+			inner * 0.24,
+			( inner * 0.88 * MEASURE_SIZE ) / split.widest
+		);
+		if ( twoLines > fontSize ) {
+			lines = split.lines;
+			fontSize = twoLines;
+		}
+	}
 	if ( fontSize < MIN_TEXT * ratio ) {
 		return;
 	}
 	context.fillStyle = ink;
 	context.font = `${ Math.floor( fontSize ) }px ${ FONT }`;
 	const middle = y + inner / ( showNumber ? 2.4 : 2 );
-	context.fillText( text, x + inner / 2, middle );
+	const lineHeight = fontSize * 1.1;
+	lines.forEach( ( line, at ) => {
+		context.fillText(
+			line,
+			x + inner / 2,
+			middle + ( at - ( lines.length - 1 ) / 2 ) * lineHeight
+		);
+	} );
 
-	if ( showNumber && words?.[ index ] ) {
+	if ( showNumber ) {
 		context.globalAlpha = 0.65;
-		context.font = `${ Math.floor( inner * 0.11 ) }px system-ui, sans-serif`;
-		context.fillText( mains[ index ], x + inner / 2, y + inner * 0.8 );
+		context.font = `${ Math.floor(
+			inner * 0.11
+		) }px system-ui, sans-serif`;
+		context.fillText( mains[ index ], x + inner / 2, y + inner * 0.82 );
 		context.globalAlpha = 1;
 	}
 };
@@ -271,9 +350,9 @@ const light = ( number ) => {
 	}
 };
 
-// Keep the selection and zoom in the address, as
-// `?strongs=H430+H3068&zoom=4` (the same parameter as the word tree for the
-// selection), so they survive a reload or can be shared.
+// Keep the selection, version and zoom in the address, as
+// `?strongs=H430+H3068&version=KJV&zoom=4` (the same parameter as the word
+// tree for the selection), so they survive a reload or can be shared.
 const updateAddress = () => {
 	const url = new URL( window.location );
 	if ( pinned.size ) {
@@ -281,8 +360,16 @@ const updateAddress = () => {
 	} else {
 		url.searchParams.delete( 'strongs' );
 	}
+	if ( version !== DEFAULT_VERSION ) {
+		url.searchParams.set( 'version', version );
+	} else {
+		url.searchParams.delete( 'version' );
+	}
 	if ( cell !== DEFAULT_CELL ) {
-		url.searchParams.set( 'zoom', String( +( cell / DEFAULT_CELL ).toFixed( 2 ) ) );
+		url.searchParams.set(
+			'zoom',
+			String( +( cell / DEFAULT_CELL ).toFixed( 2 ) )
+		);
 	} else {
 		url.searchParams.delete( 'zoom' );
 	}
@@ -378,7 +465,9 @@ const showTooltip = ( index, event ) => {
 	const word = words?.[ index ];
 	tooltip.textContent = `${ word ? word + ' · ' : '' }${ book } ${
 		chapter + 1
-	}:${ verse + 1 }\n${ describe( mains[ index ] ) }`;
+	}:${ verse + 1 }\n${
+		mains[ index ] ? describe( mains[ index ] ) : 'No Strong’s number'
+	}`;
 	tooltip.style.transform = `translate(${ event.clientX + 12 }px, ${
 		event.clientY + 12
 	}px)`;
@@ -396,7 +485,7 @@ canvas.addEventListener( 'mousemove', ( event ) => {
 		hideHover();
 		return;
 	}
-	light( mains[ index ] );
+	light( mains[ index ] || undefined );
 	showTooltip( index, event );
 } );
 canvas.addEventListener( 'mouseleave', hideHover );
@@ -404,7 +493,7 @@ canvas.addEventListener( 'mouseleave', hideHover );
 // Clicking a block selects its word's Strong's number.
 canvas.addEventListener( 'click', ( event ) => {
 	const index = blockAt( event );
-	if ( index >= 0 ) {
+	if ( index >= 0 && mains[ index ] ) {
 		pin( mains[ index ] );
 	}
 } );
@@ -502,24 +591,31 @@ document.addEventListener( 'keydown', ( event ) => {
 	}
 } );
 
-// Load the words, then the dictionary, then the original text, each
-// adding to the page as it arrives.
-const load = async () => {
-	const lemmas = await fetch( '../data/lemmas.json' ).then( ( r ) =>
-		r.json()
-	);
+// Fill the grid from a version's books, a word at a time: readWord gives a
+// word's Strong's numbers and, when the version has it, its text.
+const build = ( books, readWord ) => {
+	tokens.length = 0;
+	mains.length = 0;
+	verses.length = 0;
+	counts.clear();
+	blocksOf.clear();
+	const texts = [];
 
-	// lemmas.json keeps its books out of order, so walk them Genesis to Revelation.
-	for ( const book of bible.Data.allBooks ) {
-		const chapters = lemmas[ book ] ?? [];
-		chapters.forEach( ( chapterVerses, chapter ) => {
-			chapterVerses.forEach( ( verseWords, verse ) => {
+	// Versions keep their books in any order, so walk them Genesis to
+	// Revelation. The first 39 are the Old Testament, for numbers written
+	// without their H.
+	bible.Data.allBooks.forEach( ( book, at ) => {
+		const testament = at < 39 ? 'H' : 'G';
+		( books[ book ] ?? [] ).forEach( ( chapterVerses, chapter ) => {
+			( chapterVerses ?? [] ).forEach( ( verseWords, verse ) => {
 				verses.push( { book, chapter, verse, start: tokens.length } );
-				for ( const token of verseWords ?? [] ) {
+				for ( const word of verseWords ?? [] ) {
 					const index = tokens.length;
-					tokens.push( token );
-					mains.push( mainNumber( token ) );
-					for ( const part of token.split( '/' ) ) {
+					const { parts, text } = readWord( word, testament );
+					tokens.push( parts );
+					mains.push( mainNumber( parts ) );
+					texts.push( text );
+					for ( const part of new Set( parts ) ) {
 						counts.set( part, ( counts.get( part ) ?? 0 ) + 1 );
 						if ( ! blocksOf.has( part ) ) {
 							blocksOf.set( part, [] );
@@ -529,30 +625,140 @@ const load = async () => {
 				}
 			} );
 		} );
+	} );
+	words = texts.some( Boolean ) ? texts : undefined;
+};
+
+// The original's words have their prefixes split off with `/`, which reads
+// better joined on.
+const originalWord = ( [ text, tags ] ) => ( {
+	parts: tags ? tags.split( '/' ) : [],
+	text: text?.replaceAll( '/', '' ),
+} );
+
+const translationWord = ( [ text, tags ], testament ) => ( {
+	parts: parseTags( tags, testament ),
+	text: stripTags( text )?.trim(),
+} );
+
+const fetchJson = ( url ) =>
+	fetch( url ).then( ( response ) => {
+		if ( ! response.ok ) {
+			throw new Error( `${ url }: ${ response.status }` );
+		}
+		return response.json();
+	} );
+
+// Show a version, keeping the verse at the top of the grid where it is.
+// onBuilt runs once its words are in, before the first draw.
+const showVersion = async ( next, onBuilt ) => {
+	const load = ++loads;
+	versionSelect.value = next;
+	document.body.classList.add( 'is-loading' );
+
+	// The original starts from lemmas.json, a quarter of the size of the
+	// full text, which follows for the words themselves.
+	let books;
+	try {
+		books =
+			next === DEFAULT_VERSION
+				? await fetchJson( '../data/lemmas.json' )
+				: await fetchJson( `../bibles/${ next }.json` );
+	} catch ( error ) {
+		if ( load === loads ) {
+			document.body.classList.remove( 'is-loading' );
+			versionSelect.value = version;
+		}
+		console.error( error );
+		return;
+	}
+	if ( load !== loads ) {
+		return;
 	}
 
-	const params = new URLSearchParams( window.location.search );
-	// Start with the numbers in the address selected, e.g. from the main app.
-	for ( const number of params.get( 'strongs' )?.split( /[\s,]+/ ) ?? [] ) {
-		// Upper-case only the first letter, so a Hebrew prefix like `Hc` stays.
-		const normalised = number.charAt( 0 ).toUpperCase() + number.slice( 1 );
-		if ( blocksOf.has( normalised ) ) {
-			pinned.add( normalised );
-		}
+	const top = tokens.length ? verseAt( visible()[ 0 ] ) : null;
+	version = next;
+	if ( next === DEFAULT_VERSION ) {
+		build( books, ( token ) => ( { parts: token.split( '/' ) } ) );
+	} else {
+		build( books.books ?? books, translationWord );
 	}
+	onBuilt?.();
+	document.body.classList.remove( 'is-loading' );
+
+	layout();
+	if ( top ) {
+		const same = verses.find(
+			( { book, chapter, verse } ) =>
+				book === top.book &&
+				chapter === top.chapter &&
+				verse === top.verse
+		);
+		grid.scrollTop = same
+			? ( Math.floor( same.start / columns ) * cell ) / ratio
+			: 0;
+	}
+	draw();
+	renderPills();
+
+	if ( next === DEFAULT_VERSION ) {
+		// original.json lines up word for word with lemmas.json. Until it
+		// arrives, big blocks show their Strong's numbers and the tooltip
+		// just the reference.
+		const original = ( await fetchJson( '../bibles/original.json' ) ).books;
+		if ( load !== loads ) {
+			return;
+		}
+		words = new Array( tokens.length );
+		verses.forEach( ( { book, chapter, verse, start }, at ) => {
+			const end = verses[ at + 1 ]?.start ?? tokens.length;
+			const source = original?.[ book ]?.[ chapter ]?.[ verse ] ?? [];
+			for ( let index = start; index < end; index++ ) {
+				words[ index ] = source[ index - start ]
+					? originalWord( source[ index - start ] ).text
+					: undefined;
+			}
+		} );
+		draw();
+	}
+};
+
+// The versions with Strong's numbers, by language, as in the main app.
+const fillVersions = () => {
+	for ( const [ tongue, versions ] of Object.entries( versionsByTongue ) ) {
+		const tagged = versions.filter( ( each ) => VERSIONS.includes( each ) );
+		if ( ! tagged.length ) {
+			continue;
+		}
+		const group = document.createElement( 'optgroup' );
+		group.label = bible.Data.tongues[ tongue ] ?? tongue;
+		for ( const each of tagged ) {
+			const { code, name } = bible.Data.supportedVersions[ each ];
+			const option = document.createElement( 'option' );
+			option.value = each;
+			option.textContent = `${ code } · ${ name }`;
+			group.append( option );
+		}
+		versionSelect.append( group );
+	}
+};
+
+versionSelect.addEventListener( 'change', () => {
+	hideHover();
+	showVersion( versionSelect.value );
+} );
+
+// Load the version's words, then the dictionary, each adding to the page as
+// it arrives.
+const load = async () => {
+	const params = new URLSearchParams( window.location.search );
 	const zoom = parseFloat( params.get( 'zoom' ) );
 	if ( zoom > 0 ) {
-		scale = Math.min(
-			MAX_CELL,
-			Math.max( MIN_CELL, DEFAULT_CELL * zoom )
-		);
+		scale = Math.min( MAX_CELL, Math.max( MIN_CELL, DEFAULT_CELL * zoom ) );
 		cell = Math.round( scale );
 	}
 	zoomRange.value = sliderFor( cell );
-
-	renderPills();
-	layout();
-	draw();
+	fillVersions();
 
 	// Redraw when the space or the theme changes.
 	new ResizeObserver( () => {
@@ -563,30 +769,32 @@ const load = async () => {
 		.matchMedia( '(prefers-color-scheme: dark)' )
 		.addEventListener( 'change', draw );
 
-	dictionary = await fetch( '../data/strongsDictionary.json' ).then( ( r ) =>
-		r.json()
-	);
-	renderPills();
-
-	// The Hebrew and Greek text, for the blocks and the hover tooltip. Until
-	// it arrives, big blocks show their Strong's numbers and the tooltip
-	// just the reference. original.json lines up word for word with
-	// lemmas.json; its `/` marks a Hebrew prefix, which reads better joined on.
-	const original = (
-		await fetch( '../bibles/original.json' ).then( ( r ) => r.json() )
-	).books;
-	words = new Array( tokens.length );
-	verses.forEach( ( { book, chapter, verse, start }, at ) => {
-		const end = verses[ at + 1 ]?.start ?? tokens.length;
-		const source = original?.[ book ]?.[ chapter ]?.[ verse ] ?? [];
-		for ( let index = start; index < end; index++ ) {
-			words[ index ] = source[ index - start ]?.[ 0 ]?.replaceAll(
-				'/',
-				''
-			);
+	const dictionaryLoaded = fetchJson( '../data/strongsDictionary.json' ).then(
+		( loaded ) => {
+			dictionary = loaded;
+			renderPills();
 		}
-	} );
-	draw();
+	);
+
+	const requested = params.get( 'version' );
+	await showVersion(
+		VERSIONS.includes( requested ) ? requested : DEFAULT_VERSION,
+		() => {
+			// Start with the numbers in the address selected, e.g. from the
+			// main app.
+			for ( const number of params.get( 'strongs' )?.split( /[\s,]+/ ) ??
+				[] ) {
+				// Upper-case only the first letter, so a Hebrew prefix like
+				// `Hc` stays.
+				const normalised =
+					number.charAt( 0 ).toUpperCase() + number.slice( 1 );
+				if ( blocksOf.has( normalised ) ) {
+					pinned.add( normalised );
+				}
+			}
+		}
+	);
+	await dictionaryLoaded;
 };
 
 load();

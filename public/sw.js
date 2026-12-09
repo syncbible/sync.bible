@@ -38,13 +38,19 @@ function isDataRequest( url ) {
 	);
 }
 
+// Fetch from the server, not the browser's HTTP cache. GitHub Pages lets
+// browsers keep files for 10 minutes, so a new version could otherwise cache
+// the previous index.html, which points at built files the deploy removed.
+const fresh = ( files ) =>
+	files.map( ( file ) => new Request( file, { cache: 'reload' } ) );
+
 // Install - cache files
 self.addEventListener( 'install', ( event ) => {
 	event.waitUntil(
 		Promise.all( [
 			caches
 				.open( CACHE_NAME )
-				.then( ( cache ) => cache.addAll( FILES_TO_CACHE ) ),
+				.then( ( cache ) => cache.addAll( fresh( FILES_TO_CACHE ) ) ),
 			caches.open( DATA_CACHE_NAME ).then( async ( cache ) => {
 				// Only download data files we don't already have.
 				const missing = [];
@@ -53,7 +59,7 @@ self.addEventListener( 'install', ( event ) => {
 						missing.push( file );
 					}
 				}
-				return cache.addAll( missing );
+				return cache.addAll( fresh( missing ) );
 			} ),
 		] )
 	);

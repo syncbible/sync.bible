@@ -67,6 +67,32 @@ const WRITTEN_AS_WORDS = {
 	H8034: { H7760: 'roots' },
 };
 
+// Links whose phrasing is too rare to be worth a rule, mostly words an entry
+// names for how the word is used rather than where it comes from.
+const READ_BY_HAND = {
+	// "with H376 inserted", a longer form of the name.
+	H1145: { H376: 'compare' },
+	// "Hadar (i.e. Hadad, H1908) is his help; (i.e. Hadadezer, H1909)"
+	H1928: { H1908: 'compare', H1909: 'compare' },
+	// "(with H1004, a hospital)"
+	H2669: { H1004: 'compare' },
+	// "used … as a copula for the substantive verb (H1961)"
+	H3426: { H1961: 'compare' },
+	// "name of H4333", Mishael's Babylonian name.
+	H4336: { H4333: 'compare' },
+	// "understood as land (H776)"
+	H4420: { H776: 'compare' },
+	// "a gap; also H1187", Baal-peor.
+	H6465: { H1187: 'compare' },
+	// "the eve (G5610 being implied)"
+	G2073: { G5610: 'compare' },
+	// "used only (in the New Testament) before G3303"
+	G2229: { G3303: 'compare' },
+	// "the original form of (to bear; equivalent to G5342)": τάλαντον is
+	// from an old form of φέρω.
+	G5007: { G5342: 'roots' },
+};
+
 // Links in the old data that no copy of Strong's supports.
 const UNSUPPORTED = {
 	// Next to its real root, H4234.
@@ -114,11 +140,16 @@ export const AFFIXES = new Set( [
 // Phrases that set a word beside another rather than derive it from one:
 // "in distinction from X", "(but not so precipitately as X)",
 // "interchangeable with X", "intermediate between X and Y", "similar to X",
-// "of similar name with X", "used as an alternate of X" and "(from the
-// margin for X)", a note on the reading rather than the derivation. A bare
+// "of similar name with X", "used as an alternate of X", "(from the margin
+// for X)", a note on the reading rather than the derivation, comparisons of
+// form or use ("formed like X", "(like X)", "equivalent to X", "as in X",
+// "for alliteration with X", "by paronomasia with X") and notes on the
+// phrases a word is used in ("(often in connection with X, Y)", "sometimes
+// with X", "with or without X", "with the addition of X", "with ellipsis of
+// X", "an adjunct of X"). A bare
 // "the alternate of X" stays a root: "from the alternate of X" is one.
 const SIDE_BY_SIDE =
-	'in distinction from|but not|interchangeable|by interchange for|intermediate between|(?:of )?similar(?:ly)?(?: \\w+)? (?:with|to)|used as an alternate of|the margin for';
+	'in distinction from|but not|interchangeable|in connection with|like|(?<!an )equivalent to|as in|alliteration with|paronomasia with|(?:sometimes|also) with|with or without|with the addition of|ellipsis of|adjunct of|by interchange for|intermediate between|(?:of )?similar(?:ly)?(?: \\w+)? (?:with|to)|used as an alternate of|the margin for';
 const COMPARE = new RegExp(
 	`^(compare|comp|confer|cf|see|than|(differing|distinguished|borrowed)\\b.*|${ SIDE_BY_SIDE })$`,
 	'i'
@@ -330,6 +361,27 @@ const verseNumbers = ( text ) => {
 	return numbers;
 };
 
+const BOOKS =
+	'Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi';
+// The Hebrew text gives a verse's Hebrew numbering in brackets after the
+// English ("Psalm 4:6 [7]"), and the conversion turned some of those into
+// Strong's numbers: "(Psalm 4:6 (H7 (אֲבַד)))", "(Zechariah H12 (אַבְדָן))".
+const VERSE_LINK = new RegExp(
+	`(?:\\d\\s*:\\s*\\d+\\s*\\(|\\b(?:${ BOOKS })\\s+)([GH]\\d+)\\b`,
+	'g'
+);
+
+/**
+ * Strong's numbers in the text that were made from verse numbers.
+ *
+ * @param {string} text An entry's text.
+ * @return {Set<string>} The numbers, as written.
+ */
+export const verseLinks = ( text ) =>
+	new Set(
+		[ ...text.matchAll( VERSE_LINK ) ].map( ( match ) => match[ 1 ] )
+	);
+
 const plainText = ( xml ) =>
 	xml
 		.replace(
@@ -416,6 +468,7 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 	};
 
 	const verses = verseNumbers( text );
+	const fromVerses = verseLinks( text );
 	const holes = [ ...( word.derivation || '' ).matchAll( HOLE ) ].map(
 		( match ) => match.index + match[ 0 ].length
 	);
@@ -431,13 +484,16 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 		let strongsNumber = resolve( raw );
 		if (
 			! strongsNumber ||
+			fromVerses.has( raw ) ||
 			strongsNumber === id ||
 			placed.has( strongsNumber ) ||
 			UNSUPPORTED[ id ]?.includes( strongsNumber )
 		) {
 			return;
 		}
-		const writtenAsWord = WRITTEN_AS_WORDS[ id ]?.[ strongsNumber ];
+		const writtenAsWord =
+			WRITTEN_AS_WORDS[ id ]?.[ strongsNumber ] ||
+			READ_BY_HAND[ id ]?.[ strongsNumber ];
 		if ( writtenAsWord ) {
 			placed.set( strongsNumber, writtenAsWord );
 			spelling.set( strongsNumber, [] );
@@ -487,7 +543,11 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 	const derivation = word.derivation || '';
 	for ( const [ raw ] of derivation.matchAll( /\b[GH]\d+\b/g ) ) {
 		const strongsNumber = resolve( raw );
-		if ( ! strongsNumber || strongsNumber === id ) {
+		if (
+			! strongsNumber ||
+			strongsNumber === id ||
+			fromVerses.has( raw )
+		) {
 			continue;
 		}
 		const alternatives = spellingsOf( strongsNumber, raw );

@@ -9,6 +9,7 @@ import {
 	AFFIXES,
 	greekXmlEntries,
 	isPrimitive,
+	verseLinks,
 } from './clean-strongs-roots.js';
 
 const dictionary = {
@@ -288,6 +289,19 @@ test( 'referenceKind reads words set beside another as compare', () => {
 		],
 		[ 'or בִּגְתָנָא; of similar derivation to H903 (בִּגְתָא);', 'H903' ],
 		[ 'similar to H5507 (סֹחֵרָה);', 'H5507' ],
+		// H1100, H6249 and H2661.
+		[
+			'from H1097 (בְּלִי) and H3276 (יַעַל);(often in connection with H376 (אִישׁ), H802 (אִשָּׁה), H1121 (בֵּן), etc.)',
+			'H802',
+		],
+		[
+			'apparently masculine plural construction of H6247 (עֶשֶׁת) in the sense of an afterthought (used only in connection with H6240 (עָשָׂר) in lieu of H259 (אֶחָד))',
+			'H6240',
+		],
+		[
+			'from H2658 (חָפַר); a hole; only in connection with H6512 (פֵּרָה), which ought rather to be joined as one word, thus חַפַרְפֵּרָה; by reduplication from H2658 (חָפַר);',
+			'H6512',
+		],
 		// G5315.
 		[
 			'a primary verb (used as an alternate of G2068 (ἐσθίω) in certain tenses);',
@@ -298,6 +312,38 @@ test( 'referenceKind reads words set beside another as compare', () => {
 			'a primitive root; to loath abhor, get hastily (from the margin for H926 (בָּהַל)).',
 			'H926',
 		],
+		// H1626, H4762, H1656, H4151, H8241, H4263, G1490, G4412, H8438, H528.
+		[
+			'from H1641 (גָּרַר) (as in H1625 (גֵּרָה)); properly, (like H1620 (גַּרְגַּר)) a kernel',
+			'H1620',
+		],
+		[ 'or מַרֵשָׁה; formed like H4761 (מַרְאָשָׁה); summit;', 'H4761' ],
+		[ 'from H1652 (גָּשַׁם); equivalent to H1653 (גֶּשֶׁם)', 'H1653' ],
+		[ 'from H3259 (יָעַד); (as in H4150 (מוֹעֵד));', 'H4150' ],
+		[
+			'from H7857 (שָׁטַף) (for alliteration with H7110 (קֶצֶף));',
+			'H7110',
+		],
+		[
+			'from H2550 (חָמַל); (by paronomasia with H4261 (מַחְמָד)) delight',
+			'H4261',
+		],
+		[
+			'from G1487 (εἰ), G1161 (δέ), and G3361 (μή) (sometimes with G1065 (γέ) added);',
+			'G1065',
+		],
+		[
+			'neuter of G4413 (πρῶτος) as adverb (with or without G3588 (ὁ));',
+			'G3588',
+		],
+		[
+			'from H3216 (יָלַע); a maggot (as voracious); specifically (often with ellipsis of H8144 (שָׁנִי))',
+			'H8144',
+		],
+		[
+			'of Egyptian derivation; used only as an adjunct of H4996 (נֹא)',
+			'H4996',
+		],
 		// H3389.
 		[
 			'a dual (in allusion to its two main hills (the true pointing, at least of the former reading, seems to be that of H3390 (יְרוּשָׁלֵם))); probably from H3384 (יָרָה) and H7999 (שָׁלַם);',
@@ -306,6 +352,90 @@ test( 'referenceKind reads words set beside another as compare', () => {
 	].forEach( ( [ text, strongsNumber ] ) =>
 		assert.equal( referenceKind( text, strongsNumber ), 'compare', text )
 	);
+} );
+
+test( 'referenceKind still reads "an equivalent to" as a root', () => {
+	assert.equal(
+		referenceKind(
+			'feminine of (an equivalent to) H2905 (טוּר);',
+			'H2905'
+		),
+		'root'
+	);
+} );
+
+test( "verseLinks finds Strong's numbers made from verse numbers", () => {
+	assert.deepEqual(
+		[
+			...verseLinks(
+				'or נָסָה; (Psalm 4:6 (H7 (אֲבַד))), a primitive root;'
+			),
+		],
+		[ 'H7' ]
+	);
+	assert.deepEqual(
+		[
+			...verseLinks(
+				'(Zechariah H12 (אַבְדָן)) or מְגִדּוֹ; from H1413 (גָּדַד);'
+			),
+		],
+		[ 'H12' ]
+	);
+	assert.deepEqual(
+		[ ...verseLinks( 'or עַוָּא; (2 Kings 17:24), for H5754 (עַוָּה);' ) ],
+		[]
+	);
+} );
+
+test( 'cleanEntry keeps a root filed by hand that a rule would compare', () => {
+	// τάλαντον is from τλάω, "equivalent to" φέρω, so the rule for
+	// "equivalent to X" would make φέρω a comparison.
+	const word = {
+		derivation:
+			'neuter of a presumed derivative of the original form of τλάω (to bear; equivalent to G5342);',
+	};
+	const words = { G5007: {}, G5342: {} };
+	assert.equal( referenceKind( word.derivation, 'G5342' ), 'compare' );
+	const cleaned = cleanEntry(
+		'G5007',
+		{ roots: [ 'G5342' ], count: 3 },
+		word,
+		words
+	);
+	assert.deepEqual( cleaned, { roots: [ 'G5342' ], count: 3 } );
+	assert.deepEqual( cleanEntry( 'G5007', cleaned, word, words ), cleaned );
+} );
+
+test( 'cleanEntry compares a link filed by hand that a rule would keep', () => {
+	const word = {
+		derivation:
+			'from H1924 (הֲדַר) and H5828 (עֵזֶר); Hadar (i.e. Hadad, H1908 (הֲדַד)) is his help; (i.e. Hadadezer, H1909 (הֲדַדְעֶזֶר))',
+	};
+	const words = { H1908: {}, H1909: {}, H1924: {}, H1928: {}, H5828: {} };
+	const cleaned = cleanEntry(
+		'H1928',
+		{ roots: [ 'H1924', 'H5828', 'H1908', 'H1909' ] },
+		word,
+		words
+	);
+	assert.deepEqual( cleaned, {
+		roots: [ 'H1924', 'H5828' ],
+		compare: [ 'H1908', 'H1909' ],
+	} );
+	assert.deepEqual( cleanEntry( 'H1928', cleaned, word, words ), cleaned );
+} );
+
+test( 'cleanEntry drops roots made from verse numbers', () => {
+	const cleaned = cleanEntry(
+		'H5612',
+		{ roots: [ 'H9', 'H5608' ] },
+		{
+			derivation:
+				'or (feminine) סִפְרָה; (Psalm 56:8 (H9 (אֲבֵדָה))), from H5608 (סָפַר);',
+		},
+		{ H9: {}, H5608: {}, H5612: {} }
+	);
+	assert.deepEqual( cleaned, { roots: [ 'H5608' ] } );
 } );
 
 test( 'referenceKind still reads "from the alternate of" as a root', () => {
@@ -706,7 +836,7 @@ test( 'cleanEntry puts a root the text writes as a word first', () => {
 	assert.equal( cleaned.related, undefined );
 } );
 
-test( 'cleanEntry corrects a number Strong\'s itself mistypes', () => {
+test( "cleanEntry corrects a number Strong's itself mistypes", () => {
 	// Diblathaim is from H1690 (fig cake), not H1960 (songs).
 	const word = {
 		derivation:
@@ -726,7 +856,10 @@ test( 'cleanEntry corrects a number Strong\'s itself mistypes', () => {
 		roots: [ 'H5960', 'H1690' ],
 		compare: [ 'H1015' ],
 	} );
-	assert.deepEqual( cleanEntry( 'H5963', cleaned, word, handChecked ), cleaned );
+	assert.deepEqual(
+		cleanEntry( 'H5963', cleaned, word, handChecked ),
+		cleaned
+	);
 } );
 
 test( 'cleanEntry corrects mistyped links in the old data', () => {

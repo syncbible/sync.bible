@@ -2,17 +2,16 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
 // Internal
-import {
-	centreOnStart,
-	mixNumbers,
-	planMove,
-} from '../lib/word-tree-motion.js';
+import { centreOn, mixNumbers, openingView } from '../lib/word-tree-motion.js';
 import { stem } from './stem.js';
 
 const DURATION = 600;
 // Moving more words than this is too slow to look smooth, so only the view
 // moves.
 const MAX_MOVING = 1000;
+
+// Any smaller than this, at 1.5 units to a pixel, and labels are hard to read.
+const MAX_SCALE = 1.5;
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -47,28 +46,25 @@ const elementsById = ( svg, attribute ) =>
 		] )
 	);
 
-// Copies of the words that have left the tree, and their stems, to fade out.
-const copyLeavers = ( nodes, edges, edgesClass ) => {
+// Copies of the last tree's words and stems, to fade out.
+const copyTree = ( nodes, edges, edgesClass ) => {
 	const copies = ( elements ) =>
-		[ ...elements.values() ]
-			.filter( ( element ) => ! element.isConnected )
-			.map( ( element ) => {
-				const copy = element.cloneNode( true );
-				// So it can't be tabbed to.
-				copy.removeAttribute( 'href' );
-				return copy;
-			} );
-	const gone = new Map(
-		[ ...edges ].filter( ( [ id ] ) => ! nodes.get( id )?.isConnected )
-	);
+		[ ...elements.values() ].map( ( element ) => {
+			const copy = element.cloneNode( true );
+			// So it can't be tabbed to.
+			copy.removeAttribute( 'href' );
+			return copy;
+		} );
 	const stems = document.createElementNS( SVG, 'g' );
 	stems.setAttribute( 'class', edgesClass );
-	stems.append( ...copies( gone ) );
+	stems.append( ...copies( edges ) );
 	return [ stems, ...copies( nodes ) ];
 };
 
 /**
- * Animates the word tree from one layout to the next, along with the view.
+ * Animates the word tree from one family to the next, along with the view. No
+ * word is in two families, so one tree fades out as the next grows out of the
+ * ground. Going to another word in the same family only moves the view.
  *
  * The words are moved by changing the page directly, as rendering them all
  * with React for every frame would be too slow. React renders each one where
@@ -77,20 +73,21 @@ const copyLeavers = ( nodes, edges, edgesClass ) => {
  * @param {Object}   options
  * @param {Object}   options.svgRef     The drawing, whose words have a
  *                                      data-node and stems a data-edge.
- * @param {Object}   options.groundRef  The group holding the ground.
  * @param {Object}   options.leaversRef An empty group to fade words out in.
  * @param {string}   options.edgesClass Class for the group holding the stems.
- * @param {Object}   options.layout     The tree's nodes, byId and bounds.
+ * @param {Object}   options.layout     The family's nodes, byId and bounds.
+ *                                      Only changes with the family.
+ * @param {string}   options.strongs    The word to centre.
  * @param {number[]} options.viewBox    The view, or null before there is one.
  * @param {Function} options.setViewBox
  * @return {Object} { glideTo, stopGliding } to move the view.
  */
 export function useTreeMotion( {
 	svgRef,
-	groundRef,
 	leaversRef,
 	edgesClass,
 	layout,
+	strongs,
 	viewBox,
 	setViewBox,
 } ) {
@@ -98,9 +95,8 @@ export function useTreeMotion( {
 	const stopGlidingRef = useRef( () => {} );
 	const stopMovingRef = useRef( () => {} );
 	// What was last drawn.
-	const startRef = useRef( null );
-	const shownRef = useRef( new Map() );
-	const groundYRef = useRef( 0 );
+	const layoutRef = useRef( null );
+	const strongsRef = useRef( null );
 	const nodesRef = useRef( new Map() );
 	const edgesRef = useRef( new Map() );
 
@@ -125,61 +121,53 @@ export function useTreeMotion( {
 		if ( ! layout || ! svg ) {
 			return;
 		}
+		const oldLayout = layoutRef.current;
+		const oldStrongs = strongsRef.current;
+		layoutRef.current = layout;
+		strongsRef.current = strongs;
+
+		// The same family, even if its layout has been worked out again.
+		if ( layout.nodes[ 0 ].id === oldLayout?.nodes[ 0 ].id ) {
+			if ( strongs !== oldStrongs ) {
+				glideTo(
+					centreOn( layout.byId[ strongs ], viewBoxRef.current )
+				);
+			}
+			return;
+		}
+
 		stopMovingRef.current();
 		stopMovingRef.current = () => {};
-
-		const shown = shownRef.current;
-		const start = layout.nodes[ 0 ].id;
-		const oldStart = startRef.current;
 		const oldNodes = nodesRef.current;
 		const oldEdges = edgesRef.current;
-		startRef.current = start;
 		nodesRef.current = elementsById( svg, 'data-node' );
 		edgesRef.current = elementsById( svg, 'data-edge' );
 
-		// A word picked from the tree, rather than typed in.
-		const isPicked = start !== oldStart && shown.has( start );
-		const { offset, from } = planMove( layout.nodes, shown );
-		const fromGroundY = groundYRef.current - offset.y;
-		const newcomers = new Set(
-			layout.nodes
-				.map( ( node ) => node.id )
-				.filter( ( id ) => ! shown.has( id ) )
+		const view = openingView(
+			layout.bounds,
+			layout.byId[ strongs ],
+			svg.getBoundingClientRect(),
+			MAX_SCALE
 		);
-		const isSmall = layout.nodes.length + shown.size <= MAX_MOVING;
 
 		const draw = ( amount ) => {
 			const done = amount === 1;
-			shown.clear();
+			const at = ( { x, y } ) => ( { x: x * amount, y: y * amount } );
+			const opacity = done ? '' : amount;
 			layout.nodes.forEach( ( node ) => {
-				const { x, y } = from.get( node.id );
-				const at = {
-					x: x + ( node.x - x ) * amount,
-					y: y + ( node.y - y ) * amount,
-				};
-				shown.set( node.id, at );
-				const opacity =
-					newcomers.has( node.id ) && ! done ? amount : '';
+				const { x, y } = at( node );
 				const element = nodesRef.current.get( node.id );
-				element.setAttribute(
-					'transform',
-					`translate(${ at.x },${ at.y })`
-				);
+				element.setAttribute( 'transform', `translate(${ x },${ y })` );
 				element.style.opacity = opacity;
 				const edge = edgesRef.current.get( node.id );
 				if ( edge ) {
 					edge.setAttribute(
 						'd',
-						stem( shown.get( node.parent ), at )
+						stem( at( layout.byId[ node.parent ] ), { x, y } )
 					);
 					edge.style.opacity = opacity;
 				}
 			} );
-			groundYRef.current = fromGroundY * ( 1 - amount );
-			groundRef.current.setAttribute(
-				'transform',
-				`translate(0,${ groundYRef.current })`
-			);
 			leaversRef.current.style.opacity = 1 - amount;
 			svg.toggleAttribute( 'data-moving', ! done );
 			if ( done ) {
@@ -187,37 +175,27 @@ export function useTreeMotion( {
 			}
 		};
 
-		if ( ! oldStart ) {
+		if ( ! oldLayout ) {
 			// The first tree.
 			draw( 1 );
-			setViewBox( layout.bounds );
+			setViewBox( view );
 			return;
 		}
 
-		if ( isSmall ) {
+		if ( oldNodes.size + layout.nodes.length <= MAX_MOVING ) {
 			leaversRef.current.replaceChildren(
-				...copyLeavers( oldNodes, oldEdges, edgesClass )
-			);
-			leaversRef.current.setAttribute(
-				'transform',
-				`translate(${ -offset.x },${ -offset.y })`
+				...copyTree( oldNodes, oldEdges, edgesClass )
 			);
 			draw( 0 );
 			stopMovingRef.current = animate( draw );
 		} else {
 			draw( 1 );
 		}
-
-		// A word picked from the tree is centred at the same zoom. Any other
-		// change is fitted in.
-		const [ x, y, width, height ] = viewBoxRef.current;
-		const view = [ x - offset.x, y - offset.y, width, height ];
-		setViewBox( view );
-		glideTo( isPicked ? centreOnStart( view ) : layout.bounds, view );
+		glideTo( view );
 	}, [
 		layout,
+		strongs,
 		svgRef,
-		groundRef,
 		leaversRef,
 		edgesClass,
 		setViewBox,

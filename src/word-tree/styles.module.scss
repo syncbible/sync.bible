@@ -132,8 +132,7 @@
 	}
 }
 
-.label,
-.startLabel {
+.label {
 	fill: var(--color);
 	font-size: 11px;
 	paint-order: stroke;
@@ -147,12 +146,8 @@
 	stroke: var(--background-ui);
 }
 
-.startLabel {
-	font-size: 16px;
+.selectedLabel {
 	font-weight: bold;
-	paint-order: stroke;
-	stroke: var(--background);
-	stroke-width: 4px;
 }
 
 .info {
@@ -189,6 +184,12 @@
 .relation {
 	color: var(--color-dimmed);
 	font-style: italic;
+}
+
+// The panel lets clicks through to the tree, other than on its links.
+.relation a {
+	color: inherit;
+	pointer-events: auto;
 }
 
 .legend {

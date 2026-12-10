@@ -5,128 +5,83 @@ const byStrongsNumber = ( a, b ) =>
 	a[ 0 ].localeCompare( b[ 0 ] ) || strongsInt( a ) - strongsInt( b );
 
 /**
- * Turn the roots listed on each word into the reverse lookup: for each word,
- * the words that name it as a root.
- *
- * @param {Object} families strongsObjectWithFamilies.
- * @return {Object} { [ strongsNumber ]: [ branch, ... ] }, sorted by number.
+ * @param {string} strongsNumber
+ * @param {Object} families      strongsObjectWithFamilies.
+ * @return {string} The word at the head of the word's family.
  */
-export function buildBranchIndex( families ) {
-	const index = {};
-	Object.entries( families ).forEach( ( [ strongsNumber, data ] ) => {
-		( data.roots || [] ).forEach( ( root ) => {
-			( index[ root ] = index[ root ] || [] ).push( strongsNumber );
-		} );
+export const getFamilyOf = ( strongsNumber, families ) =>
+	families[ strongsNumber ]?.family || strongsNumber;
+
+/**
+ * Build a tree of every word in a family. Each word hangs from its first root
+ * in the family, as a compound's prefix is in another: συγγενής, from σύν and
+ * γένος, is in the family of γένος.
+ *
+ * @param {string} family   The word at the head of the family.
+ * @param {Object} families strongsObjectWithFamilies.
+ * @return {Object} { id, children }.
+ */
+export function buildFamilyTree( family, families ) {
+	const branches = {};
+	Object.entries( families ).forEach( ( [ id, data ] ) => {
+		// The head can have a root too, where a loop leads back to it.
+		if ( data.family !== family || id === family ) {
+			return;
+		}
+		const root = data.roots?.find(
+			( number ) => families[ number ]?.family === family
+		);
+		( branches[ root ] = branches[ root ] || [] ).push( id );
 	} );
-	Object.values( index ).forEach( ( list ) => list.sort( byStrongsNumber ) );
-	return index;
+
+	const grow = ( id ) => ( {
+		id,
+		children: ( branches[ id ] || [] ).sort( byStrongsNumber ).map( grow ),
+	} );
+	return grow( family );
 }
 
 /**
- * Build a tree of one word's roots, their roots and so on, and its branches,
- * their branches and so on. A root's other branches and a branch's other roots
- * are left out.
- *
- * It's built breadth first, so each word appears once, at the shallowest depth
- * it can be reached.
- *
- * @param {string} start    Strong's number to start from.
- * @param {Object} families strongsObjectWithFamilies.
- * @param {Object} branches The result of buildBranchIndex( families ).
- * @return {Object} { id, relation: 'start'|'root'|'branch', children }.
- */
-export function buildWordTree( start, families, branches ) {
-	const tree = { id: start, relation: 'start', children: [] };
-	const seen = new Set( [ start ] );
-	let level = [ tree ];
-
-	while ( level.length ) {
-		const next = [];
-		level.forEach( ( node ) => {
-			const roots = [ ...( families[ node.id ]?.roots || [] ) ].sort(
-				byStrongsNumber
-			);
-			const neighbours = [
-				...roots.map( ( id ) => [ id, 'root' ] ),
-				...( branches[ node.id ] || [] ).map( ( id ) => [
-					id,
-					'branch',
-				] ),
-			];
-			neighbours.forEach( ( [ id, relation ] ) => {
-				// Only the start goes both ways.
-				if ( node !== tree && relation !== node.relation ) {
-					return;
-				}
-				if ( seen.has( id ) ) {
-					return;
-				}
-				seen.add( id );
-				const child = { id, relation, children: [] };
-				node.children.push( child );
-				next.push( child );
-			} );
-		} );
-		level = next;
-	}
-
-	return tree;
-}
-
-/**
- * Lay a tree out upright: the starting word on the ground, its roots below it,
- * one level per step, and its branches above.
+ * Lay a tree out upright: the head of the family on the ground, and its
+ * branches above, one level per step.
  *
  * Each word gets its own column, between its children's columns, so no two
  * words or their labels overlap.
  *
- * @param {Object} tree                  The result of buildWordTree.
+ * @param {Object} tree            The result of buildFamilyTree.
  * @param {Object} gaps
  * @param {number} gaps.levelGap   Distance between levels.
  * @param {number} gaps.siblingGap Distance between neighbouring columns.
- * @return {Array} Flat list of { id, relation, depth, side, x, y, parent },
- *                 where side is 'up' for a branch, 'down' for a root and
- *                 null for the start.
+ * @return {Array} Flat list of { id, depth, x, y, parent }, the head first and
+ *                 each word after its parent.
  */
 export function layoutTree( tree, { levelGap, siblingGap } ) {
 	const nodes = [];
 	let column = 0;
-	let startColumn = null;
 
-	const place = ( node, depth, level, parent ) => {
-		const side = { branch: 'up', root: 'down' }[ node.relation ] || null;
+	const place = ( node, depth, parent ) => {
 		const placed = {
 			id: node.id,
-			relation: node.relation,
 			depth,
-			side,
 			parent,
-			y: level * levelGap,
+			y: depth ? -depth * levelGap : 0,
 		};
 		// Half the children to the left, then the word, then the rest.
 		const middle = Math.floor( node.children.length / 2 );
-		const placeChild = ( child ) =>
-			place(
-				child,
-				depth + 1,
-				level + ( child.relation === 'root' ? 1 : -1 ),
-				node.id
-			);
+		const placeChild = ( child ) => place( child, depth + 1, node.id );
 		node.children.slice( 0, middle ).forEach( placeChild );
 		placed.x = column++;
 		nodes.push( placed );
-		if ( depth === 0 ) {
-			startColumn = placed.x;
-		}
 		node.children.slice( middle ).forEach( placeChild );
 	};
-	place( tree, 0, 0, null );
+	place( tree, 0, null );
 
-	// Put the starting word at the middle.
+	nodes.sort( ( a, b ) => a.depth - b.depth );
+
+	// Put the head at the middle.
+	const headColumn = nodes[ 0 ].x;
 	nodes.forEach( ( node ) => {
-		node.x = ( node.x - startColumn ) * siblingGap;
+		node.x = ( node.x - headColumn ) * siblingGap;
 	} );
-
-	// The starting word first, as before.
-	return nodes.sort( ( a, b ) => a.depth - b.depth );
+	return nodes;
 }

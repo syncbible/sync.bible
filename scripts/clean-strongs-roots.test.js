@@ -6,6 +6,7 @@ import {
 	referenceKind,
 	cleanEntry,
 	computeFamilies,
+	AFFIXES,
 	greekXmlEntries,
 	isPrimitive,
 } from './clean-strongs-roots.js';
@@ -212,6 +213,31 @@ test( 'computeFamilies follows the first root to the top of the chain', () => {
 		H6: {},
 	} );
 	assert.deepEqual( families, { H1: 'H1', H2: 'H1', H3: 'H1', H6: 'H6' } );
+} );
+
+test( 'computeFamilies skips prefixes and suffixes while there is another root', () => {
+	const isAffix = ( id ) => AFFIXES.has( id );
+	const families = computeFamilies(
+		{
+			// συγγένεια is from συγγενής, from σύν and γένος.
+			G4772: { roots: [ 'G4773' ] },
+			G4773: { roots: [ 'G4862', 'G1085' ] },
+			G1085: {},
+			G4862: {},
+			// κοινός is from σύν alone.
+			G2839: { roots: [ 'G4862' ] },
+			// καθάπερ is κατά and -περ, both affixes.
+			G2509: { roots: [ 'G2596', 'G4007' ] },
+			G2596: {},
+			G4007: {},
+		},
+		undefined,
+		isAffix
+	);
+	assert.equal( families.G4772, 'G1085' );
+	assert.equal( families.G4773, 'G1085' );
+	assert.equal( families.G2839, 'G4862' );
+	assert.equal( families.G2509, 'G2596' );
 } );
 
 test( 'computeFamilies stops on a loop instead of running forever', () => {

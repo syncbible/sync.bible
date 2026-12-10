@@ -29,7 +29,8 @@
  * A few links are filed by hand, after checking them against the Strong's
  * XML: typos, numbers the text writes as words, and links nothing supports.
  *
- * Each word's family is then the word at the top of its chain of first roots.
+ * Each word's family is then the word at the top of its chain of main roots:
+ * its first root that isn't a prefix or suffix (see AFFIXES).
  *
  * Run with: node scripts/clean-strongs-roots.js
  */
@@ -72,6 +73,43 @@ const UNSUPPORTED = {
 	H4246: [ 'H4284' ],
 	G2467: [ 'G1942' ],
 };
+
+// Words that compounds use as a prefix or suffix rather than as the word they
+// are built on. A compound's family follows its first root that isn't one of
+// these, so συγγενής (σύν + γένος) is in the family of γένος, not σύν. A word
+// whose roots are all affixes (καθάπερ, κατά + περ) keeps its first root.
+export const AFFIXES = new Set( [
+	// Greek prepositions.
+	'G303', // ἀνά
+	'G473', // ἀντί
+	'G575', // ἀπό
+	'G1223', // διά
+	'G1519', // εἰς
+	'G1537', // ἐκ
+	'G1722', // ἐν
+	'G1909', // ἐπί
+	'G2596', // κατά
+	'G3326', // μετά
+	'G3844', // παρά
+	'G4012', // περί
+	'G4253', // πρό
+	'G4314', // πρός
+	'G4862', // σύν
+	'G5228', // ὑπέρ
+	'G5259', // ὑπό
+	// Greek inseparable prefixes.
+	'G1', // ἀ- (negative, or of union)
+	'G1418', // δυσ-
+	'G2095', // εὐ-
+	// Greek enclitic suffixes.
+	'G1065', // -γε
+	'G1161', // -δε
+	'G4007', // -περ
+	'G5037', // -τε
+	// Hebrew negatives that begin names: Lo-ammi, Al-tashheth.
+	'H408', // אַל
+	'H3808', // לֹא
+] );
 
 // Phrases that set a word beside another rather than derive it from one:
 // "in distinction from X", "(but not so precipitately as X)",
@@ -515,23 +553,34 @@ export function isPrimitive( word ) {
 /**
  * @param {Object}    entries   { [ strongsNumber ]: { roots } }.
  * @param {Function=} primitive Whether a word is primitive.
+ * @param {Function=} isAffix   Whether a word is a prefix or suffix, which a
+ *                              compound's family doesn't follow while it has
+ *                              another root.
  * @return {Object} { [ strongsNumber ]: family }, where the family is the
- *                  word at the top of the chain of first roots. On a loop,
+ *                  word at the top of the chain of main roots: each word's
+ *                  first root that isn't an affix, or its first root if all
+ *                  are. On a loop,
  *                  such as a primitive root "used only as denominative from"
  *                  a noun that is itself from the root, it is the
  *                  lowest-numbered primitive word in the loop, or the
  *                  lowest-numbered word if none is primitive.
  */
-export function computeFamilies( entries, primitive = () => false ) {
+export function computeFamilies(
+	entries,
+	primitive = () => false,
+	isAffix = () => false
+) {
 	const families = {};
 	Object.keys( entries ).forEach( ( id ) => {
 		const path = [];
 		let current = id;
 		while ( ! path.includes( current ) ) {
 			path.push( current );
-			const next = ( entries[ current ].roots || [] ).find(
+			const roots = ( entries[ current ].roots || [] ).filter(
 				( root ) => entries[ root ]
 			);
+			const next =
+				roots.find( ( root ) => ! isAffix( root ) ) || roots[ 0 ];
 			if ( ! next ) {
 				families[ id ] = current;
 				return;
@@ -579,8 +628,10 @@ const main = () => {
 	const words = Object.fromEntries(
 		Object.entries( cleaned ).filter( ( [ id ] ) => parse( id ) )
 	);
-	const families = computeFamilies( words, ( id ) =>
-		isPrimitive( greek[ id ] || dictionary[ id ] )
+	const families = computeFamilies(
+		words,
+		( id ) => isPrimitive( greek[ id ] || dictionary[ id ] ),
+		( id ) => AFFIXES.has( id )
 	);
 	Object.keys( words ).forEach( ( id ) => {
 		cleaned[ id ] = { family: families[ id ], ...cleaned[ id ] };

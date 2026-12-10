@@ -1,7 +1,6 @@
 // External
-import map from 'lodash/map';
 import React from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 
 // Internal
@@ -11,9 +10,13 @@ import stripPointing from '../../lib/strip-pointing.js';
 import { getFamily, getLinkedWords } from '../../lib/word';
 import WordBlockLink from './word-block-link';
 import { useTranslate } from '../../lib/i18n';
+import { selectWord } from '../../actions';
+import DocsAddOnSvg from '../svg/docs-add-on';
+import styles from './styles.module.scss';
 
 const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 	const t = useTranslate();
+	const dispatch = useDispatch();
 	const strongsDictionary = useSelector(
 		( state ) => state.data.strongsDictionary
 	);
@@ -21,57 +24,47 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 		( state ) => state.data.strongsObjectWithFamilies
 	);
 
-	const getBranchesData = () => {
+	const branchNumbers = strongsWithFamilies
+		? Object.keys( strongsWithFamilies ).filter( ( strongsObjectNumber ) =>
+				strongsWithFamilies[ strongsObjectNumber ].roots?.includes(
+					strongsNumber
+				)
+		  )
+		: [];
+	const rootNumbers = strongsWithFamilies?.[ strongsNumber ]?.roots || [];
+
+	// Adds every one of these words to the words tray.
+	const addAll = ( numbers ) => {
+		dispatch( selectWord( { lemma: numbers.join( ' ' ), version } ) );
+	};
+
+	const getWordLinks = ( numbers ) => {
+		if ( ! numbers.length ) {
+			return t( 'None' );
+		}
+
 		return (
-			strongsWithFamilies &&
-			map(
-				strongsWithFamilies,
-				( strongsObjectData, strongsObjectNumber ) => {
-					if (
-						strongsObjectData.roots &&
-						strongsObjectData.roots.indexOf( strongsNumber ) > -1
-					) {
-						return (
-							<WordBlockLink
-								key={ strongsObjectNumber }
-								strongsNumber={ strongsObjectNumber }
-								version={ version }
-							/>
-						);
-					}
-				}
-			).filter( ( branches ) => branches )
-		);
-	};
-
-	const getBranches = () => {
-		const branchesData = getBranchesData();
-		if ( branchesData && branchesData.length > 0 ) {
-			return branchesData;
-		}
-
-		return t( 'None' );
-	};
-
-	const getRoots = () => {
-		if ( ! strongsWithFamilies || ! strongsWithFamilies[ strongsNumber ] ) {
-			return;
-		}
-
-		const rootsData = strongsWithFamilies[ strongsNumber ].roots;
-		if ( rootsData ) {
-			return rootsData.map( ( rootNumber, index ) => {
-				return (
+			<>
+				{ numbers.map( ( number ) => (
 					<WordBlockLink
-						key={ index }
-						strongsNumber={ rootNumber }
+						key={ number }
+						strongsNumber={ number }
 						version={ version }
 					/>
-				);
-			} );
-		}
-
-		return t( 'None' );
+				) ) }
+				{ numbers.length > 1 && (
+					<a
+						className={ styles.addAll }
+						onClick={ () => addAll( numbers ) }
+						title={ t( 'Add all' ) }
+						aria-label={ t( 'Add all' ) }
+						role="button"
+					>
+						<DocsAddOnSvg />
+					</a>
+				) }
+			</>
+		);
 	};
 
 	// Compared, akin and other linked words, both ways. A line only shows
@@ -146,11 +139,11 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 			<br />
 			<div>
 				<strong>{ t( 'Roots:' ) } </strong>
-				{ getRoots() }
+				{ strongsWithFamilies && getWordLinks( rootNumbers ) }
 			</div>
 			<div>
 				<strong>{ t( 'Branches:' ) } </strong>
-				{ getBranches() }
+				{ strongsWithFamilies && getWordLinks( branchNumbers ) }
 			</div>
 			{ getLinked( 'compare', t( 'Compare:' ) ) }
 			{ getLinked( 'akin', t( 'Akin to:' ) ) }

@@ -23,21 +23,24 @@ export function buildBranchIndex( families ) {
 }
 
 /**
- * Build a tree of roots and branches out from one word, breadth first, so
- * each word appears once, at the shallowest depth it can be reached.
+ * Build a tree of one word's roots, their roots and so on, and its branches,
+ * their branches and so on. A root's other branches and a branch's other roots
+ * are left out.
+ *
+ * It's built breadth first, so each word appears once, at the shallowest depth
+ * it can be reached.
  *
  * @param {string} start    Strong's number to start from.
- * @param {number} depth    How many steps out to follow.
  * @param {Object} families strongsObjectWithFamilies.
  * @param {Object} branches The result of buildBranchIndex( families ).
  * @return {Object} { id, relation: 'start'|'root'|'branch', children }.
  */
-export function buildWordTree( start, depth, families, branches ) {
+export function buildWordTree( start, families, branches ) {
 	const tree = { id: start, relation: 'start', children: [] };
 	const seen = new Set( [ start ] );
 	let level = [ tree ];
 
-	for ( let step = 0; step < depth && level.length; step++ ) {
+	while ( level.length ) {
 		const next = [];
 		level.forEach( ( node ) => {
 			const roots = [ ...( families[ node.id ]?.roots || [] ) ].sort(
@@ -51,6 +54,10 @@ export function buildWordTree( start, depth, families, branches ) {
 				] ),
 			];
 			neighbours.forEach( ( [ id, relation ] ) => {
+				// Only the start goes both ways.
+				if ( node !== tree && relation !== node.relation ) {
+					return;
+				}
 				if ( seen.has( id ) ) {
 					return;
 				}
@@ -67,30 +74,22 @@ export function buildWordTree( start, depth, families, branches ) {
 }
 
 /**
- * Lay a tree out upright: the starting word on the ground, every root one
- * level below the word it hangs from and every branch one level above it.
- * Following roots always goes down and following branches always goes up,
- * so a root's other branches come back up beside the words they branch from.
+ * Lay a tree out upright: the starting word on the ground, its roots below it,
+ * one level per step, and its branches above.
  *
  * Each word gets its own column, between its children's columns, so no two
- * words or their labels overlap however the levels zigzag.
+ * words or their labels overlap.
  *
  * @param {Object} tree                  The result of buildWordTree.
  * @param {Object} gaps
  * @param {number} gaps.levelGap   Distance between levels.
  * @param {number} gaps.siblingGap Distance between neighbouring columns.
- * @param {number=} gaps.startLabelWidth Room to leave right of the starting
- *                                       word for its label.
  * @return {Array} Flat list of { id, relation, depth, side, x, y, parent },
  *                 where side is 'up' for a branch, 'down' for a root and
  *                 null for the start.
  */
-export function layoutTree(
-	tree,
-	{ levelGap, siblingGap, startLabelWidth = 0 }
-) {
+export function layoutTree( tree, { levelGap, siblingGap } ) {
 	const nodes = [];
-	const labelColumns = Math.ceil( startLabelWidth / siblingGap );
 	let column = 0;
 	let startColumn = null;
 
@@ -114,10 +113,6 @@ export function layoutTree(
 				node.id
 			);
 		node.children.slice( 0, middle ).forEach( placeChild );
-		// A word back on the ground right of the start moves past its label.
-		if ( level === 0 && depth > 0 && startColumn !== null ) {
-			column = Math.max( column, startColumn + labelColumns + 1 );
-		}
 		placed.x = column++;
 		nodes.push( placed );
 		if ( depth === 0 ) {

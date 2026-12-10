@@ -57,11 +57,6 @@
 	cursor: pointer;
 }
 
-.depth {
-	display: inline-block;
-	min-width: 1ch;
-}
-
 .count {
 	color: var(--color-dimmed);
 }
@@ -116,6 +111,15 @@
 		stroke-width: 2;
 		vector-effect: non-scaling-stroke;
 	}
+}
+
+.leavers {
+	pointer-events: none;
+}
+
+// The highlighted path is drawn where the words will end up.
+.canvas[data-moving] .path {
+	display: none;
 }
 
 .node {

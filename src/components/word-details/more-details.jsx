@@ -11,6 +11,7 @@ import { getFamily, getLinkedWords } from '../../lib/word';
 import WordBlockLink from './word-block-link';
 import { useTranslate } from '../../lib/i18n';
 import { selectWord } from '../../actions';
+import AddSvg from '../svg/add';
 import styles from './styles.module.scss';
 
 const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
@@ -53,10 +54,13 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 				) ) }
 				{ numbers.length > 1 && (
 					<a
-						className={ styles.fakeLink }
+						className={ styles.addAll }
 						onClick={ () => addAll( numbers ) }
+						title={ t( 'Add all' ) }
+						aria-label={ t( 'Add all' ) }
+						role="button"
 					>
-						{ t( 'Add all' ) }
+						<AddSvg />
 					</a>
 				) }
 			</>

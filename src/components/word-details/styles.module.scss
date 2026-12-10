@@ -13,6 +13,17 @@
 	text-decoration: underline;
 }
 
+.add-all {
+	cursor: pointer;
+	display: inline-flex;
+	vertical-align: middle;
+
+	svg {
+		width: 18px;
+		height: 18px;
+	}
+}
+
 .visible {
 	height: auto;
 }

@@ -1,7 +1,7 @@
-import uniq from 'lodash/uniq';
-import forEach from 'lodash/forEach';
-import groupBy from 'lodash/groupBy';
-import orderBy from 'lodash/orderBy';
+import uniq from 'lodash/uniq.js';
+import forEach from 'lodash/forEach.js';
+import groupBy from 'lodash/groupBy.js';
+import orderBy from 'lodash/orderBy.js';
 import harmonised from '../data/harmonised.js';
 import bible from '../data/bible.js';
 

@@ -73,18 +73,31 @@ const UNSUPPORTED = {
 	G2467: [ 'G1942' ],
 };
 
-const COMPARE =
-	/^(compare|comp|confer|cf|see|than|(differing|distinguished|borrowed)\b.*)$/i;
+// Phrases that set a word beside another rather than derive it from one:
+// "in distinction from X", "(but not so precipitately as X)",
+// "interchangeable with X", "intermediate between X and Y", "similar to X",
+// "of similar name with X", "used as an alternate of X" and "(from the
+// margin for X)", a note on the reading rather than the derivation. A bare
+// "the alternate of X" stays a root: "from the alternate of X" is one.
+const SIDE_BY_SIDE =
+	'in distinction from|but not|interchangeable|by interchange for|intermediate between|(?:of )?similar(?:ly)?(?: \\w+)? (?:with|to)|used as an alternate of|the margin for';
+const COMPARE = new RegExp(
+	`^(compare|comp|confer|cf|see|than|(differing|distinguished|borrowed)\\b.*|${ SIDE_BY_SIDE })$`,
+	'i'
+);
 const AKIN = /^(akin|congener)$/i;
 // "differing from X" contrasts X rather than deriving from it, so it is read
 // as one cue before the plain "from" can match.
-const CUES =
-	/\b(compare|comp|confer|cf|see|than|akin|congener|(?:differing|distinguished|borrowed)(?:[\w ]{0,30}?)? from|from)\b/gi;
+const CUES = new RegExp(
+	`\\b(${ SIDE_BY_SIDE }|compare|comp|confer|cf|see|than|akin|congener|(?:differing|distinguished|borrowed)(?:[\\w ]{0,30}?)? from|from)\\b`,
+	'gi'
+);
 // A clause ends at a semicolon or a full stop, but not the one in "comp.".
 const CLAUSE_END = /;|(?<!\bcomp)\.\s/g;
 // Words that contrast everything up to the end of their brackets:
-// "(thus distinguished from X …; from Y …; and from Z …)".
-const CONTRAST = /\b(differing|distinguished|whereas)\b/i;
+// "(thus distinguished from X …; from Y …; and from Z …)", and "(the true
+// pointing … seems to be that of X)", a note on the vowels.
+const CONTRAST = /\b(differing|distinguished|whereas|pointing)\b/i;
 // Where the text has lost a number: "identical with  through the idea",
 // "from H5973 and  with a pronominal suffix".
 const HOLE = /\b(?:with|and|to)\s+(?=(?:through|with|and)\b)/g;
@@ -487,12 +500,29 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 }
 
 /**
- * @param {Object} entries { [ strongsNumber ]: { roots } }.
- * @return {Object} { [ strongsNumber ]: family }, where the family is the
- *                  word at the top of the chain of first roots. On a loop it
- *                  is the lowest-numbered word in the loop.
+ * Whether Strong's calls a word primitive ("a primitive root", "a primary
+ * verb"), so it heads its family even where a loop leads back to it.
+ *
+ * @param {Object=} word The word's Strong's entry.
+ * @return {boolean} Whether it is primitive.
  */
-export function computeFamilies( entries ) {
+export function isPrimitive( word ) {
+	return /^[\s;]*(?:a )?(?:primitive|primary)\b/i.test(
+		word?.derivation || ''
+	);
+}
+
+/**
+ * @param {Object}    entries   { [ strongsNumber ]: { roots } }.
+ * @param {Function=} primitive Whether a word is primitive.
+ * @return {Object} { [ strongsNumber ]: family }, where the family is the
+ *                  word at the top of the chain of first roots. On a loop,
+ *                  such as a primitive root "used only as denominative from"
+ *                  a noun that is itself from the root, it is the
+ *                  lowest-numbered primitive word in the loop, or the
+ *                  lowest-numbered word if none is primitive.
+ */
+export function computeFamilies( entries, primitive = () => false ) {
 	const families = {};
 	Object.keys( entries ).forEach( ( id ) => {
 		const path = [];
@@ -508,9 +538,8 @@ export function computeFamilies( entries ) {
 			}
 			current = next;
 		}
-		families[ id ] = path
-			.slice( path.indexOf( current ) )
-			.sort( byNumber )[ 0 ];
+		const loop = path.slice( path.indexOf( current ) ).sort( byNumber );
+		families[ id ] = loop.find( primitive ) || loop[ 0 ];
 	} );
 	return families;
 }
@@ -550,7 +579,9 @@ const main = () => {
 	const words = Object.fromEntries(
 		Object.entries( cleaned ).filter( ( [ id ] ) => parse( id ) )
 	);
-	const families = computeFamilies( words );
+	const families = computeFamilies( words, ( id ) =>
+		isPrimitive( greek[ id ] || dictionary[ id ] )
+	);
 	Object.keys( words ).forEach( ( id ) => {
 		cleaned[ id ] = { family: families[ id ], ...cleaned[ id ] };
 	} );

@@ -7,6 +7,7 @@ import {
 	cleanEntry,
 	computeFamilies,
 	greekXmlEntries,
+	isPrimitive,
 } from './clean-strongs-roots.js';
 
 const dictionary = {
@@ -220,6 +221,109 @@ test( 'computeFamilies stops on a loop instead of running forever', () => {
 	} );
 	assert.ok( [ 'H1', 'H2' ].includes( families.H1 ) );
 	assert.equal( families.H1, families.H2 );
+} );
+
+test( 'referenceKind reads words set beside another as compare', () => {
+	[
+		// H3027.
+		[
+			'a primitive word; in distinction from H3709 (כַּף), the closed one);',
+			'H3709',
+		],
+		// H982.
+		[
+			'a primitive root; properly, to hide for refuge (but not so precipitately as H2620 (חָסָה));',
+			'H2620',
+		],
+		// H5284.
+		[
+			'patrial from a place corresponding in name (but not identical) with H5279 (נַעֲמָה);',
+			'H5279',
+		],
+		// H539.
+		[
+			'a primitive root; (Isaiah 30:21; interchangeable with H541 (אָמַן), to go to the right hand)',
+			'H541',
+		],
+		// H5006.
+		[
+			'a primitive root; in Ecclesiastes 12:5, by interchange for H5132 (נוּץ), to bloom',
+			'H5132',
+		],
+		// G1722.
+		[
+			'a primary preposition denoting (fixed) position, i.e. a relation of rest (intermediate between G1519 (εἰς) and G1537 (ἐκ));',
+			'G1537',
+		],
+		// H757, H904 and H5508.
+		[
+			'patrial from another place (in Palestine) of similar name with H751 (אֶרֶךְ);',
+			'H751',
+		],
+		[ 'or בִּגְתָנָא; of similar derivation to H903 (בִּגְתָא);', 'H903' ],
+		[ 'similar to H5507 (סֹחֵרָה);', 'H5507' ],
+		// G5315.
+		[
+			'a primary verb (used as an alternate of G2068 (ἐσθίω) in certain tenses);',
+			'G2068',
+		],
+		// H973.
+		[
+			'a primitive root; to loath abhor, get hastily (from the margin for H926 (בָּהַל)).',
+			'H926',
+		],
+		// H3389.
+		[
+			'a dual (in allusion to its two main hills (the true pointing, at least of the former reading, seems to be that of H3390 (יְרוּשָׁלֵם))); probably from H3384 (יָרָה) and H7999 (שָׁלַם);',
+			'H3390',
+		],
+	].forEach( ( [ text, strongsNumber ] ) =>
+		assert.equal( referenceKind( text, strongsNumber ), 'compare', text )
+	);
+} );
+
+test( 'referenceKind still reads "from the alternate of" as a root', () => {
+	assert.equal(
+		referenceKind( 'from the alternate of G4098 (πίπτω);', 'G4098' ),
+		'root'
+	);
+} );
+
+test( 'referenceKind keeps a root after a comparison in the same entry', () => {
+	assert.equal(
+		referenceKind(
+			'a dual (in allusion to its two main hills (the true pointing seems to be that of H3390)); probably from H3384 (יָרָה);',
+			'H3384'
+		),
+		'root'
+	);
+} );
+
+test( 'isPrimitive reads "a primitive root" and "a primary verb"', () => {
+	assert.equal( isPrimitive( { derivation: 'a primitive root;' } ), true );
+	assert.equal(
+		isPrimitive( { derivation: '; a primitive root; meaning…' } ),
+		true
+	);
+	assert.equal( isPrimitive( { derivation: 'a primary verb;' } ), true );
+	assert.equal( isPrimitive( { derivation: 'from H4843 (מָרַר);' } ), false );
+	assert.equal( isPrimitive( undefined ), false );
+} );
+
+test( 'computeFamilies heads a loop with its primitive word', () => {
+	// H4843 is "a primitive root… used only as denominative from H4751",
+	// and H4751 is "from H4843".
+	const entries = {
+		H4751: { roots: [ 'H4843' ] },
+		H4843: { roots: [ 'H4751' ] },
+		H4752: { roots: [ 'H4751' ] },
+	};
+	const families = computeFamilies( entries, ( id ) => id === 'H4843' );
+	assert.deepEqual( families, {
+		H4751: 'H4843',
+		H4843: 'H4843',
+		H4752: 'H4843',
+	} );
 } );
 
 test( 'computeFamilies ignores roots that are not in the data', () => {

@@ -12512,7 +12512,6 @@ bible.Data.supportedVersions = {
 	},
 	spaBES2018eb: {
 		code: 'BES',
-		strongs: true,
 		language: 'es',
 		tongue: 'mx',
 		name: 'Español (Spanish) - La Biblia en Español Sencillo',

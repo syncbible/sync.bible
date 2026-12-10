@@ -75,8 +75,9 @@ const copyTree = ( nodes, edges, edgesClass ) => {
  *                                      data-node and stems a data-edge.
  * @param {Object}   options.leaversRef An empty group to fade words out in.
  * @param {string}   options.edgesClass Class for the group holding the stems.
- * @param {Object}   options.layout     The family's nodes, byId and bounds.
+ * @param {Object}   options.layout     The family's nodes and byId.
  *                                      Only changes with the family.
+ * @param {number[]} options.bounds     A view that fits everything.
  * @param {string}   options.strongs    The word to centre.
  * @param {number[]} options.viewBox    The view, or null before there is one.
  * @param {Function} options.setViewBox
@@ -87,6 +88,7 @@ export function useTreeMotion( {
 	leaversRef,
 	edgesClass,
 	layout,
+	bounds,
 	strongs,
 	viewBox,
 	setViewBox,
@@ -144,7 +146,7 @@ export function useTreeMotion( {
 		edgesRef.current = elementsById( svg, 'data-edge' );
 
 		const view = openingView(
-			layout.bounds,
+			bounds,
 			layout.byId[ strongs ],
 			svg.getBoundingClientRect(),
 			MAX_SCALE
@@ -194,6 +196,7 @@ export function useTreeMotion( {
 		glideTo( view );
 	}, [
 		layout,
+		bounds,
 		strongs,
 		svgRef,
 		leaversRef,

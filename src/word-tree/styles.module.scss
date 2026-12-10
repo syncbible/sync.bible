@@ -117,6 +117,21 @@
 	pointer-events: none;
 }
 
+// The selected word's other roots come and go with it.
+.otherRoot {
+	animation: appear 0.6s;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
+}
+
 // The highlighted path is drawn where the words will end up.
 .canvas[data-moving] .path {
 	display: none;

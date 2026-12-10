@@ -85,3 +85,59 @@ export function layoutTree( tree, { levelGap, siblingGap } ) {
 	} );
 	return nodes;
 }
+
+/**
+ * Find places for a word's roots other than the one it hangs from. Those in
+ * its family are in the tree already. The rest go on the level below the word,
+ * in the nearest columns with no word on that level.
+ *
+ * @param {string} id              The word.
+ * @param {Object} families        strongsObjectWithFamilies.
+ * @param {Array}  nodes           The result of layoutTree for its family.
+ * @param {Object} gaps            As given to layoutTree.
+ * @param {number} gaps.levelGap
+ * @param {number} gaps.siblingGap
+ * @return {Array} A list of { id, x, y, isInTree }.
+ */
+export function placeOtherRoots(
+	id,
+	families,
+	nodes,
+	{ levelGap, siblingGap }
+) {
+	const byId = Object.fromEntries(
+		nodes.map( ( node ) => [ node.id, node ] )
+	);
+	const word = byId[ id ];
+	const y = word.y + levelGap;
+	const taken = new Set(
+		nodes.filter( ( node ) => node.y === y ).map( ( node ) => node.x )
+	);
+
+	const nearestX = () => {
+		for ( let steps = 0; ; steps++ ) {
+			const x = [ steps, -steps ]
+				.map( ( step ) => word.x + step * siblingGap )
+				.find( ( place ) => ! taken.has( place ) );
+			if ( x !== undefined ) {
+				taken.add( x );
+				return x;
+			}
+		}
+	};
+
+	return [ ...new Set( families[ id ]?.roots ) ]
+		.filter(
+			( root ) => families[ root ] && root !== id && root !== word.parent
+		)
+		.map( ( root ) =>
+			byId[ root ]
+				? {
+						id: root,
+						x: byId[ root ].x,
+						y: byId[ root ].y,
+						isInTree: true,
+				  }
+				: { id: root, x: nearestX(), y, isInTree: false }
+		);
+}

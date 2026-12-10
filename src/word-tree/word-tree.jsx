@@ -3,7 +3,12 @@ import classnames from 'classnames';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
-import { buildFamilyTree, getFamilyOf, layoutTree } from '../lib/word-tree.js';
+import {
+	buildFamilyTree,
+	getFamilyOf,
+	layoutTree,
+	placeOtherRoots,
+} from '../lib/word-tree.js';
 import { getStrongsColor } from '../components/strongs-color.js';
 import stripPointing from '../lib/strip-pointing.js';
 import { centreOn } from '../lib/word-tree-motion.js';
@@ -15,6 +20,7 @@ import styles from './styles.module.scss';
 const LEVEL_GAP = 150;
 // Wide enough for a word's label, which sits level, centred on the word.
 const SIBLING_GAP = 110;
+const GAPS = { levelGap: LEVEL_GAP, siblingGap: SIBLING_GAP };
 // Height of a label above or below its word.
 const LABEL_SPACE = 30;
 const MARGIN = 40;
@@ -96,10 +102,10 @@ export default function WordTree() {
 		if ( ! data ) {
 			return null;
 		}
-		const nodes = layoutTree( buildFamilyTree( family, data.families ), {
-			levelGap: LEVEL_GAP,
-			siblingGap: SIBLING_GAP,
-		} );
+		const nodes = layoutTree(
+			buildFamilyTree( family, data.families ),
+			GAPS
+		);
 		const xs = nodes.map( ( node ) => node.x );
 		const ys = nodes.map( ( node ) => node.y );
 		// Labels reach half a column either side of their word.
@@ -119,11 +125,41 @@ export default function WordTree() {
 		};
 	}, [ data, family ] );
 
+	// The selected word's roots other than the one it hangs from.
+	const otherRoots = useMemo(
+		() =>
+			layout
+				? placeOtherRoots( strongs, data.families, layout.nodes, GAPS )
+				: [],
+		[ data, layout, strongs ]
+	);
+
+	// So that Fit includes them.
+	const bounds = useMemo( () => {
+		if ( ! layout ) {
+			return null;
+		}
+		const [ x, y, width, height ] = layout.bounds;
+		const reach = SIBLING_GAP / 2 + MARGIN;
+		const xs = otherRoots.map( ( root ) => root.x );
+		const left = Math.min( x, ...xs.map( ( rootX ) => rootX - reach ) );
+		const right = Math.max(
+			x + width,
+			...xs.map( ( rootX ) => rootX + reach )
+		);
+		const bottom = Math.max(
+			y + height,
+			...otherRoots.map( ( root ) => root.y + LABEL_SPACE + MARGIN )
+		);
+		return [ left, y, right - left, bottom - y ];
+	}, [ layout, otherRoots ] );
+
 	const { glideTo, stopGliding } = useTreeMotion( {
 		svgRef,
 		leaversRef,
 		edgesClass: styles.edges,
 		layout,
+		bounds,
 		strongs,
 		viewBox,
 		setViewBox,
@@ -216,16 +252,17 @@ export default function WordTree() {
 
 	const info = hovered || strongs;
 
-	// The line from the hovered or selected word down to the ground.
+	// The line from the hovered or selected word down to the ground. A root
+	// from another family is shown by the selected word's lines.
 	const path = useMemo( () => {
 		const ids = new Set();
-		let node = layout?.byId[ info ];
+		let node = layout?.byId[ info ] || layout?.byId[ strongs ];
 		while ( node ) {
 			ids.add( node.id );
 			node = layout.byId[ node.parent ];
 		}
 		return ids;
-	}, [ layout, info ] );
+	}, [ layout, info, strongs ] );
 
 	// So that hovering and panning don't redraw hundreds of words.
 	const drawing = useMemo( () => {
@@ -265,6 +302,13 @@ export default function WordTree() {
 								/>
 							);
 						} ) }
+					{ otherRoots.map( ( root ) => (
+						<path
+							key={ `${ strongs }-${ root.id }` }
+							className={ styles.otherRoot }
+							d={ stem( root, layout.byId[ strongs ] ) }
+						/>
+					) ) }
 				</g>
 				{ layout.nodes.map( ( node ) => {
 					const radius = nodeRadius(
@@ -310,9 +354,52 @@ export default function WordTree() {
 						</a>
 					);
 				} ) }
+				{ otherRoots
+					.filter( ( root ) => ! root.isInTree )
+					.map( ( root ) => {
+						const radius = nodeRadius(
+							data.families[ root.id ].count
+						);
+						return (
+							<a
+								key={ `${ strongs }-${ root.id }` }
+								href={ `?strongs=${ root.id }` }
+								className={ classnames(
+									styles.node,
+									styles.otherRoot
+								) }
+								data-root={ root.id }
+								transform={ `translate(${ root.x },${ root.y })` }
+								data-soil={ root.y >= 0 || undefined }
+								onClick={ ( event ) => {
+									event.preventDefault();
+									goToRef.current( root.id );
+								} }
+								onPointerEnter={ () => setHovered( root.id ) }
+								onPointerLeave={ () => setHovered( null ) }
+							>
+								<circle
+									r={ radius }
+									fill={ getStrongsColor(
+										parseInt( root.id.substring( 1 ), 10 )
+									) }
+								/>
+								<text
+									className={ styles.label }
+									y={ radius + 10 }
+									textAnchor="middle"
+									dominantBaseline="hanging"
+								>
+									{ `${ root.id } ${ stripPointing(
+										word( root.id ).lemma || ''
+									) }` }
+								</text>
+							</a>
+						);
+					} ) }
 			</>
 		);
-	}, [ layout, data, strongs ] );
+	}, [ layout, data, strongs, otherRoots ] );
 
 	const word = ( strongsNumber ) => data?.dictionary[ strongsNumber ] || {};
 	const infoWord = word( info );
@@ -347,7 +434,7 @@ export default function WordTree() {
 					<button
 						type="button"
 						className={ styles.button }
-						onClick={ () => layout && glideTo( layout.bounds ) }
+						onClick={ () => layout && glideTo( bounds ) }
 					>
 						Fit
 					</button>
@@ -363,7 +450,7 @@ export default function WordTree() {
 				<svg
 					ref={ svgRef }
 					className={ styles.canvas }
-					viewBox={ ( viewBox || layout.bounds ).join( ' ' ) }
+					viewBox={ ( viewBox || bounds ).join( ' ' ) }
 					onPointerDown={ onPointerDown }
 					onPointerMove={ onPointerMove }
 					onPointerUp={ onPointerUp }
@@ -376,6 +463,14 @@ export default function WordTree() {
 						aria-hidden="true"
 					/>
 					<g className={ styles.path } aria-hidden="true">
+						{ path.has( strongs ) &&
+							otherRoots.map( ( root ) => (
+								<path
+									key={ `${ strongs }-${ root.id }` }
+									className={ styles.otherRoot }
+									d={ stem( root, layout.byId[ strongs ] ) }
+								/>
+							) ) }
 						{ [ ...path ].map( ( id ) => {
 							const node = layout.byId[ id ];
 							const parent = layout.byId[ node.parent ];
@@ -455,7 +550,8 @@ export default function WordTree() {
 					) }
 					<p className={ styles.legend }>
 						Every word in the { family } family. Each grows up from
-						its first root in the family.
+						its first root in the family, and the selected word
+						shows all its roots.
 					</p>
 				</aside>
 			) }

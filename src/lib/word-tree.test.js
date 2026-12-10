@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildFamilyTree, getFamilyOf, layoutTree } from './word-tree.js';
+import {
+	buildFamilyTree,
+	getFamilyOf,
+	layoutTree,
+	placeOtherRoots,
+} from './word-tree.js';
 
 // A small made-up lexicon:
 //
@@ -139,4 +144,67 @@ test( 'layoutTree centres a word over its children', () => {
 		layout( 'G1' ).map( ( node ) => [ node.id, node ] )
 	);
 	assert.equal( ( byId.G3.x + byId.G10.x ) / 2, byId.G2.x );
+} );
+
+const otherRoots = ( id, lexicon = families ) => {
+	const family = getFamilyOf( id, lexicon );
+	const nodes = layoutTree( buildFamilyTree( family, lexicon ), GAPS );
+	return {
+		byId: Object.fromEntries( nodes.map( ( node ) => [ node.id, node ] ) ),
+		others: placeOtherRoots( id, lexicon, nodes, GAPS ),
+	};
+};
+
+test( 'a root in another family goes straight below the word', () => {
+	const { byId, others } = otherRoots( 'G3' );
+	assert.deepEqual( others, [
+		{ id: 'H5', x: byId.G3.x, y: byId.G3.y + 100, isInTree: false },
+	] );
+} );
+
+test( 'another root in the family stays where it is', () => {
+	const { byId, others } = otherRoots( 'G10' );
+	assert.deepEqual( others, [
+		{ id: 'G4', x: byId.G4.x, y: byId.G4.y, isInTree: true },
+	] );
+} );
+
+test( 'a word with no roots but its parent has no other roots', () => {
+	assert.deepEqual( otherRoots( 'G1' ).others, [] );
+	assert.deepEqual( otherRoots( 'G2' ).others, [] );
+	assert.deepEqual( otherRoots( 'G99999' ).others, [] );
+} );
+
+test( "several roots in other families don't land on words or each other", () => {
+	const many = {
+		G1: { family: 'G1' },
+		G2: { family: 'G1', roots: [ 'G1' ] },
+		G3: { family: 'G1', roots: [ 'G1', 'H1', 'H2', 'H3', 'H4' ] },
+		H1: { family: 'H1' },
+		H2: { family: 'H2' },
+		H3: { family: 'H3' },
+		H4: { family: 'H4' },
+	};
+	const { byId, others } = otherRoots( 'G3', many );
+	assert.deepEqual(
+		others.map( ( { id } ) => id ),
+		[ 'H1', 'H2', 'H3', 'H4' ]
+	);
+	// They're level with G1, the word below.
+	const row = [ byId.G1, ...others ];
+	row.forEach( ( { y } ) => assert.equal( y, 0 ) );
+	assert.equal( new Set( row.map( ( { x } ) => x ) ).size, 5 );
+	row.forEach( ( { x } ) => assert.equal( Math.abs( x % 20 ), 0 ) );
+} );
+
+test( 'roots that are missing, repeated or the word itself are left out', () => {
+	const odd = {
+		G1: { family: 'G1' },
+		G2: { family: 'G1', roots: [ 'G1', 'G2', 'G9', 'H1', 'H1' ] },
+		H1: { family: 'H1' },
+	};
+	assert.deepEqual(
+		otherRoots( 'G2', odd ).others.map( ( { id } ) => id ),
+		[ 'H1' ]
+	);
 } );

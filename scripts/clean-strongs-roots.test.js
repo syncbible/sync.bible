@@ -387,6 +387,44 @@ test( "verseLinks finds Strong's numbers made from verse numbers", () => {
 	);
 } );
 
+test( 'cleanEntry keeps a root filed by hand that a rule would compare', () => {
+	// τάλαντον is from τλάω, "equivalent to" φέρω, so the rule for
+	// "equivalent to X" would make φέρω a comparison.
+	const word = {
+		derivation:
+			'neuter of a presumed derivative of the original form of τλάω (to bear; equivalent to G5342);',
+	};
+	const words = { G5007: {}, G5342: {} };
+	assert.equal( referenceKind( word.derivation, 'G5342' ), 'compare' );
+	const cleaned = cleanEntry(
+		'G5007',
+		{ roots: [ 'G5342' ], count: 3 },
+		word,
+		words
+	);
+	assert.deepEqual( cleaned, { roots: [ 'G5342' ], count: 3 } );
+	assert.deepEqual( cleanEntry( 'G5007', cleaned, word, words ), cleaned );
+} );
+
+test( 'cleanEntry compares a link filed by hand that a rule would keep', () => {
+	const word = {
+		derivation:
+			'from H1924 (הֲדַר) and H5828 (עֵזֶר); Hadar (i.e. Hadad, H1908 (הֲדַד)) is his help; (i.e. Hadadezer, H1909 (הֲדַדְעֶזֶר))',
+	};
+	const words = { H1908: {}, H1909: {}, H1924: {}, H1928: {}, H5828: {} };
+	const cleaned = cleanEntry(
+		'H1928',
+		{ roots: [ 'H1924', 'H5828', 'H1908', 'H1909' ] },
+		word,
+		words
+	);
+	assert.deepEqual( cleaned, {
+		roots: [ 'H1924', 'H5828' ],
+		compare: [ 'H1908', 'H1909' ],
+	} );
+	assert.deepEqual( cleanEntry( 'H1928', cleaned, word, words ), cleaned );
+} );
+
 test( 'cleanEntry drops roots made from verse numbers', () => {
 	const cleaned = cleanEntry(
 		'H5612',

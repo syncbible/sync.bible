@@ -11,7 +11,7 @@ import { getFamily, getLinkedWords } from '../../lib/word';
 import WordBlockLink from './word-block-link';
 import { useTranslate } from '../../lib/i18n';
 import { selectWord } from '../../actions';
-import AddSvg from '../svg/add';
+import DocsAddOnSvg from '../svg/docs-add-on';
 import styles from './styles.module.scss';
 
 const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
@@ -60,7 +60,7 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 						aria-label={ t( 'Add all' ) }
 						role="button"
 					>
-						<AddSvg />
+						<DocsAddOnSvg />
 					</a>
 				) }
 			</>

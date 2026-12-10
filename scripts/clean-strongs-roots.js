@@ -114,11 +114,13 @@ export const AFFIXES = new Set( [
 // Phrases that set a word beside another rather than derive it from one:
 // "in distinction from X", "(but not so precipitately as X)",
 // "interchangeable with X", "intermediate between X and Y", "similar to X",
-// "of similar name with X", "used as an alternate of X" and "(from the
-// margin for X)", a note on the reading rather than the derivation. A bare
+// "of similar name with X", "used as an alternate of X", "(often in
+// connection with X, Y)", a note on the phrases a word is used in, and
+// "(from the margin for X)", a note on the reading rather than the
+// derivation. A bare
 // "the alternate of X" stays a root: "from the alternate of X" is one.
 const SIDE_BY_SIDE =
-	'in distinction from|but not|interchangeable|by interchange for|intermediate between|(?:of )?similar(?:ly)?(?: \\w+)? (?:with|to)|used as an alternate of|the margin for';
+	'in distinction from|but not|interchangeable|in connection with|by interchange for|intermediate between|(?:of )?similar(?:ly)?(?: \\w+)? (?:with|to)|used as an alternate of|the margin for';
 const COMPARE = new RegExp(
 	`^(compare|comp|confer|cf|see|than|(differing|distinguished|borrowed)\\b.*|${ SIDE_BY_SIDE })$`,
 	'i'

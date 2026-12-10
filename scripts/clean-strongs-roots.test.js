@@ -288,6 +288,19 @@ test( 'referenceKind reads words set beside another as compare', () => {
 		],
 		[ 'or בִּגְתָנָא; of similar derivation to H903 (בִּגְתָא);', 'H903' ],
 		[ 'similar to H5507 (סֹחֵרָה);', 'H5507' ],
+		// H1100, H6249 and H2661.
+		[
+			'from H1097 (בְּלִי) and H3276 (יַעַל);(often in connection with H376 (אִישׁ), H802 (אִשָּׁה), H1121 (בֵּן), etc.)',
+			'H802',
+		],
+		[
+			'apparently masculine plural construction of H6247 (עֶשֶׁת) in the sense of an afterthought (used only in connection with H6240 (עָשָׂר) in lieu of H259 (אֶחָד))',
+			'H6240',
+		],
+		[
+			'from H2658 (חָפַר); a hole; only in connection with H6512 (פֵּרָה), which ought rather to be joined as one word, thus חַפַרְפֵּרָה; by reduplication from H2658 (חָפַר);',
+			'H6512',
+		],
 		// G5315.
 		[
 			'a primary verb (used as an alternate of G2068 (ἐσθίω) in certain tenses);',

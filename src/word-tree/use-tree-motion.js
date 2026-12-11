@@ -53,6 +53,10 @@ const copyTree = ( nodes, edges, edgesClass ) => {
 			const copy = element.cloneNode( true );
 			// So it can't be tabbed to.
 			copy.removeAttribute( 'href' );
+			// So it isn't found in place of the word itself, if its tree comes
+			// back before it has faded.
+			copy.removeAttribute( 'data-node' );
+			copy.removeAttribute( 'data-edge' );
 			return copy;
 		} );
 	const stems = document.createElementNS( SVG, 'g' );

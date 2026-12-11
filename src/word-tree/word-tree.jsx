@@ -90,7 +90,11 @@ export default function WordTree() {
 	}, [ strongs ] );
 
 	useEffect( () => {
-		const onPopState = () => setStrongs( readUrl() );
+		const onPopState = () => {
+			// The hovered word may not be in the new tree to be left.
+			setHovered( null );
+			setStrongs( readUrl() );
+		};
 		window.addEventListener( 'popstate', onPopState );
 		return () => window.removeEventListener( 'popstate', onPopState );
 	}, [] );
@@ -231,7 +235,10 @@ export default function WordTree() {
 		// The hovered word may not be in the new tree to be left.
 		setHovered( null );
 		if ( strongsNumber === strongs ) {
-			glideTo( centreOn( layout.byId[ strongs ], viewBox ) );
+			// There's nothing to centre until the data has loaded.
+			if ( layout && viewBox ) {
+				glideTo( centreOn( layout.byId[ strongs ], viewBox ) );
+			}
 			return;
 		}
 		setStrongs( strongsNumber );
@@ -503,7 +510,14 @@ export default function WordTree() {
 			) }
 
 			{ data && (
-				<aside className={ styles.info }>
+				<aside
+					// A new word starts at the top.
+					key={ info }
+					className={ classnames(
+						styles.info,
+						hovered && styles.passThrough
+					) }
+				>
 					<h2>
 						{ info }{ ' ' }
 						<span className={ styles.lemma }>

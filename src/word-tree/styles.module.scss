@@ -175,8 +175,8 @@
 	line-height: 1.4;
 	max-height: 50vh;
 	overflow: auto;
+	overscroll-behavior: contain;
 	padding: 12px 14px;
-	pointer-events: none;
 	position: absolute;
 	right: 16px;
 	width: min(340px, calc(100% - 32px));
@@ -191,6 +191,12 @@
 	}
 }
 
+// A hovered word's details can grow over the word, which mustn't stop it being
+// hovered.
+.passThrough {
+	pointer-events: none;
+}
+
 .lemma {
 	font-weight: normal;
 }
@@ -201,10 +207,8 @@
 	font-style: italic;
 }
 
-// The panel lets clicks through to the tree, other than on its links.
 .relation a {
 	color: inherit;
-	pointer-events: auto;
 }
 
 .legend {

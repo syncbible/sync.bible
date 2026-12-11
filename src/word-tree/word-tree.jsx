@@ -312,7 +312,7 @@ export default function WordTree() {
 							onPointerLeave={ () => setHovered( null ) }
 						>
 							<circle
-								r={ isListed ? radius + 4 : radius }
+								r={ radius }
 								fill={ getStrongsColor(
 									parseInt( node.id.substring( 1 ), 10 )
 								) }
@@ -451,11 +451,9 @@ export default function WordTree() {
 									key={ id }
 									cx={ node.x }
 									cy={ node.y }
-									r={
-										nodeRadius(
-											data.families[ id ]?.count
-										) + ( words.includes( id ) ? 4 : 0 )
-									}
+									r={ nodeRadius(
+										data.families[ id ]?.count
+									) }
 								/>
 							);
 						} ) }

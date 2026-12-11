@@ -34,3 +34,20 @@ export const openingView = ( bounds, word, { width, height }, maxScale ) => {
 
 export const mixNumbers = ( from, to, amount ) =>
 	from.map( ( number, index ) => number + ( to[ index ] - number ) * amount );
+
+/**
+ * Work out where each word moves from when the words shown change. Words that
+ * weren't shown grow out of the word they hang from, or stay where they are if
+ * they don't hang from one.
+ *
+ * @param {Array} nodes The words to show, each after its parent.
+ * @param {Map}   shown Where the words shown before are: id => { x, y }.
+ * @return {Map} Where each word to show moves from: id => { x, y }.
+ */
+export function planMove( nodes, shown ) {
+	const from = new Map();
+	nodes.forEach( ( { id, parent, x, y } ) =>
+		from.set( id, shown.get( id ) || from.get( parent ) || { x, y } )
+	);
+	return from;
+}

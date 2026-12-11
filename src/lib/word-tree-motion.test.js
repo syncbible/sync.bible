@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { centreOn, mixNumbers, openingView } from './word-tree-motion.js';
+import {
+	centreOn,
+	mixNumbers,
+	openingView,
+	planMove,
+} from './word-tree-motion.js';
 
 test( 'centreOn centres a word without changing the zoom', () => {
 	assert.deepEqual(
@@ -39,4 +44,32 @@ test( 'openingView centres on the word in a family too tall to read', () => {
 		openingView( [ -300, -4000, 600, 4100 ], WORD, SIZE, 1.5 ),
 		[ -270, -600, 1200, 900 ]
 	);
+} );
+
+test( 'planMove moves words from where they were', () => {
+	const shown = new Map( [ [ 'G1', { x: 5, y: 10 } ] ] );
+	const from = planMove( [ { id: 'G1', parent: null, x: 0, y: 0 } ], shown );
+	assert.deepEqual( from.get( 'G1' ), { x: 5, y: 10 } );
+} );
+
+test( 'planMove grows new words out of the word they hang from', () => {
+	const nodes = [
+		{ id: 'G1', parent: null, x: 0, y: 0 },
+		{ id: 'G2', parent: 'G1', x: 20, y: -100 },
+		{ id: 'G3', parent: 'G2', x: 40, y: -200 },
+	];
+	const from = planMove( nodes, new Map( [ [ 'G1', { x: 5, y: 10 } ] ] ) );
+	assert.deepEqual( from.get( 'G2' ), { x: 5, y: 10 } );
+	// G3 hangs from G2, which is new too.
+	assert.deepEqual( from.get( 'G3' ), { x: 5, y: 10 } );
+} );
+
+test( 'planMove grows a new tree out of the ground where it stands', () => {
+	const nodes = [
+		{ id: 'H1', parent: null, x: 300, y: 0 },
+		{ id: 'H2', parent: 'H1', x: 320, y: -100 },
+	];
+	const from = planMove( nodes, new Map() );
+	assert.deepEqual( from.get( 'H1' ), { x: 300, y: 0 } );
+	assert.deepEqual( from.get( 'H2' ), { x: 300, y: 0 } );
 } );

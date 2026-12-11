@@ -5,7 +5,7 @@ import {
 	buildFamilyTree,
 	getFamilyOf,
 	layoutTree,
-	placeOtherRoots,
+	layoutWords,
 } from './word-tree.js';
 
 // A small made-up lexicon:
@@ -146,36 +146,93 @@ test( 'layoutTree centres a word over its children', () => {
 	assert.equal( ( byId.G3.x + byId.G10.x ) / 2, byId.G2.x );
 } );
 
-const otherRoots = ( id, lexicon = families ) => {
-	const family = getFamilyOf( id, lexicon );
-	const nodes = layoutTree( buildFamilyTree( family, lexicon ), GAPS );
+const layoutAll = ( words, lexicon = families ) => {
+	const { nodes, edges } = layoutWords( words, lexicon, GAPS );
 	return {
+		nodes,
+		edges: edges.map( ( { id } ) => id ),
 		byId: Object.fromEntries( nodes.map( ( node ) => [ node.id, node ] ) ),
-		others: placeOtherRoots( id, lexicon, nodes, GAPS ),
+		standIns: nodes
+			.filter( ( node ) => node.isStandIn )
+			.map( ( { id } ) => id ),
 	};
 };
 
+test( "layoutWords shows a word's family", () => {
+	const { nodes, edges } = layoutAll( [ 'G2' ] );
+	assert.deepEqual( nodes, layout( 'G1' ) );
+	assert.deepEqual( edges.sort(), [ 'G1-G2', 'G1-G4', 'G2-G10', 'G2-G3' ] );
+} );
+
 test( 'a root in another family goes straight below the word', () => {
-	const { byId, others } = otherRoots( 'G3' );
-	assert.deepEqual( others, [
-		{ id: 'H5', x: byId.G3.x, y: byId.G3.y + 100, isInTree: false },
-	] );
+	const { byId, edges, standIns } = layoutAll( [ 'G3' ] );
+	assert.deepEqual( standIns, [ 'H5' ] );
+	assert.equal( byId.H5.x, byId.G3.x );
+	assert.equal( byId.H5.y, byId.G3.y + 100 );
+	assert.equal( byId.H5.parent, 'G3' );
+	assert.ok( edges.includes( 'H5-G3' ) );
 } );
 
-test( 'another root in the family stays where it is', () => {
-	const { byId, others } = otherRoots( 'G10' );
-	assert.deepEqual( others, [
-		{ id: 'G4', x: byId.G4.x, y: byId.G4.y, isInTree: true },
-	] );
+test( 'another root in the family is joined where it is', () => {
+	const { standIns, edges } = layoutAll( [ 'G10' ] );
+	assert.deepEqual( standIns, [] );
+	assert.ok( edges.includes( 'G4-G10' ) );
 } );
 
-test( 'a word with no roots but its parent has no other roots', () => {
-	assert.deepEqual( otherRoots( 'G1' ).others, [] );
-	assert.deepEqual( otherRoots( 'G2' ).others, [] );
-	assert.deepEqual( otherRoots( 'G99999' ).others, [] );
+test( 'every word in the list shows all its roots', () => {
+	const { standIns, edges } = layoutAll( [ 'G3', 'G10' ] );
+	assert.deepEqual( standIns, [ 'H5' ] );
+	assert.ok( edges.includes( 'H5-G3' ) );
+	assert.ok( edges.includes( 'G4-G10' ) );
 } );
 
-test( "several roots in other families don't land on words or each other", () => {
+test( 'adding a word in the same family moves nothing', () => {
+	const before = layoutAll( [ 'G3' ] );
+	const after = layoutAll( [ 'G3', 'G10', 'G1' ] );
+	assert.deepEqual( after.nodes, before.nodes );
+} );
+
+test( "another word's family stands to the right, without moving any", () => {
+	const before = layoutAll( [ 'G2' ] );
+	const { byId } = layoutAll( [ 'G2', 'H6' ] );
+	before.nodes.forEach( ( node ) => {
+		assert.deepEqual( byId[ node.id ], node );
+		assert.ok( byId.H5.x > node.x );
+		assert.ok( byId.H6.x > node.x );
+	} );
+	assert.equal( byId.H5.y, 0 );
+	assert.equal( byId.H6.y, -100 );
+} );
+
+test( 'a root whose family is added is joined there instead', () => {
+	const { nodes, edges, standIns } = layoutAll( [ 'G3', 'H5' ] );
+	assert.deepEqual( standIns, [] );
+	assert.equal( nodes.filter( ( { id } ) => id === 'H5' ).length, 1 );
+	assert.ok( edges.includes( 'H5-G3' ) );
+	assert.ok( edges.includes( 'H5-H6' ) );
+} );
+
+test( 'a root of two words is shown once, joined to both', () => {
+	const shared = {
+		...families,
+		G4: { family: 'G1', roots: [ 'G1', 'H5' ] },
+	};
+	const { edges, standIns } = layoutAll( [ 'G3', 'G4' ], shared );
+	assert.deepEqual( standIns, [ 'H5' ] );
+	assert.ok( edges.includes( 'H5-G3' ) );
+	assert.ok( edges.includes( 'H5-G4' ) );
+} );
+
+test( 'an unknown word stands on its own', () => {
+	const { nodes, edges } = layoutAll( [ 'G99999' ] );
+	assert.deepEqual(
+		nodes.map( ( { id } ) => id ),
+		[ 'G99999' ]
+	);
+	assert.deepEqual( edges, [] );
+} );
+
+test( 'nothing lands on anything else, and parents come first', () => {
 	const many = {
 		G1: { family: 'G1' },
 		G2: { family: 'G1', roots: [ 'G1' ] },
@@ -184,17 +241,21 @@ test( "several roots in other families don't land on words or each other", () =>
 		H2: { family: 'H2' },
 		H3: { family: 'H3' },
 		H4: { family: 'H4' },
+		H5: { family: 'H4', roots: [ 'H4', 'H6', 'H7', 'H8' ] },
+		H6: { family: 'H6' },
+		H7: { family: 'H7' },
+		H8: { family: 'H8' },
 	};
-	const { byId, others } = otherRoots( 'G3', many );
-	assert.deepEqual(
-		others.map( ( { id } ) => id ),
-		[ 'H1', 'H2', 'H3', 'H4' ]
-	);
-	// They're level with G1, the word below.
-	const row = [ byId.G1, ...others ];
-	row.forEach( ( { y } ) => assert.equal( y, 0 ) );
-	assert.equal( new Set( row.map( ( { x } ) => x ) ).size, 5 );
-	row.forEach( ( { x } ) => assert.equal( Math.abs( x % 20 ), 0 ) );
+	const { nodes } = layoutAll( [ 'G3', 'H5' ], many );
+	assert.equal( nodes.length, 11 );
+	const places = nodes.map( ( { x, y } ) => `${ x },${ y }` );
+	assert.equal( new Set( places ).size, places.length );
+	nodes.forEach( ( { x } ) => assert.equal( Math.abs( x % 20 ), 0 ) );
+	const seen = new Set( [ null ] );
+	nodes.forEach( ( { id, parent } ) => {
+		assert.ok( seen.has( parent ), id );
+		seen.add( id );
+	} );
 } );
 
 test( 'roots that are missing, repeated or the word itself are left out', () => {
@@ -203,8 +264,7 @@ test( 'roots that are missing, repeated or the word itself are left out', () => 
 		G2: { family: 'G1', roots: [ 'G1', 'G2', 'G9', 'H1', 'H1' ] },
 		H1: { family: 'H1' },
 	};
-	assert.deepEqual(
-		otherRoots( 'G2', odd ).others.map( ( { id } ) => id ),
-		[ 'H1' ]
-	);
+	const { edges, standIns } = layoutAll( [ 'G2' ], odd );
+	assert.deepEqual( standIns, [ 'H1' ] );
+	assert.deepEqual( edges.sort(), [ 'G1-G2', 'H1-G2' ] );
 } );

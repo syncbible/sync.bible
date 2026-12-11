@@ -87,57 +87,107 @@ export function layoutTree( tree, { levelGap, siblingGap } ) {
 }
 
 /**
- * Find places for a word's roots other than the one it hangs from. Those in
- * its family are in the tree already. The rest go on the level below the word,
- * in the nearest columns with no word on that level.
+ * Lay out every word in the families of a list of words, and those words'
+ * roots.
  *
- * @param {string} id              The word.
- * @param {Object} families        strongsObjectWithFamilies.
- * @param {Array}  nodes           The result of layoutTree for its family.
- * @param {Object} gaps            As given to layoutTree.
- * @param {number} gaps.levelGap
- * @param {number} gaps.siblingGap
- * @return {Array} A list of { id, x, y, isInTree }.
+ * The families stand in a row along the ground. A root from a family that
+ * isn't shown goes on the level below its word, in the nearest column with no
+ * word on that level. Adding a word to the list doesn't move the trees that
+ * are there already.
+ *
+ * @param {Array}  words    Strong's numbers.
+ * @param {Object} families strongsObjectWithFamilies.
+ * @param {Object} gaps     As given to layoutTree.
+ * @return {Object} { nodes, edges }. The nodes are as from layoutTree, with
+ *                  isStandIn for a root from a family that isn't shown, whose
+ *                  parent is the word it's a root of. The edges join a word to
+ *                  each of its roots: { id, root, word }.
  */
-export function placeOtherRoots(
-	id,
-	families,
-	nodes,
-	{ levelGap, siblingGap }
-) {
-	const byId = Object.fromEntries(
-		nodes.map( ( node ) => [ node.id, node ] )
-	);
-	const word = byId[ id ];
-	const y = word.y + levelGap;
-	const taken = new Set(
-		nodes.filter( ( node ) => node.y === y ).map( ( node ) => node.x )
+export function layoutWords( words, families, gaps ) {
+	const { levelGap, siblingGap } = gaps;
+	const trees = new Map();
+	words.forEach( ( word ) => {
+		const family = getFamilyOf( word, families );
+		if ( ! trees.has( family ) ) {
+			trees.set(
+				family,
+				layoutTree( buildFamilyTree( family, families ), gaps )
+			);
+		}
+	} );
+	const inTrees = new Set(
+		[ ...trees.values() ].flat().map( ( node ) => node.id )
 	);
 
-	const nearestX = () => {
-		for ( let steps = 0; ; steps++ ) {
-			const x = [ steps, -steps ]
-				.map( ( step ) => word.x + step * siblingGap )
-				.find( ( place ) => ! taken.has( place ) );
-			if ( x !== undefined ) {
-				taken.add( x );
-				return x;
-			}
+	const byId = {};
+	const standIns = [];
+	const edges = [];
+	const addNode = ( node ) => {
+		byId[ node.id ] = node;
+	};
+	const addEdge = ( root, word ) =>
+		edges.push( { id: `${ root }-${ word }`, root, word } );
+
+	const plant = ( tree ) => {
+		const placed = Object.values( byId );
+		if ( placed.length ) {
+			const right = Math.max( ...placed.map( ( node ) => node.x ) );
+			const left = Math.min( ...tree.map( ( node ) => node.x ) );
+			// A column is left empty between trees.
+			const shift = right + 2 * siblingGap - left;
+			tree.forEach( ( node ) => {
+				node.x += shift;
+			} );
 		}
+		tree.forEach( ( node ) => {
+			addNode( node );
+			if ( node.parent ) {
+				addEdge( node.parent, node.id );
+			}
+		} );
 	};
 
-	return [ ...new Set( families[ id ]?.roots ) ]
-		.filter(
-			( root ) => families[ root ] && root !== id && root !== word.parent
-		)
-		.map( ( root ) =>
-			byId[ root ]
-				? {
-						id: root,
-						x: byId[ root ].x,
-						y: byId[ root ].y,
-						isInTree: true,
-				  }
-				: { id: root, x: nearestX(), y, isInTree: false }
+	const placeStandIn = ( id, word ) => {
+		const y = word.y + levelGap;
+		const taken = new Set(
+			Object.values( byId )
+				.filter( ( node ) => node.y === y )
+				.map( ( node ) => node.x )
 		);
+		let x;
+		for ( let steps = 0; x === undefined; steps++ ) {
+			x = [ steps, -steps ]
+				.map( ( step ) => word.x + step * siblingGap )
+				.find( ( place ) => ! taken.has( place ) );
+		}
+		const node = {
+			id,
+			depth: word.depth + 1,
+			parent: word.id,
+			x,
+			y,
+			isStandIn: true,
+		};
+		addNode( node );
+		standIns.push( node );
+	};
+
+	words.forEach( ( id ) => {
+		const tree = trees.get( getFamilyOf( id, families ) );
+		if ( ! byId[ id ] ) {
+			plant( tree );
+		}
+		const word = byId[ id ];
+		new Set( families[ id ]?.roots ).forEach( ( root ) => {
+			if ( ! families[ root ] || root === id || root === word.parent ) {
+				return;
+			}
+			if ( ! inTrees.has( root ) && ! byId[ root ] ) {
+				placeStandIn( root, word );
+			}
+			addEdge( root, id );
+		} );
+	} );
+
+	return { nodes: [ ...trees.values() ].flat().concat( standIns ), edges };
 }

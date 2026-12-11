@@ -76,14 +76,22 @@ test( "a compound hangs from its first root that's in its family", () => {
 	assert.deepEqual( ids( buildFamilyTree( 'G1', compound ) ), [] );
 } );
 
+test( 'words given room come first among their siblings', () => {
+	const tree = buildFamilyTree( 'G1', families, { G4: 1, G10: 2 } );
+	assert.deepEqual( ids( tree ), [ 'G4', 'G2' ] );
+	assert.deepEqual( ids( tree.children[ 1 ] ), [ 'G10', 'G3' ] );
+	assert.equal( tree.children[ 0 ].room, 1 );
+	assert.equal( tree.children[ 1 ].children[ 0 ].room, 2 );
+} );
+
 test( 'a family of one is a single word', () => {
 	const tree = buildFamilyTree( 'G7', families );
-	assert.deepEqual( tree, { id: 'G7', children: [] } );
+	assert.deepEqual( tree, { id: 'G7', room: 0, children: [] } );
 } );
 
 test( 'an unknown word is a single word', () => {
 	const tree = buildFamilyTree( 'G99999', families );
-	assert.deepEqual( tree, { id: 'G99999', children: [] } );
+	assert.deepEqual( tree, { id: 'G99999', room: 0, children: [] } );
 } );
 
 test( "a loop back to the family's head doesn't loop the tree", () => {
@@ -144,6 +152,25 @@ test( 'layoutTree centres a word over its children', () => {
 		layout( 'G1' ).map( ( node ) => [ node.id, node ] )
 	);
 	assert.equal( ( byId.G3.x + byId.G10.x ) / 2, byId.G2.x );
+} );
+
+test( 'layoutTree leaves empty columns beside a word given room', () => {
+	const lexicon = {
+		G1: { family: 'G1' },
+		G2: { family: 'G1', roots: [ 'G1' ] },
+		G4: { family: 'G1', roots: [ 'G1' ] },
+		G5: { family: 'G1', roots: [ 'G4' ] },
+	};
+	const nodes = layoutTree(
+		buildFamilyTree( 'G1', lexicon, { G5: 3 } ),
+		GAPS
+	);
+	const byId = Object.fromEntries(
+		nodes.map( ( node ) => [ node.id, node ] )
+	);
+	// Two empty columns, left of G5.
+	assert.equal( byId.G5.x - byId.G4.x, 60 );
+	assert.equal( byId.G4.x - byId.G1.x, 20 );
 } );
 
 const layoutAll = ( words, lexicon = families ) => {
@@ -267,4 +294,48 @@ test( 'roots that are missing, repeated or the word itself are left out', () => 
 	const { edges, standIns } = layoutAll( [ 'G2' ], odd );
 	assert.deepEqual( standIns, [ 'H1' ] );
 	assert.deepEqual( edges.sort(), [ 'G1-G2', 'H1-G2' ] );
+} );
+
+test( 'a word with roots in other families moves to the outside', () => {
+	// By number, G13 would be last of G2's branches, right of G2 itself.
+	const wide = {
+		...families,
+		G11: { family: 'G1', roots: [ 'G2' ] },
+		G12: { family: 'G1', roots: [ 'G2' ] },
+		G13: { family: 'G1', roots: [ 'G2', 'H5' ] },
+	};
+	const { byId } = layoutAll( [ 'G13' ], wide );
+	[ 'G2', 'G3', 'G10', 'G11', 'G12' ].forEach( ( id ) =>
+		assert.ok( byId[ id ].x > byId.G13.x, id )
+	);
+	// Its root from another family is straight below it.
+	assert.equal( byId.H5.x, byId.G13.x );
+} );
+
+test( 'a word with several roots in other families has room for them', () => {
+	const many = {
+		G1: { family: 'G1' },
+		G2: { family: 'G1', roots: [ 'G1' ] },
+		G3: { family: 'G1', roots: [ 'G1', 'H1', 'H2', 'H3' ] },
+		G4: { family: 'G1', roots: [ 'G1' ] },
+		H1: { family: 'H1' },
+		H2: { family: 'H2' },
+		H3: { family: 'H3' },
+	};
+	const { byId } = layoutAll( [ 'G3' ], many );
+	// In the empty columns left of G3, as nothing else is there.
+	assert.deepEqual(
+		[ 'H1', 'H2', 'H3' ].map( ( id ) => byId[ id ].x - byId.G3.x ),
+		[ 0, -20, -40 ]
+	);
+	assert.ok(
+		Object.values( byId ).every(
+			( { x, id } ) =>
+				[ 'H1', 'H2', 'H3', 'G3' ].includes( id ) || x > byId.G3.x
+		)
+	);
+} );
+
+test( 'a word with no roots in other families moves nothing', () => {
+	assert.deepEqual( layoutAll( [ 'G10' ] ).nodes, layout( 'G1' ) );
 } );

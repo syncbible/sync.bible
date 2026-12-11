@@ -17,11 +17,15 @@ export const getFamilyOf = ( strongsNumber, families ) =>
  * in the family, as a compound's prefix is in another: συγγενής, from σύν and
  * γένος, is in the family of γένος.
  *
- * @param {string} family   The word at the head of the family.
- * @param {Object} families strongsObjectWithFamilies.
- * @return {Object} { id, children }.
+ * @param {string}  family   The word at the head of the family.
+ * @param {Object}  families strongsObjectWithFamilies.
+ * @param {Object=} room     { [ strongsNumber ]: columns } for words that need
+ *                           room beside them. They come first among their
+ *                           siblings, so that nothing is between them and
+ *                           that room.
+ * @return {Object} { id, room, children }.
  */
-export function buildFamilyTree( family, families ) {
+export function buildFamilyTree( family, families, room = {} ) {
 	const branches = {};
 	Object.entries( families ).forEach( ( [ id, data ] ) => {
 		// The head can have a root too, where a loop leads back to it.
@@ -34,9 +38,16 @@ export function buildFamilyTree( family, families ) {
 		( branches[ root ] = branches[ root ] || [] ).push( id );
 	} );
 
+	const hasRoom = ( id ) => ( room[ id ] ? 0 : 1 );
 	const grow = ( id ) => ( {
 		id,
-		children: ( branches[ id ] || [] ).sort( byStrongsNumber ).map( grow ),
+		room: room[ id ] || 0,
+		children: ( branches[ id ] || [] )
+			.sort(
+				( a, b ) =>
+					hasRoom( a ) - hasRoom( b ) || byStrongsNumber( a, b )
+			)
+			.map( grow ),
 	} );
 	return grow( family );
 }
@@ -46,7 +57,8 @@ export function buildFamilyTree( family, families ) {
  * branches above, one level per step.
  *
  * Each word gets its own column, between its children's columns, so no two
- * words or their labels overlap.
+ * words or their labels overlap. A word given room has as many columns as
+ * that, it and the empty ones left of it.
  *
  * @param {Object} tree            The result of buildFamilyTree.
  * @param {Object} gaps
@@ -70,6 +82,7 @@ export function layoutTree( tree, { levelGap, siblingGap } ) {
 		const middle = Math.floor( node.children.length / 2 );
 		const placeChild = ( child ) => place( child, depth + 1, node.id );
 		node.children.slice( 0, middle ).forEach( placeChild );
+		column += Math.max( node.room - 1, 0 );
 		placed.x = column++;
 		nodes.push( placed );
 		node.children.slice( middle ).forEach( placeChild );
@@ -105,18 +118,32 @@ export function layoutTree( tree, { levelGap, siblingGap } ) {
  */
 export function layoutWords( words, families, gaps ) {
 	const { levelGap, siblingGap } = gaps;
-	const trees = new Map();
-	words.forEach( ( word ) => {
-		const family = getFamilyOf( word, families );
-		if ( ! trees.has( family ) ) {
-			trees.set(
-				family,
-				layoutTree( buildFamilyTree( family, families ), gaps )
-			);
-		}
-	} );
-	const inTrees = new Set(
-		[ ...trees.values() ].flat().map( ( node ) => node.id )
+	const shownFamilies = new Set(
+		words.map( ( word ) => getFamilyOf( word, families ) )
+	);
+	// The roots of each word that aren't in a family shown.
+	const outsideRoots = Object.fromEntries(
+		words.map( ( word ) => [
+			word,
+			[ ...new Set( families[ word ]?.roots ) ].filter(
+				( root ) =>
+					families[ root ] &&
+					! shownFamilies.has( getFamilyOf( root, families ) )
+			),
+		] )
+	);
+	// Room for them beside their word, so that their stems cross nothing.
+	const room = Object.fromEntries(
+		Object.entries( outsideRoots ).map( ( [ word, roots ] ) => [
+			word,
+			roots.length,
+		] )
+	);
+	const trees = new Map(
+		[ ...shownFamilies ].map( ( family ) => [
+			family,
+			layoutTree( buildFamilyTree( family, families, room ), gaps ),
+		] )
 	);
 
 	const byId = {};
@@ -147,25 +174,14 @@ export function layoutWords( words, families, gaps ) {
 		} );
 	};
 
-	const placeStandIn = ( id, word ) => {
-		const y = word.y + levelGap;
-		const taken = new Set(
-			Object.values( byId )
-				.filter( ( node ) => node.y === y )
-				.map( ( node ) => node.x )
-		);
-		let x;
-		for ( let steps = 0; x === undefined; steps++ ) {
-			x = [ steps, -steps ]
-				.map( ( step ) => word.x + step * siblingGap )
-				.find( ( place ) => ! taken.has( place ) );
-		}
+	// In the room left of the word.
+	const placeStandIn = ( id, word, index ) => {
 		const node = {
 			id,
 			depth: word.depth + 1,
 			parent: word.id,
-			x,
-			y,
+			x: word.x - index * siblingGap,
+			y: word.y + levelGap,
 			isStandIn: true,
 		};
 		addNode( node );
@@ -178,14 +194,16 @@ export function layoutWords( words, families, gaps ) {
 			plant( tree );
 		}
 		const word = byId[ id ];
+		outsideRoots[ id ].forEach( ( root, index ) => {
+			// A root of an earlier word is there already.
+			if ( ! byId[ root ] ) {
+				placeStandIn( root, word, index );
+			}
+		} );
 		new Set( families[ id ]?.roots ).forEach( ( root ) => {
-			if ( ! families[ root ] || root === id || root === word.parent ) {
-				return;
+			if ( families[ root ] && root !== id && root !== word.parent ) {
+				addEdge( root, id );
 			}
-			if ( ! inTrees.has( root ) && ! byId[ root ] ) {
-				placeStandIn( root, word );
-			}
-			addEdge( root, id );
 		} );
 	} );
 

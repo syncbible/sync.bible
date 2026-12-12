@@ -39,7 +39,10 @@ const fetchJson = async ( name ) => {
 	return response.json();
 };
 
-const nodeRadius = ( count = 1 ) => Math.min( 3 + Math.sqrt( count ) / 3, 14 );
+const nodeRadius = ( count = 1 ) => Math.min( 5 + Math.sqrt( count ) / 3, 16 );
+
+const wordColor = ( strongsNumber ) =>
+	getStrongsColor( parseInt( strongsNumber.substring( 1 ), 10 ) );
 
 export default function WordTree() {
 	// The words to show, and the one chosen last.
@@ -279,6 +282,8 @@ export default function WordTree() {
 						<path
 							key={ id }
 							data-edge={ id }
+							// The stem of the word, down to its root.
+							stroke={ wordColor( end ) }
 							d={ stem(
 								layout.byId[ root ],
 								layout.byId[ end ]
@@ -313,9 +318,7 @@ export default function WordTree() {
 						>
 							<circle
 								r={ radius }
-								fill={ getStrongsColor(
-									parseInt( node.id.substring( 1 ), 10 )
-								) }
+								fill={ wordColor( node.id ) }
 							/>
 							<text
 								className={ classnames(

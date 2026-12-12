@@ -29,7 +29,8 @@
  * A few links are filed by hand, after checking them against the Strong's
  * XML: typos, numbers the text writes as words, and links nothing supports.
  *
- * Each word's family is then the word at the top of its chain of first roots.
+ * Each word's family is then the word at the top of its chain of main roots:
+ * its first root that isn't a prefix or suffix (see AFFIXES).
  *
  * Run with: node scripts/clean-strongs-roots.js
  */
@@ -66,6 +67,32 @@ const WRITTEN_AS_WORDS = {
 	H8034: { H7760: 'roots' },
 };
 
+// Links whose phrasing is too rare to be worth a rule, mostly words an entry
+// names for how the word is used rather than where it comes from.
+const READ_BY_HAND = {
+	// "with H376 inserted", a longer form of the name.
+	H1145: { H376: 'compare' },
+	// "Hadar (i.e. Hadad, H1908) is his help; (i.e. Hadadezer, H1909)"
+	H1928: { H1908: 'compare', H1909: 'compare' },
+	// "(with H1004, a hospital)"
+	H2669: { H1004: 'compare' },
+	// "used … as a copula for the substantive verb (H1961)"
+	H3426: { H1961: 'compare' },
+	// "name of H4333", Mishael's Babylonian name.
+	H4336: { H4333: 'compare' },
+	// "understood as land (H776)"
+	H4420: { H776: 'compare' },
+	// "a gap; also H1187", Baal-peor.
+	H6465: { H1187: 'compare' },
+	// "the eve (G5610 being implied)"
+	G2073: { G5610: 'compare' },
+	// "used only (in the New Testament) before G3303"
+	G2229: { G3303: 'compare' },
+	// "the original form of (to bear; equivalent to G5342)": τάλαντον is
+	// from an old form of φέρω.
+	G5007: { G5342: 'roots' },
+};
+
 // Links in the old data that no copy of Strong's supports.
 const UNSUPPORTED = {
 	// Next to its real root, H4234.
@@ -73,18 +100,73 @@ const UNSUPPORTED = {
 	G2467: [ 'G1942' ],
 };
 
-const COMPARE =
-	/^(compare|comp|confer|cf|see|than|(differing|distinguished|borrowed)\b.*)$/i;
+// Words that compounds use as a prefix or suffix rather than as the word they
+// are built on. A compound's family follows its first root that isn't one of
+// these, so συγγενής (σύν + γένος) is in the family of γένος, not σύν. A word
+// whose roots are all affixes (καθάπερ, κατά + περ) keeps its first root.
+export const AFFIXES = new Set( [
+	// Greek prepositions.
+	'G303', // ἀνά
+	'G473', // ἀντί
+	'G575', // ἀπό
+	'G1223', // διά
+	'G1519', // εἰς
+	'G1537', // ἐκ
+	'G1722', // ἐν
+	'G1909', // ἐπί
+	'G2596', // κατά
+	'G3326', // μετά
+	'G3844', // παρά
+	'G4012', // περί
+	'G4253', // πρό
+	'G4314', // πρός
+	'G4862', // σύν
+	'G5228', // ὑπέρ
+	'G5259', // ὑπό
+	// Greek inseparable prefixes.
+	'G1', // ἀ- (negative, or of union)
+	'G1418', // δυσ-
+	'G2095', // εὐ-
+	// Greek enclitic suffixes.
+	'G1065', // -γε
+	'G1161', // -δε
+	'G4007', // -περ
+	'G5037', // -τε
+	// Hebrew negatives that begin names: Lo-ammi, Al-tashheth.
+	'H408', // אַל
+	'H3808', // לֹא
+] );
+
+// Phrases that set a word beside another rather than derive it from one:
+// "in distinction from X", "(but not so precipitately as X)",
+// "interchangeable with X", "intermediate between X and Y", "similar to X",
+// "of similar name with X", "used as an alternate of X", "(from the margin
+// for X)", a note on the reading rather than the derivation, comparisons of
+// form or use ("formed like X", "(like X)", "equivalent to X", "as in X",
+// "for alliteration with X", "by paronomasia with X") and notes on the
+// phrases a word is used in ("(often in connection with X, Y)", "sometimes
+// with X", "with or without X", "with the addition of X", "with ellipsis of
+// X", "an adjunct of X"). A bare
+// "the alternate of X" stays a root: "from the alternate of X" is one.
+const SIDE_BY_SIDE =
+	'in distinction from|but not|interchangeable|in connection with|like|(?<!an )equivalent to|as in|alliteration with|paronomasia with|(?:sometimes|also) with|with or without|with the addition of|ellipsis of|adjunct of|by interchange for|intermediate between|(?:of )?similar(?:ly)?(?: \\w+)? (?:with|to)|used as an alternate of|the margin for';
+const COMPARE = new RegExp(
+	`^(compare|comp|confer|cf|see|than|(differing|distinguished|borrowed)\\b.*|${ SIDE_BY_SIDE })$`,
+	'i'
+);
 const AKIN = /^(akin|congener)$/i;
 // "differing from X" contrasts X rather than deriving from it, so it is read
 // as one cue before the plain "from" can match.
-const CUES =
-	/\b(compare|comp|confer|cf|see|than|akin|congener|(?:differing|distinguished|borrowed)(?:[\w ]{0,30}?)? from|from)\b/gi;
+const CUES = new RegExp(
+	`\\b(${ SIDE_BY_SIDE }|compare|comp|confer|cf|see|than|akin|congener|(?:differing|distinguished|borrowed)(?:[\\w ]{0,30}?)? from|from)\\b`,
+	'gi'
+);
 // A clause ends at a semicolon or a full stop, but not the one in "comp.".
 const CLAUSE_END = /;|(?<!\bcomp)\.\s/g;
 // Words that contrast everything up to the end of their brackets:
-// "(thus distinguished from X …; from Y …; and from Z …)".
-const CONTRAST = /\b(differing|distinguished|whereas)\b/i;
+// "(thus distinguished from X …; from Y …; and from Z …)", and "(the true
+// pointing … seems to be that of X)", a note on the vowels.
+const CONTRAST = /\b(differing|distinguished|whereas|pointing)\b/i;
 // Where the text has lost a number: "identical with  through the idea",
 // "from H5973 and  with a pronominal suffix".
 const HOLE = /\b(?:with|and|to)\s+(?=(?:through|with|and)\b)/g;
@@ -279,6 +361,27 @@ const verseNumbers = ( text ) => {
 	return numbers;
 };
 
+const BOOKS =
+	'Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi';
+// The Hebrew text gives a verse's Hebrew numbering in brackets after the
+// English ("Psalm 4:6 [7]"), and the conversion turned some of those into
+// Strong's numbers: "(Psalm 4:6 (H7 (אֲבַד)))", "(Zechariah H12 (אַבְדָן))".
+const VERSE_LINK = new RegExp(
+	`(?:\\d\\s*:\\s*\\d+\\s*\\(|\\b(?:${ BOOKS })\\s+)([GH]\\d+)\\b`,
+	'g'
+);
+
+/**
+ * Strong's numbers in the text that were made from verse numbers.
+ *
+ * @param {string} text An entry's text.
+ * @return {Set<string>} The numbers, as written.
+ */
+export const verseLinks = ( text ) =>
+	new Set(
+		[ ...text.matchAll( VERSE_LINK ) ].map( ( match ) => match[ 1 ] )
+	);
+
 const plainText = ( xml ) =>
 	xml
 		.replace(
@@ -365,6 +468,7 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 	};
 
 	const verses = verseNumbers( text );
+	const fromVerses = verseLinks( text );
 	const holes = [ ...( word.derivation || '' ).matchAll( HOLE ) ].map(
 		( match ) => match.index + match[ 0 ].length
 	);
@@ -380,13 +484,16 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 		let strongsNumber = resolve( raw );
 		if (
 			! strongsNumber ||
+			fromVerses.has( raw ) ||
 			strongsNumber === id ||
 			placed.has( strongsNumber ) ||
 			UNSUPPORTED[ id ]?.includes( strongsNumber )
 		) {
 			return;
 		}
-		const writtenAsWord = WRITTEN_AS_WORDS[ id ]?.[ strongsNumber ];
+		const writtenAsWord =
+			WRITTEN_AS_WORDS[ id ]?.[ strongsNumber ] ||
+			READ_BY_HAND[ id ]?.[ strongsNumber ];
 		if ( writtenAsWord ) {
 			placed.set( strongsNumber, writtenAsWord );
 			spelling.set( strongsNumber, [] );
@@ -436,7 +543,11 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 	const derivation = word.derivation || '';
 	for ( const [ raw ] of derivation.matchAll( /\b[GH]\d+\b/g ) ) {
 		const strongsNumber = resolve( raw );
-		if ( ! strongsNumber || strongsNumber === id ) {
+		if (
+			! strongsNumber ||
+			strongsNumber === id ||
+			fromVerses.has( raw )
+		) {
 			continue;
 		}
 		const alternatives = spellingsOf( strongsNumber, raw );
@@ -487,30 +598,57 @@ export function cleanEntry( id, entry, word = {}, dictionary ) {
 }
 
 /**
- * @param {Object} entries { [ strongsNumber ]: { roots } }.
- * @return {Object} { [ strongsNumber ]: family }, where the family is the
- *                  word at the top of the chain of first roots. On a loop it
- *                  is the lowest-numbered word in the loop.
+ * Whether Strong's calls a word primitive ("a primitive root", "a primary
+ * verb"), so it heads its family even where a loop leads back to it.
+ *
+ * @param {Object=} word The word's Strong's entry.
+ * @return {boolean} Whether it is primitive.
  */
-export function computeFamilies( entries ) {
+export function isPrimitive( word ) {
+	return /^[\s;]*(?:a )?(?:primitive|primary)\b/i.test(
+		word?.derivation || ''
+	);
+}
+
+/**
+ * @param {Object}    entries   { [ strongsNumber ]: { roots } }.
+ * @param {Function=} primitive Whether a word is primitive.
+ * @param {Function=} isAffix   Whether a word is a prefix or suffix, which a
+ *                              compound's family doesn't follow while it has
+ *                              another root.
+ * @return {Object} { [ strongsNumber ]: family }, where the family is the
+ *                  word at the top of the chain of main roots: each word's
+ *                  first root that isn't an affix, or its first root if all
+ *                  are. On a loop,
+ *                  such as a primitive root "used only as denominative from"
+ *                  a noun that is itself from the root, it is the
+ *                  lowest-numbered primitive word in the loop, or the
+ *                  lowest-numbered word if none is primitive.
+ */
+export function computeFamilies(
+	entries,
+	primitive = () => false,
+	isAffix = () => false
+) {
 	const families = {};
 	Object.keys( entries ).forEach( ( id ) => {
 		const path = [];
 		let current = id;
 		while ( ! path.includes( current ) ) {
 			path.push( current );
-			const next = ( entries[ current ].roots || [] ).find(
+			const roots = ( entries[ current ].roots || [] ).filter(
 				( root ) => entries[ root ]
 			);
+			const next =
+				roots.find( ( root ) => ! isAffix( root ) ) || roots[ 0 ];
 			if ( ! next ) {
 				families[ id ] = current;
 				return;
 			}
 			current = next;
 		}
-		families[ id ] = path
-			.slice( path.indexOf( current ) )
-			.sort( byNumber )[ 0 ];
+		const loop = path.slice( path.indexOf( current ) ).sort( byNumber );
+		families[ id ] = loop.find( primitive ) || loop[ 0 ];
 	} );
 	return families;
 }
@@ -550,7 +688,11 @@ const main = () => {
 	const words = Object.fromEntries(
 		Object.entries( cleaned ).filter( ( [ id ] ) => parse( id ) )
 	);
-	const families = computeFamilies( words );
+	const families = computeFamilies(
+		words,
+		( id ) => isPrimitive( greek[ id ] || dictionary[ id ] ),
+		( id ) => AFFIXES.has( id )
+	);
 	Object.keys( words ).forEach( ( id ) => {
 		cleaned[ id ] = { family: families[ id ], ...cleaned[ id ] };
 	} );

@@ -13,6 +13,7 @@ export default defineConfig( {
 			input: {
 				main: resolve( import.meta.dirname, 'index.html' ),
 				wordgrid: resolve( import.meta.dirname, 'wordgrid/index.html' ),
+				wordtree: resolve( import.meta.dirname, 'wordtree/index.html' ),
 			},
 			output: {
 				// Hashed names, so a tab running an old version never gets a

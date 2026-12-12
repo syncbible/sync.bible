@@ -1,5 +1,6 @@
 // External
 import classnames from 'classnames';
+import tinycolor from 'tinycolor2';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
@@ -13,6 +14,7 @@ import {
 	writeWords,
 } from '../lib/word-list.js';
 import { getStrongsColor } from '../components/strongs-color.js';
+import RemoveSvg from '../components/svg/remove';
 import stripPointing from '../lib/strip-pointing.js';
 import { centreOn } from '../lib/word-tree-motion.js';
 import { stem } from './stem.js';
@@ -21,11 +23,11 @@ import styles from './styles.module.scss';
 
 // Room between levels for a word's label.
 const LEVEL_GAP = 150;
-// Wide enough for a word's label, which sits level, centred on the word.
-const SIBLING_GAP = 110;
+// Wide enough for a word's label, its number over its lemma, centred on it.
+const SIBLING_GAP = 80;
 const GAPS = { levelGap: LEVEL_GAP, siblingGap: SIBLING_GAP };
 // Height of a label above or below its word.
-const LABEL_SPACE = 30;
+const LABEL_SPACE = 45;
 const MARGIN = 40;
 // Room for the label of a word on its own.
 const MIN_WIDTH = 360;
@@ -298,9 +300,7 @@ export default function WordTree() {
 					// Those below ground or with a stem above them.
 					const isLabelBelow = node.depth === 0 || node.isStandIn;
 					const isListed = words.includes( node.id );
-					const label = `${ node.id } ${ stripPointing(
-						word( node.id ).lemma || ''
-					) }`;
+					const lemma = stripPointing( word( node.id ).lemma || '' );
 					return (
 						<a
 							key={ node.id }
@@ -336,7 +336,16 @@ export default function WordTree() {
 									isLabelBelow ? 'hanging' : 'auto'
 								}
 							>
-								{ label }
+								{ /* The number over the lemma. */ }
+								<tspan
+									x={ 0 }
+									dy={ isLabelBelow ? 0 : '-1.2em' }
+								>
+									{ node.id }
+								</tspan>
+								<tspan x={ 0 } dy="1.2em">
+									{ lemma }
+								</tspan>
 							</text>
 						</a>
 					);
@@ -394,30 +403,47 @@ export default function WordTree() {
 				</form>
 				{ data && words.length > 1 && (
 					<ul className={ styles.words }>
-						{ words.map( ( id ) => (
-							<li key={ id }>
-								<button
-									type="button"
-									aria-current={ id === strongs }
-									onClick={ () => goTo( id ) }
+						{ words.map( ( id ) => {
+							const colour = wordColor( id );
+							return (
+								<li
+									key={ id }
+									className={ styles.pill }
+									style={ {
+										background: colour,
+										color: tinycolor( colour ).isDark()
+											? '#fff'
+											: '#000',
+									} }
 								>
-									{ id }{ ' ' }
-									{ stripPointing( word( id ).lemma || '' ) }
-								</button>
-								<button
-									type="button"
-									aria-label={ `Remove ${ id }` }
-									onClick={ () =>
-										show( removeWord( list, id ) )
-									}
-								>
-									×
-								</button>
-							</li>
-						) ) }
-						<li className={ styles.clear }>
+									<button
+										type="button"
+										aria-current={ id === strongs }
+										onClick={ () => goTo( id ) }
+									>
+										{ stripPointing(
+											word( id ).lemma || ''
+										) }{ ' ' }
+										{ id }
+									</button>
+									<button
+										type="button"
+										className={ styles.removePill }
+										title={ `Remove ${ id }` }
+										aria-label={ `Remove ${ id }` }
+										onClick={ () =>
+											show( removeWord( list, id ) )
+										}
+									>
+										<RemoveSvg />
+									</button>
+								</li>
+							);
+						} ) }
+						<li>
 							<button
 								type="button"
+								className={ styles.button }
 								onClick={ () => show( clearWords( list ) ) }
 							>
 								Clear

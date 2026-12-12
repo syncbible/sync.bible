@@ -62,3 +62,9 @@ export const removeWord = ( list, word ) => {
 		current: list.current === word ? words.at( -1 ) : list.current,
 	};
 };
+
+// There's always a word to show, so the current one stays.
+export const clearWords = ( { current } ) => ( {
+	words: [ current ],
+	current,
+} );

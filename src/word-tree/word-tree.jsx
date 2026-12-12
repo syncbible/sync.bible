@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { getFamilyOf, layoutWords } from '../lib/word-tree.js';
 import {
 	addWord,
+	clearWords,
 	parseStrongs,
 	readWords,
 	removeWord,
@@ -224,14 +225,13 @@ export default function WordTree() {
 
 	const info = hovered || strongs;
 
-	// The lines from the hovered word down to the ground, or from all the words
-	// in the list, and to their roots.
+	// The lines from the hovered word down to the ground, and to its roots.
 	const path = useMemo( () => {
 		const ids = new Set();
 		if ( ! layout ) {
 			return { ids, edges: [] };
 		}
-		const ends = layout.byId[ hovered ] ? [ hovered ] : words;
+		const ends = layout.byId[ hovered ] ? [ hovered ] : [];
 		ends.forEach( ( end ) => {
 			let node = layout.byId[ end ];
 			while ( node ) {
@@ -250,7 +250,7 @@ export default function WordTree() {
 					ends.includes( word )
 			),
 		};
-	}, [ layout, hovered, words ] );
+	}, [ layout, hovered ] );
 
 	// So that hovering and panning don't redraw hundreds of words.
 	const drawing = useMemo( () => {
@@ -317,6 +317,9 @@ export default function WordTree() {
 							onPointerLeave={ () => setHovered( null ) }
 						>
 							<circle
+								className={
+									isListed ? styles.picked : undefined
+								}
 								r={ radius }
 								fill={ wordColor( node.id ) }
 							/>
@@ -412,6 +415,14 @@ export default function WordTree() {
 								</button>
 							</li>
 						) ) }
+						<li className={ styles.clear }>
+							<button
+								type="button"
+								onClick={ () => show( clearWords( list ) ) }
+							>
+								Clear
+							</button>
+						</li>
 					</ul>
 				) }
 			</header>

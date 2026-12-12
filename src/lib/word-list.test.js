@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { addWord, readWords, removeWord, writeWords } from './word-list.js';
+import {
+	addWord,
+	clearWords,
+	readWords,
+	removeWord,
+	writeWords,
+} from './word-list.js';
 
 const LIST = { words: [ 'G1', 'H2', 'G3' ], current: 'G3' };
 
@@ -73,4 +79,11 @@ test( 'removeWord makes the last word current if the current one goes', () => {
 test( 'removeWord keeps the only word', () => {
 	const only = { words: [ 'G1' ], current: 'G1' };
 	assert.deepEqual( removeWord( only, 'G1' ), only );
+} );
+
+test( 'clearWords keeps only the current word', () => {
+	assert.deepEqual( clearWords( { ...LIST, current: 'H2' } ), {
+		words: [ 'H2' ],
+		current: 'H2',
+	} );
 } );

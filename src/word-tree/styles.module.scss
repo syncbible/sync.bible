@@ -87,6 +87,11 @@
 			font-weight: bold;
 		}
 	}
+
+	.clear {
+		border-style: dashed;
+		color: var(--color-dimmed);
+	}
 }
 
 .count {
@@ -160,6 +165,12 @@
 		stroke: var(--background);
 		stroke-width: 1;
 		vector-effect: non-scaling-stroke;
+	}
+
+	// A word in the list.
+	.picked {
+		stroke: var(--color-bright);
+		stroke-width: 2;
 	}
 }
 

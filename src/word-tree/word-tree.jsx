@@ -109,6 +109,13 @@ export default function WordTree() {
 		visitedRef.current = true;
 	}, [ list ] );
 
+	// An error from typing is old news once there are words again.
+	useEffect( () => {
+		if ( words.length ) {
+			setTypedError( null );
+		}
+	}, [ words.length ] );
+
 	// Numbers in the address that aren't in Strong's are dropped once it's
 	// known which are, in place of the address rather than as a new one.
 	useEffect( () => {
@@ -211,18 +218,71 @@ export default function WordTree() {
 	}, [ hasCanvas, stopGliding ] );
 
 	// Details stay a moment after the word is left, so they can be reached.
+	// Whether the mouse is on the details, which keeps them whatever loses focus.
+	const isOverInfoRef = useRef( false );
 	const showInfo = ( id ) => {
 		clearTimeout( hideInfoRef.current );
+		// A word can't be under the details, so the mouse isn't on them.
+		isOverInfoRef.current = false;
 		setInfo( id );
 	};
 	const hideInfo = () => {
 		clearTimeout( hideInfoRef.current );
-		hideInfoRef.current = setTimeout( () => setInfo( null ), INFO_LINGER );
+		hideInfoRef.current = setTimeout( () => {
+			// Kept while they have the keyboard's focus, not a click's.
+			const active = document.activeElement;
+			const isTabbedTo =
+				infoRef.current?.contains( active ) &&
+				active.matches( ':focus-visible' );
+			if ( ! isOverInfoRef.current && ! isTabbedTo ) {
+				setInfo( null );
+			}
+		}, INFO_LINGER );
+	};
+	// Tab goes from a word into its details, and on from them to the next
+	// word, as they're beside it rather than after the tree.
+	const wordAt = ( id ) =>
+		svgRef.current?.querySelector( `[data-node="${ id }"]` );
+	const onWordKeyDown = ( event, id ) => {
+		const panel = infoRef.current;
+		if (
+			event.key === 'Tab' &&
+			! event.shiftKey &&
+			panel?.dataset.word === id
+		) {
+			event.preventDefault();
+			panel.focus();
+		}
+	};
+	const onInfoKeyDown = ( event ) => {
+		const panel = event.currentTarget;
+		const links = panel.querySelectorAll( 'a[href]' );
+		const active = panel.ownerDocument.activeElement;
+		const word = wordAt( info );
+		if ( event.key === 'Escape' ) {
+			word?.focus();
+		} else if ( event.key !== 'Tab' ) {
+			return;
+		} else if ( event.shiftKey ) {
+			if ( active === panel || active === links[ 0 ] ) {
+				event.preventDefault();
+				word?.focus();
+			}
+		} else if ( active === ( links[ links.length - 1 ] || panel ) ) {
+			const words = [
+				...svgRef.current.querySelectorAll( '[data-node]' ),
+			];
+			const next = words[ words.indexOf( word ) + 1 ];
+			if ( next ) {
+				event.preventDefault();
+				next.focus();
+			}
+		}
 	};
 	useEffect( () => () => clearTimeout( hideInfoRef.current ), [] );
 	// So that the drawing doesn't depend on them.
 	const infoHandlersRef = useRef();
-	infoHandlersRef.current = { showInfo, hideInfo };
+	infoHandlersRef.current = { showInfo, hideInfo, onWordKeyDown };
 
 	const onPointerDown = ( event ) => {
 		if ( event.target.closest( 'a' ) ) {
@@ -230,6 +290,7 @@ export default function WordTree() {
 		}
 		// Tapping away from a word puts its details away.
 		clearTimeout( hideInfoRef.current );
+		isOverInfoRef.current = false;
 		setInfo( null );
 		stopGliding();
 		dragRef.current = {
@@ -275,6 +336,9 @@ export default function WordTree() {
 
 	const onStart = ( event ) => {
 		event.preventDefault();
+		if ( ! typed.trim() ) {
+			return;
+		}
 		const value = parseStrongs( typed );
 		if ( ! value || ! data.dictionary[ value ] ) {
 			setTypedError( `${ typed.trim() } isn't a Strong's number` );
@@ -411,6 +475,12 @@ export default function WordTree() {
 								infoHandlersRef.current.showInfo( node.id )
 							}
 							onBlur={ () => infoHandlersRef.current.hideInfo() }
+							onKeyDown={ ( event ) =>
+								infoHandlersRef.current.onWordKeyDown(
+									event,
+									node.id
+								)
+							}
 						>
 							<circle
 								className={
@@ -557,7 +627,9 @@ export default function WordTree() {
 								size={ 7 }
 								autoFocus
 								aria-invalid={ !! typedError }
-								aria-describedby="typed-error"
+								aria-describedby={
+									typedError ? 'typed-error' : undefined
+								}
 							/>
 						</label>
 						{ typedError && (
@@ -696,8 +768,18 @@ export default function WordTree() {
 					key={ info }
 					className={ styles.info }
 					// They stay while the mouse or focus is on them.
-					onPointerEnter={ () => clearTimeout( hideInfoRef.current ) }
-					onPointerLeave={ hideInfo }
+					data-word={ info }
+					// Focused from its word, to scroll and reach its links.
+					tabIndex={ -1 }
+					onKeyDown={ onInfoKeyDown }
+					onPointerEnter={ () => {
+						clearTimeout( hideInfoRef.current );
+						isOverInfoRef.current = true;
+					} }
+					onPointerLeave={ () => {
+						isOverInfoRef.current = false;
+						hideInfo();
+					} }
 					onFocus={ () => clearTimeout( hideInfoRef.current ) }
 					onBlur={ hideInfo }
 				>

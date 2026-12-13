@@ -60,3 +60,14 @@ export const removeWord = ( list, word ) => {
 };
 
 export const clearWords = () => ( { words: [], current: null } );
+
+/**
+ * @param {Object}   list    The words, as from readWords.
+ * @param {Function} isKnown Whether a word is in Strong's.
+ * @return {Object} The list without unknown words, or the same list if there
+ *                  are none.
+ */
+export const keepKnown = ( list, isKnown ) =>
+	list.words
+		.filter( ( word ) => ! isKnown( word ) )
+		.reduce( removeWord, list );

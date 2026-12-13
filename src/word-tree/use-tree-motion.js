@@ -128,6 +128,11 @@ export function useTreeMotion( {
 	useLayoutEffect( () => {
 		const svg = svgRef.current;
 		if ( ! layout || ! svg ) {
+			// With no tree, the next one is drawn afresh, not grown from this.
+			shownRef.current.clear();
+			strongsRef.current = null;
+			nodesRef.current = new Map();
+			edgesRef.current = new Map();
 			return;
 		}
 		const shown = shownRef.current;

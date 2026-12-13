@@ -16,6 +16,7 @@ import {
 	addWord,
 	parseStrongs,
 	clearWords,
+	keepKnown,
 	readWords,
 	removeWord,
 	writeWords,
@@ -26,6 +27,7 @@ import CenterFocusWeak from '../components/svg/center-focus-weak';
 import RemoveSvg from '../components/svg/remove';
 import stripPointing from '../lib/strip-pointing.js';
 import { centreOn } from '../lib/word-tree-motion.js';
+import { chooseSide, placeBeside } from '../lib/place-beside.js';
 import { blendId, stem } from './stem.js';
 import { useTreeMotion } from './use-tree-motion.js';
 import styles from './styles.module.scss';
@@ -38,12 +40,11 @@ const GAPS = { levelGap: LEVEL_GAP, siblingGap: SIBLING_GAP };
 // Height of a label above or below its word.
 const LABEL_SPACE = 45;
 const MARGIN = 40;
-// Room between a word and its details, and around the edge of the tree.
-const INFO_GAP = 24;
-const INFO_MARGIN = 16;
-// The details' widest, and how narrow they may get to fit beside a word.
-const INFO_WIDTH = 480;
-const INFO_MIN_WIDTH = 260;
+// Room between a word and its details and around the edge of the tree, and
+// the details' widest and how narrow they may get to fit beside a word.
+const INFO_SIZES = { gap: 24, margin: 16, maxWidth: 480, minWidth: 260 };
+// Long enough to move the mouse from a word onto its details.
+const INFO_LINGER = 300;
 // Room for the label of a word on its own.
 const MIN_WIDTH = 360;
 
@@ -69,8 +70,12 @@ export default function WordTree() {
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
 	const [ hovered, setHovered ] = useState( null );
+	// The word whose details are shown: hovered, focused or tapped.
+	const [ info, setInfo ] = useState( null );
+	const hideInfoRef = useRef();
 	// A number typed to start again, once every word is cleared.
 	const [ typed, setTyped ] = useState( '' );
+	const [ typedError, setTypedError ] = useState( null );
 	const [ viewBox, setViewBox ] = useState( null );
 	const svgRef = useRef();
 	const leaversRef = useRef();
@@ -104,6 +109,24 @@ export default function WordTree() {
 		visitedRef.current = true;
 	}, [ list ] );
 
+	// Numbers in the address that aren't in Strong's are dropped once it's
+	// known which are, in place of the address rather than as a new one.
+	useEffect( () => {
+		if ( ! data ) {
+			return;
+		}
+		setList( ( current ) => {
+			const known = keepKnown(
+				current,
+				( id ) => !! data.dictionary[ id ]
+			);
+			if ( known !== current ) {
+				visitedRef.current = false;
+			}
+			return known;
+		} );
+	}, [ data ] );
+
 	useEffect( () => {
 		const onPopState = () => {
 			// The hovered word may not be in the new tree to be left.
@@ -114,14 +137,14 @@ export default function WordTree() {
 		return () => window.removeEventListener( 'popstate', onPopState );
 	}, [] );
 
-	// Only changes with the words shown, so that it's not drawn again for
-	// going back to one.
 	// The words from each word, found once for all.
 	const branches = useMemo(
 		() => data && getBranches( data.families ),
 		[ data ]
 	);
 
+	// Only changes with the words shown, so that it's not drawn again for
+	// going back to one.
 	const layout = useMemo( () => {
 		if ( ! data || ! words.length ) {
 			return null;
@@ -187,10 +210,27 @@ export default function WordTree() {
 		// The svg only exists once there's a layout.
 	}, [ hasCanvas, stopGliding ] );
 
+	// Details stay a moment after the word is left, so they can be reached.
+	const showInfo = ( id ) => {
+		clearTimeout( hideInfoRef.current );
+		setInfo( id );
+	};
+	const hideInfo = () => {
+		clearTimeout( hideInfoRef.current );
+		hideInfoRef.current = setTimeout( () => setInfo( null ), INFO_LINGER );
+	};
+	useEffect( () => () => clearTimeout( hideInfoRef.current ), [] );
+	// So that the drawing doesn't depend on them.
+	const infoHandlersRef = useRef();
+	infoHandlersRef.current = { showInfo, hideInfo };
+
 	const onPointerDown = ( event ) => {
 		if ( event.target.closest( 'a' ) ) {
 			return;
 		}
+		// Tapping away from a word puts its details away.
+		clearTimeout( hideInfoRef.current );
+		setInfo( null );
 		stopGliding();
 		dragRef.current = {
 			x: event.clientX,
@@ -236,19 +276,19 @@ export default function WordTree() {
 	const onStart = ( event ) => {
 		event.preventDefault();
 		const value = parseStrongs( typed );
-		if ( value ) {
-			setTyped( '' );
-			goTo( value );
+		if ( ! value || ! data.dictionary[ value ] ) {
+			setTypedError( `${ typed.trim() } isn't a Strong's number` );
+			return;
 		}
+		setTyped( '' );
+		setTypedError( null );
+		goTo( value );
 	};
 	// So that the drawing doesn't depend on the view.
 	const goToRef = useRef( goTo );
 	useEffect( () => {
 		goToRef.current = goTo;
 	} );
-
-	// Details only of the word the mouse is on.
-	const info = hovered;
 
 	// The lines from the hovered word down to the ground, and to its roots.
 	const path = useMemo( () => {
@@ -355,9 +395,22 @@ export default function WordTree() {
 							onClick={ ( event ) => {
 								event.preventDefault();
 								goToRef.current( node.id );
+								// A tap shows its details too, as there's no
+								// hovering on a touch screen.
+								infoHandlersRef.current.showInfo( node.id );
 							} }
-							onPointerEnter={ () => setHovered( node.id ) }
-							onPointerLeave={ () => setHovered( null ) }
+							onPointerEnter={ () => {
+								setHovered( node.id );
+								infoHandlersRef.current.showInfo( node.id );
+							} }
+							onPointerLeave={ () => {
+								setHovered( null );
+								infoHandlersRef.current.hideInfo();
+							} }
+							onFocus={ () =>
+								infoHandlersRef.current.showInfo( node.id )
+							}
+							onBlur={ () => infoHandlersRef.current.hideInfo() }
 						>
 							<circle
 								className={
@@ -425,40 +478,28 @@ export default function WordTree() {
 			const dot = svg
 				.querySelector( `[data-node="${ info }"] circle` )
 				?.getBoundingClientRect();
-			let left = area.left + INFO_MARGIN;
-			let top;
+			let isRight = true;
 			if ( dot ) {
-				// To the right of the word, or to its left if there's more
-				// room there, narrowed to fit if need be.
-				const roomRight =
-					area.right - INFO_MARGIN - dot.right - INFO_GAP;
-				const roomLeft = dot.left - INFO_GAP - area.left - INFO_MARGIN;
-				const isRight =
-					roomRight >= INFO_WIDTH || roomRight >= roomLeft;
-				const room = isRight ? roomRight : roomLeft;
-				panel.style.width = `${ Math.max(
-					Math.min( room, INFO_WIDTH ),
-					INFO_MIN_WIDTH
-				) }px`;
-				left = isRight
-					? dot.right + INFO_GAP
-					: dot.left - INFO_GAP - panel.offsetWidth;
-				top = dot.top + dot.height / 2 - INFO_GAP;
+				const side = chooseSide( dot, area, INFO_SIZES );
+				isRight = side.isRight;
+				panel.style.width = `${ side.width }px`;
 			}
-			const width = panel.offsetWidth;
-			const height = panel.offsetHeight;
-			top ??= area.bottom - INFO_MARGIN - height;
-			const clamp = ( value, min, max ) =>
-				Math.max( min, Math.min( value, max ) );
-			left = clamp(
-				left,
-				area.left + INFO_MARGIN,
-				area.right - INFO_MARGIN - width
-			);
-			top = clamp(
-				top,
-				area.top + INFO_MARGIN,
-				area.bottom - INFO_MARGIN - height
+			const size = {
+				width: panel.offsetWidth,
+				height: panel.offsetHeight,
+			};
+			// Without its word, in the bottom left corner.
+			const { left, top } = placeBeside(
+				dot || {
+					left: area.left,
+					right: area.left,
+					top: area.bottom,
+					height: 0,
+				},
+				isRight,
+				size,
+				area,
+				INFO_SIZES
 			);
 			panel.style.left = `${ left - page.left }px`;
 			panel.style.top = `${ top - page.top }px`;
@@ -508,14 +549,22 @@ export default function WordTree() {
 							Strong&apos;s number{ ' ' }
 							<input
 								value={ typed }
-								onChange={ ( event ) =>
-									setTyped( event.target.value )
-								}
+								onChange={ ( event ) => {
+									setTyped( event.target.value );
+									setTypedError( null );
+								} }
 								placeholder="G26"
 								size={ 7 }
 								autoFocus
+								aria-invalid={ !! typedError }
+								aria-describedby="typed-error"
 							/>
 						</label>
+						{ typedError && (
+							<span id="typed-error" className={ styles.error }>
+								{ typedError }
+							</span>
+						) }
 					</form>
 				) }
 				{ data && words.length > 0 && (
@@ -640,12 +689,17 @@ export default function WordTree() {
 				</button>
 			) }
 
-			{ data && info && (
+			{ data && layout?.byId[ info ] && (
 				<aside
 					ref={ infoRef }
 					// A new word starts at the top.
 					key={ info }
-					className={ classnames( styles.info, styles.passThrough ) }
+					className={ styles.info }
+					// They stay while the mouse or focus is on them.
+					onPointerEnter={ () => clearTimeout( hideInfoRef.current ) }
+					onPointerLeave={ hideInfo }
+					onFocus={ () => clearTimeout( hideInfoRef.current ) }
+					onBlur={ hideInfo }
 				>
 					<h2>
 						{ info }{ ' ' }

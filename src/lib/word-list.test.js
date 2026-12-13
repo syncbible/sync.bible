@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
 	addWord,
 	clearWords,
+	keepKnown,
 	readWords,
 	removeWord,
 	writeWords,
@@ -101,4 +102,28 @@ test( 'addWord adds a word to an empty list', () => {
 		words: [ 'G1' ],
 		current: 'G1',
 	} );
+} );
+
+test( 'keepKnown drops words that are not known', () => {
+	const isKnown = ( word ) => word !== 'H2';
+	assert.deepEqual( keepKnown( LIST, isKnown ), {
+		words: [ 'G1', 'G3' ],
+		current: 'G3',
+	} );
+	// The last known word becomes current if the current one goes.
+	assert.deepEqual(
+		keepKnown( { words: [ 'G1', 'H2' ], current: 'H2' }, isKnown ),
+		{ words: [ 'G1' ], current: 'G1' }
+	);
+	assert.deepEqual(
+		keepKnown( { words: [ 'H2' ], current: 'H2' }, isKnown ),
+		EMPTY
+	);
+} );
+
+test( 'keepKnown keeps the same list if every word is known', () => {
+	assert.equal(
+		keepKnown( LIST, () => true ),
+		LIST
+	);
 } );

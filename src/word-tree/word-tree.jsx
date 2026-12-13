@@ -25,6 +25,7 @@ import { getStrongsColor } from '../components/strongs-color.js';
 import DeleteForever from '../components/svg/delete-forever';
 import CenterFocusWeak from '../components/svg/center-focus-weak';
 import RemoveSvg from '../components/svg/remove';
+import Close from '../components/svg/close';
 import stripPointing from '../lib/strip-pointing.js';
 import { centreOn } from '../lib/word-tree-motion.js';
 import { chooseSide, placeBeside } from '../lib/place-beside.js';
@@ -254,9 +255,18 @@ export default function WordTree() {
 			panel.focus();
 		}
 	};
+	// Back to the word, if it was tabbed from, so the keyboard isn't lost.
+	const closeInfo = () => {
+		clearTimeout( hideInfoRef.current );
+		isOverInfoRef.current = false;
+		if ( infoRef.current?.contains( document.activeElement ) ) {
+			wordAt( info )?.focus( { preventScroll: true } );
+		}
+		setInfo( null );
+	};
 	const onInfoKeyDown = ( event ) => {
 		const panel = event.currentTarget;
-		const links = panel.querySelectorAll( 'a[href]' );
+		const links = panel.querySelectorAll( 'button, a[href]' );
 		const active = panel.ownerDocument.activeElement;
 		const word = wordAt( info );
 		if ( event.key === 'Escape' ) {
@@ -783,6 +793,18 @@ export default function WordTree() {
 					onFocus={ () => clearTimeout( hideInfoRef.current ) }
 					onBlur={ hideInfo }
 				>
+					<button
+						type="button"
+						className={ classnames(
+							styles.iconButton,
+							styles.closeInfo
+						) }
+						onClick={ closeInfo }
+						title="Close"
+						aria-label="Close"
+					>
+						<Close />
+					</button>
 					<h2>
 						{ info }{ ' ' }
 						<span className={ styles.lemma }>

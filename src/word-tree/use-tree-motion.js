@@ -228,6 +228,12 @@ export function useTreeMotion( {
 		}
 
 		if ( ! hasChanged ) {
+			// A move under way would go on drawing lines that may have gone,
+			// so it ends where it was going.
+			if ( svg.hasAttribute( 'data-moving' ) ) {
+				stopMovingRef.current();
+				draw( 1 );
+			}
 			return;
 		}
 		stopMovingRef.current();

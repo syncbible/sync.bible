@@ -337,6 +337,24 @@ test( 'a word with several roots in other families has room for them', () => {
 	);
 } );
 
+test( "adding a root's family moves no family that's there already", () => {
+	const many = {
+		// G3 is G1's only branch, so stands to its right.
+		G1: { family: 'G1' },
+		G3: { family: 'G1', roots: [ 'G1', 'H1', 'H2' ] },
+		H1: { family: 'H1' },
+		H2: { family: 'H2' },
+		G7: { family: 'G7' },
+	};
+	const before = layoutAll( [ 'G3', 'G7' ], many );
+	// H1's family takes the place of its stand-in below G3.
+	const after = layoutAll( [ 'G3', 'G7', 'H1' ], many );
+	[ 'G1', 'G3', 'G7' ].forEach( ( id ) =>
+		assert.equal( after.byId[ id ].x, before.byId[ id ].x, id )
+	);
+	assert.ok( after.byId.H1.x > before.byId.G7.x );
+} );
+
 test( 'a word with no roots in other families moves nothing', () => {
 	assert.deepEqual( layoutAll( [ 'G10' ] ).nodes, layout( 'G1' ) );
 } );

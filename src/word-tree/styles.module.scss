@@ -260,6 +260,22 @@
 		margin-bottom: 4px;
 	}
 
+	// Stays in the corner as the details scroll.
+	.closeInfo {
+		// Over the text it's scrolled past.
+		background: var(--background-smoke);
+		float: right;
+		height: 32px;
+		margin: -6px -8px 0 8px;
+		position: sticky;
+		top: -6px;
+		width: 32px;
+
+		svg {
+			fill: currentColor;
+		}
+	}
+
 	p + p {
 		margin-top: 6px;
 	}

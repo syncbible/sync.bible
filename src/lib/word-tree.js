@@ -147,11 +147,18 @@ export function layoutWords( words, families, gaps ) {
 			),
 		] )
 	);
-	// Room for them beside their word, so that their stems cross nothing.
+	// Room for them beside their word, so that their stems cross nothing. It's
+	// kept for every root from another family, shown or not, so that adding
+	// a root's family doesn't shrink it and move the families after.
 	const room = Object.fromEntries(
-		Object.entries( outsideRoots ).map( ( [ word, roots ] ) => [
+		words.map( ( word ) => [
 			word,
-			roots.length,
+			[ ...new Set( families[ word ]?.roots ) ].filter(
+				( root ) =>
+					families[ root ] &&
+					getFamilyOf( root, families ) !==
+						getFamilyOf( word, families )
+			).length,
 		] )
 	);
 	const trees = new Map(

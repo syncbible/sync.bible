@@ -154,6 +154,7 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 			</div>
 			<div>
 				<a
+					className={ styles.wordTreeLink }
 					href={ `wordtree/?strongs=${ strongsNumber }` }
 					target="_blank"
 					rel="noreferrer"

@@ -1,7 +1,12 @@
+@import "../components/shared-button-styles.scss";
+
+// The main app's text size.
 .page {
 	background: var(--background);
 	color: var(--color);
 	display: flex;
+	font-size: 1rem;
+	font-weight: 300;
 	flex-direction: column;
 	height: 100vh;
 	overflow: hidden;
@@ -14,8 +19,7 @@
 	background: var(--background-ui);
 	box-shadow: -10px 0 10px 0 var(--shadow);
 	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 20px;
+	gap: 12px 20px;
 	min-height: 60px;
 	padding: 8px 16px;
 	position: relative;
@@ -23,57 +27,43 @@
 }
 
 .home {
-	color: var(--color-dimmed);
-	font-size: 14px;
-	text-decoration: none;
+	display: flex;
+	flex-shrink: 0;
+
+	img {
+		height: 32px;
+		width: 32px;
+	}
 }
 
 .title {
-	font-size: 20px;
+	flex-shrink: 0;
+	white-space: nowrap;
+	font-size: 1.2em;
 	font-weight: 100;
 	letter-spacing: 0.02em;
 }
 
 .controls {
 	align-items: center;
+	flex-shrink: 0;
+	margin-left: auto;
 	display: flex;
-	flex-wrap: wrap;
-	font-size: 14px;
-	gap: 8px 16px;
-
-	label {
-		align-items: center;
-		display: flex;
-		gap: 6px;
-	}
+	gap: 8px;
 }
 
-.input,
-.button {
-	background: var(--background-ui);
-	border: 1px solid var(--mid);
-	box-shadow: none;
-	color: var(--color);
-	font: inherit;
-	font-weight: 300;
-	height: 36px;
-	padding: 0 10px;
-}
-
-.input {
-	text-indent: 0;
-}
-
-.button {
-	cursor: pointer;
+// The main app's icon buttons.
+.iconButton {
+	@extend %iconButton;
+	flex-shrink: 0;
+	height: 40px;
+	width: 40px;
 
 	&:hover {
 		background: var(--hover);
 	}
 }
 
-.input:focus-visible,
-.button:focus-visible,
 .words button:focus-visible {
 	outline: 2px solid var(--color);
 	outline-offset: 2px;
@@ -82,19 +72,14 @@
 .words {
 	align-items: center;
 	display: flex;
-	flex-wrap: wrap;
-	font-size: 14px;
+	flex: 0 1 auto;
 	gap: 4px;
 	list-style: none;
 	margin: 0;
-	max-height: 76px;
-	overflow: auto;
+	min-width: 0;
+	// One row beside the title, scrolling sideways when full.
+	overflow-x: auto;
 	padding: 0;
-	width: 100%;
-
-	.button {
-		height: 28px;
-	}
 }
 
 // The main app's word pills.
@@ -103,6 +88,7 @@
 	border-radius: 1em;
 	display: inline-flex;
 	flex-shrink: 0;
+	font-size: 0.9em;
 	gap: 2px;
 	padding: 2px 4px 2px 10px;
 	white-space: nowrap;
@@ -115,10 +101,6 @@
 		font: inherit;
 		font-weight: 300;
 		padding: 0;
-
-		&[aria-current="true"] {
-			font-weight: 600;
-		}
 	}
 }
 
@@ -147,6 +129,21 @@
 
 .message {
 	padding: 16px;
+}
+
+// In the header, once every word is cleared.
+.start {
+	flex-shrink: 0;
+
+	input {
+		background: var(--background-ui);
+		border: 1px solid var(--mid);
+		color: var(--color);
+		font: inherit;
+		margin-left: 6px;
+		padding: 4px 8px;
+		width: auto;
+	}
 }
 
 .canvas {
@@ -242,20 +239,18 @@
 	background: var(--background-smoke);
 	border: 1px solid var(--mid);
 	border-radius: 6px;
-	bottom: 16px;
 	box-shadow: 0 2px 8px var(--shadow);
-	font-size: 13px;
 	line-height: 1.4;
 	max-height: 50vh;
 	overflow: auto;
 	overscroll-behavior: contain;
 	padding: 12px 14px;
-	left: 16px;
+	// Placed beside its word.
 	position: absolute;
-	width: min(340px, calc(100% - 32px));
+	width: min(480px, calc(100% - 32px));
 
 	h2 {
-		font-size: 16px;
+		font-size: 1.2em;
 		margin-bottom: 4px;
 	}
 
@@ -289,4 +284,30 @@
 	color: var(--color-dimmed);
 	margin-top: 10px;
 	padding-top: 8px;
+}
+
+// Over the tree, opposite the details.
+.fit {
+	bottom: 16px;
+	position: absolute;
+	right: 16px;
+	// Above the details, which can sit over it.
+	z-index: 1;
+
+	svg {
+		height: 40px;
+		width: 40px;
+	}
+}
+
+// Too narrow for the words beside the title, so they get their own row.
+@media (max-width: 600px) {
+	.header {
+		flex-wrap: wrap;
+	}
+
+	.words {
+		order: 1;
+		width: 100%;
+	}
 }

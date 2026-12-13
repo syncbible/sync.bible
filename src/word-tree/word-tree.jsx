@@ -1,23 +1,32 @@
 // External
 import classnames from 'classnames';
 import tinycolor from 'tinycolor2';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	Fragment,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 
 // Internal
-import { getFamilyOf, layoutWords } from '../lib/word-tree.js';
+import { getBranches, getFamilyOf, layoutWords } from '../lib/word-tree.js';
 import {
 	addWord,
-	clearWords,
 	parseStrongs,
+	clearWords,
 	readWords,
 	removeWord,
 	writeWords,
 } from '../lib/word-list.js';
 import { getStrongsColor } from '../components/strongs-color.js';
+import DeleteForever from '../components/svg/delete-forever';
+import CenterFocusWeak from '../components/svg/center-focus-weak';
 import RemoveSvg from '../components/svg/remove';
 import stripPointing from '../lib/strip-pointing.js';
 import { centreOn } from '../lib/word-tree-motion.js';
-import { stem } from './stem.js';
+import { blendId, stem } from './stem.js';
 import { useTreeMotion } from './use-tree-motion.js';
 import styles from './styles.module.scss';
 
@@ -29,6 +38,12 @@ const GAPS = { levelGap: LEVEL_GAP, siblingGap: SIBLING_GAP };
 // Height of a label above or below its word.
 const LABEL_SPACE = 45;
 const MARGIN = 40;
+// Room between a word and its details, and around the edge of the tree.
+const INFO_GAP = 24;
+const INFO_MARGIN = 16;
+// The details' widest, and how narrow they may get to fit beside a word.
+const INFO_WIDTH = 480;
+const INFO_MIN_WIDTH = 260;
 // Room for the label of a word on its own.
 const MIN_WIDTH = 360;
 
@@ -51,13 +66,15 @@ export default function WordTree() {
 	// The words to show, and the one chosen last.
 	const [ list, setList ] = useState( readUrl );
 	const { words, current: strongs } = list;
-	const [ input, setInput ] = useState( strongs );
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
 	const [ hovered, setHovered ] = useState( null );
+	// A number typed to start again, once every word is cleared.
+	const [ typed, setTyped ] = useState( '' );
 	const [ viewBox, setViewBox ] = useState( null );
 	const svgRef = useRef();
 	const leaversRef = useRef();
+	const infoRef = useRef();
 	const dragRef = useRef( null );
 
 	useEffect( () => {
@@ -85,7 +102,6 @@ export default function WordTree() {
 			);
 		}
 		visitedRef.current = true;
-		setInput( list.current );
 	}, [ list ] );
 
 	useEffect( () => {
@@ -100,8 +116,14 @@ export default function WordTree() {
 
 	// Only changes with the words shown, so that it's not drawn again for
 	// going back to one.
+	// The words from each word, found once for all.
+	const branches = useMemo(
+		() => data && getBranches( data.families ),
+		[ data ]
+	);
+
 	const layout = useMemo( () => {
-		if ( ! data ) {
+		if ( ! data || ! words.length ) {
 			return null;
 		}
 		const { nodes, edges } = layoutWords( words, data.families, GAPS );
@@ -210,22 +232,23 @@ export default function WordTree() {
 		setList( newList );
 	};
 	const goTo = ( strongsNumber ) => show( addWord( list, strongsNumber ) );
+
+	const onStart = ( event ) => {
+		event.preventDefault();
+		const value = parseStrongs( typed );
+		if ( value ) {
+			setTyped( '' );
+			goTo( value );
+		}
+	};
 	// So that the drawing doesn't depend on the view.
 	const goToRef = useRef( goTo );
 	useEffect( () => {
 		goToRef.current = goTo;
 	} );
 
-	const onSubmit = ( event ) => {
-		event.preventDefault();
-		const value = parseStrongs( input );
-		if ( value ) {
-			// Typing a word starts again from it.
-			show( { words: [ value ], current: value } );
-		}
-	};
-
-	const info = hovered || strongs;
+	// Details only of the word the mouse is on.
+	const info = hovered;
 
 	// The lines from the hovered word down to the ground, and to its roots.
 	const path = useMemo( () => {
@@ -281,16 +304,36 @@ export default function WordTree() {
 				</g>
 				<g className={ styles.edges }>
 					{ layout.edges.map( ( { id, root, word: end } ) => (
-						<path
-							key={ id }
-							data-edge={ id }
-							// The stem of the word, down to its root.
-							stroke={ wordColor( end ) }
-							d={ stem(
-								layout.byId[ root ],
-								layout.byId[ end ]
-							) }
-						/>
+						<Fragment key={ id }>
+							{ /* From the root's colour to the word's. */ }
+							<linearGradient
+								id={ blendId( id ) }
+								gradientUnits="userSpaceOnUse"
+								x1={ 0 }
+								x2={ 0 }
+								y1={ layout.byId[ root ].y }
+								y2={ layout.byId[ end ].y }
+							>
+								<stop stopColor={ wordColor( root ) } />
+								<stop
+									offset={ 1 }
+									stopColor={ wordColor( end ) }
+								/>
+							</linearGradient>
+							<path
+								data-edge={ id }
+								// The stem of the word, down to its root. Its
+								// copy when it fades out has no blend, so falls
+								// back to the word's colour.
+								stroke={ `url(#${ blendId( id ) }) ${ wordColor(
+									end
+								) }` }
+								d={ stem(
+									layout.byId[ root ],
+									layout.byId[ end ]
+								) }
+							/>
+						</Fragment>
 					) ) }
 				</g>
 				{ layout.nodes.map( ( node ) => {
@@ -366,42 +409,116 @@ export default function WordTree() {
 				),
 		  ]
 		: [];
+	// Sits the details beside their word, kept within the tree. Words are
+	// moved without rendering, so while they move it follows them each frame.
+	useLayoutEffect( () => {
+		const panel = infoRef.current;
+		const svg = svgRef.current;
+		if ( ! panel || ! svg ) {
+			return;
+		}
+		let frame;
+		let frames = 0;
+		const place = () => {
+			const area = svg.getBoundingClientRect();
+			const page = panel.offsetParent.getBoundingClientRect();
+			const dot = svg
+				.querySelector( `[data-node="${ info }"] circle` )
+				?.getBoundingClientRect();
+			let left = area.left + INFO_MARGIN;
+			let top;
+			if ( dot ) {
+				// To the right of the word, or to its left if there's more
+				// room there, narrowed to fit if need be.
+				const roomRight =
+					area.right - INFO_MARGIN - dot.right - INFO_GAP;
+				const roomLeft = dot.left - INFO_GAP - area.left - INFO_MARGIN;
+				const isRight =
+					roomRight >= INFO_WIDTH || roomRight >= roomLeft;
+				const room = isRight ? roomRight : roomLeft;
+				panel.style.width = `${ Math.max(
+					Math.min( room, INFO_WIDTH ),
+					INFO_MIN_WIDTH
+				) }px`;
+				left = isRight
+					? dot.right + INFO_GAP
+					: dot.left - INFO_GAP - panel.offsetWidth;
+				top = dot.top + dot.height / 2 - INFO_GAP;
+			}
+			const width = panel.offsetWidth;
+			const height = panel.offsetHeight;
+			top ??= area.bottom - INFO_MARGIN - height;
+			const clamp = ( value, min, max ) =>
+				Math.max( min, Math.min( value, max ) );
+			left = clamp(
+				left,
+				area.left + INFO_MARGIN,
+				area.right - INFO_MARGIN - width
+			);
+			top = clamp(
+				top,
+				area.top + INFO_MARGIN,
+				area.bottom - INFO_MARGIN - height
+			);
+			panel.style.left = `${ left - page.left }px`;
+			panel.style.top = `${ top - page.top }px`;
+			frames++;
+			// The words may only start moving after this.
+			if ( frames < 3 || svg.hasAttribute( 'data-moving' ) ) {
+				frame = requestAnimationFrame( place );
+			}
+		};
+		place();
+		window.addEventListener( 'resize', place );
+		return () => {
+			cancelAnimationFrame( frame );
+			window.removeEventListener( 'resize', place );
+		};
+	} );
+
 	const infoRoots = data?.families[ info ]?.roots || [];
+	const infoBranches = branches?.[ info ] || [];
+	// Links that add each word to the tree.
+	const wordLinks = ( ids ) =>
+		ids.map( ( id, index ) => (
+			<Fragment key={ id }>
+				{ index > 0 && ', ' }
+				<a
+					href={ `?strongs=${ id }` }
+					onClick={ ( event ) => {
+						event.preventDefault();
+						goTo( id );
+					} }
+				>
+					{ id } { stripPointing( word( id ).lemma || '' ) }
+				</a>
+			</Fragment>
+		) );
 
 	return (
 		<div className={ styles.page }>
 			<header className={ styles.header }>
-				<a className={ styles.home } href="../">
-					sync.bible
+				<a className={ styles.home } href="../" title="sync.bible">
+					<img src="../syncbible.svg" alt="sync.bible" />
 				</a>
 				<h1 className={ styles.title }>Word tree</h1>
-				<form className={ styles.controls } onSubmit={ onSubmit }>
-					<label>
-						Strong&apos;s number{ ' ' }
-						<input
-							className={ styles.input }
-							value={ input }
-							onChange={ ( event ) =>
-								setInput( event.target.value )
-							}
-							placeholder="G26"
-							size={ 7 }
-						/>
-					</label>
-					{ layout && (
-						<span className={ styles.count }>
-							{ wordCount } { wordCount === 1 ? 'word' : 'words' }
-						</span>
-					) }
-					<button
-						type="button"
-						className={ styles.button }
-						onClick={ () => layout && glideTo( layout.bounds ) }
-					>
-						Fit
-					</button>
-				</form>
-				{ data && words.length > 1 && (
+				{ data && ! words.length && (
+					<form className={ styles.start } onSubmit={ onStart }>
+						<label>
+							Strong&apos;s number{ ' ' }
+							<input
+								value={ typed }
+								onChange={ ( event ) =>
+									setTyped( event.target.value )
+								}
+								placeholder="G26"
+								size={ 7 }
+								autoFocus
+							/>
+						</label>
+					</form>
+				) }
+				{ data && words.length > 0 && (
 					<ul className={ styles.words }>
 						{ words.map( ( id ) => {
 							const colour = wordColor( id );
@@ -440,17 +557,27 @@ export default function WordTree() {
 								</li>
 							);
 						} ) }
-						<li>
-							<button
-								type="button"
-								className={ styles.button }
-								onClick={ () => show( clearWords( list ) ) }
-							>
-								Clear
-							</button>
-						</li>
 					</ul>
 				) }
+				{ data && words.length > 0 && (
+					// The main app's button for clearing a list.
+					<button
+						type="button"
+						className={ styles.iconButton }
+						title="Clear"
+						aria-label="Clear"
+						onClick={ () => show( clearWords( list ) ) }
+					>
+						<DeleteForever />
+					</button>
+				) }
+				<div className={ styles.controls }>
+					{ layout && (
+						<span className={ styles.count }>
+							{ wordCount } { wordCount === 1 ? 'word' : 'words' }
+						</span>
+					) }
+				</div>
 			</header>
 
 			{ error && <p className={ styles.message }>{ error }</p> }
@@ -501,14 +628,24 @@ export default function WordTree() {
 				</svg>
 			) }
 
-			{ data && (
+			{ layout && (
+				<button
+					type="button"
+					className={ classnames( styles.iconButton, styles.fit ) }
+					title="Fit"
+					aria-label="Fit"
+					onClick={ () => glideTo( layout.bounds ) }
+				>
+					<CenterFocusWeak />
+				</button>
+			) }
+
+			{ data && info && (
 				<aside
+					ref={ infoRef }
 					// A new word starts at the top.
 					key={ info }
-					className={ classnames(
-						styles.info,
-						hovered && styles.passThrough
-					) }
+					className={ classnames( styles.info, styles.passThrough ) }
 				>
 					<h2>
 						{ info }{ ' ' }
@@ -524,23 +661,15 @@ export default function WordTree() {
 					{ infoRoots.length > 0 && (
 						<p className={ styles.relation }>
 							{ infoRoots.length === 1 ? 'Root: ' : 'Roots: ' }
-							{ infoRoots.map( ( root, index ) => (
-								<Fragment key={ root }>
-									{ index > 0 && ', ' }
-									<a
-										href={ `?strongs=${ root }` }
-										onClick={ ( event ) => {
-											event.preventDefault();
-											goTo( root );
-										} }
-									>
-										{ root }{ ' ' }
-										{ stripPointing(
-											word( root ).lemma || ''
-										) }
-									</a>
-								</Fragment>
-							) ) }
+							{ wordLinks( infoRoots ) }
+						</p>
+					) }
+					{ infoBranches.length > 0 && (
+						<p className={ styles.relation }>
+							{ infoBranches.length === 1
+								? 'Branch: '
+								: 'Branches: ' }
+							{ wordLinks( infoBranches ) }
 						</p>
 					) }
 					{ infoWord.strongs_def && <p>{ infoWord.strongs_def }</p> }

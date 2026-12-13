@@ -8,7 +8,7 @@ import {
 	openingView,
 	planMove,
 } from '../lib/word-tree-motion.js';
-import { stem } from './stem.js';
+import { blendId, stem } from './stem.js';
 
 const DURATION = 600;
 // Moving more words than this is too slow to look smooth, so only the view
@@ -178,6 +178,10 @@ export function useTreeMotion( {
 					'd',
 					stem( shown.get( root ), shown.get( word ) )
 				);
+				// Its blend of colours goes with it.
+				const blend = document.getElementById( blendId( id ) );
+				blend.setAttribute( 'y1', shown.get( root ).y );
+				blend.setAttribute( 'y2', shown.get( word ).y );
 				edge.style.opacity = oldEdges.has( id ) || done ? '' : amount;
 			} );
 			leaversRef.current.style.opacity = 1 - amount;

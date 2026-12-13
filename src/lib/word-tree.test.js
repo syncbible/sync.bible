@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
 	buildFamilyTree,
+	getBranches,
 	getFamilyOf,
 	layoutTree,
 	layoutWords,
@@ -338,4 +339,16 @@ test( 'a word with several roots in other families has room for them', () => {
 
 test( 'a word with no roots in other families moves nothing', () => {
 	assert.deepEqual( layoutAll( [ 'G10' ] ).nodes, layout( 'G1' ) );
+} );
+
+test( 'getBranches lists the words with each word as one of their roots', () => {
+	const branches = getBranches( {
+		G1: { family: 'G1' },
+		G2: { family: 'G1', roots: [ 'G1' ] },
+		G3: { family: 'G1', roots: [ 'G2', 'G1' ] },
+		G4: { family: 'G4' },
+	} );
+	assert.deepEqual( branches.G1, [ 'G2', 'G3' ] );
+	assert.deepEqual( branches.G2, [ 'G3' ] );
+	assert.equal( branches.G4, undefined );
 } );

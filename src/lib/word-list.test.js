@@ -10,6 +10,7 @@ import {
 } from './word-list.js';
 
 const LIST = { words: [ 'G1', 'H2', 'G3' ], current: 'G3' };
+const EMPTY = { words: [], current: null };
 
 test( 'readWords reads one word', () => {
 	assert.deepEqual( readWords( '?strongs=G1096' ), {
@@ -32,13 +33,11 @@ test( 'readWords tidies numbers and drops any bad or repeated ones', () => {
 	assert.deepEqual( readWords( '?strongs=g0001,,H2,nope,G1,%20G3' ), LIST );
 } );
 
-test( 'readWords starts from G26 if there are no words', () => {
-	[ '', '?strongs=', '?strongs=nope' ].forEach( ( search ) =>
-		assert.deepEqual( readWords( search ), {
-			words: [ 'G26' ],
-			current: 'G26',
-		} )
-	);
+test( 'readWords starts from G26 if no words are asked for', () => {
+	assert.deepEqual( readWords( '' ), {
+		words: [ 'G26' ],
+		current: 'G26',
+	} );
 } );
 
 test( 'writeWords is read back the same', () => {
@@ -76,14 +75,30 @@ test( 'removeWord makes the last word current if the current one goes', () => {
 	} );
 } );
 
-test( 'removeWord keeps the only word', () => {
-	const only = { words: [ 'G1' ], current: 'G1' };
-	assert.deepEqual( removeWord( only, 'G1' ), only );
+test( 'removeWord can remove the only word', () => {
+	assert.deepEqual(
+		removeWord( { words: [ 'G1' ], current: 'G1' }, 'G1' ),
+		EMPTY
+	);
 } );
 
-test( 'clearWords keeps only the current word', () => {
-	assert.deepEqual( clearWords( { ...LIST, current: 'H2' } ), {
-		words: [ 'H2' ],
-		current: 'H2',
+test( 'clearWords removes every word', () => {
+	assert.deepEqual( clearWords( LIST ), EMPTY );
+} );
+
+test( 'readWords reads an emptied list as empty', () => {
+	[ '?strongs=', '?strongs=nope' ].forEach( ( search ) =>
+		assert.deepEqual( readWords( search ), EMPTY )
+	);
+} );
+
+test( 'writeWords writes an empty list so it stays empty', () => {
+	assert.equal( writeWords( EMPTY ), '?strongs=' );
+} );
+
+test( 'addWord adds a word to an empty list', () => {
+	assert.deepEqual( addWord( EMPTY, 'G1' ), {
+		words: [ 'G1' ],
+		current: 'G1',
 	} );
 } );

@@ -5,6 +5,21 @@ const byStrongsNumber = ( a, b ) =>
 	a[ 0 ].localeCompare( b[ 0 ] ) || strongsInt( a ) - strongsInt( b );
 
 /**
+ * @param {Object} families strongsObjectWithFamilies.
+ * @return {Object} For each word, the words with it among their roots, as
+ *                  the main app shows as its branches.
+ */
+export const getBranches = ( families ) => {
+	const branches = {};
+	Object.entries( families ).forEach( ( [ id, { roots = [] } ] ) =>
+		roots.forEach( ( root ) =>
+			( branches[ root ] = branches[ root ] || [] ).push( id )
+		)
+	);
+	return branches;
+};
+
+/**
  * @param {string} strongsNumber
  * @param {Object} families      strongsObjectWithFamilies.
  * @return {string} The word at the head of the word's family.

@@ -20,21 +20,21 @@ export const parseStrongs = ( value ) => {
  */
 export const readWords = ( search ) => {
 	const params = new URLSearchParams( search );
+	const strongs = params.get( 'strongs' );
 	const words = [
 		...new Set(
-			( params.get( 'strongs' ) || '' )
-				.split( ',' )
-				.map( parseStrongs )
-				.filter( Boolean )
+			( strongs || '' ).split( ',' ).map( parseStrongs ).filter( Boolean )
 		),
 	];
-	if ( ! words.length ) {
+	// With no words at all, start from the first one. Words that were
+	// cleared stay cleared.
+	if ( strongs === null ) {
 		words.push( FIRST );
 	}
 	const word = parseStrongs( params.get( 'word' ) || '' );
 	return {
 		words,
-		current: words.includes( word ) ? word : words.at( -1 ),
+		current: words.includes( word ) ? word : words.at( -1 ) ?? null,
 	};
 };
 
@@ -44,7 +44,7 @@ export const readWords = ( search ) => {
  */
 export const writeWords = ( { words, current } ) =>
 	`?strongs=${ words.join( ',' ) }` +
-	( current === words.at( -1 ) ? '' : `&word=${ current }` );
+	( current === ( words.at( -1 ) ?? null ) ? '' : `&word=${ current }` );
 
 export const addWord = ( { words }, word ) => ( {
 	words: words.includes( word ) ? words : [ ...words, word ],
@@ -53,18 +53,10 @@ export const addWord = ( { words }, word ) => ( {
 
 export const removeWord = ( list, word ) => {
 	const words = list.words.filter( ( other ) => other !== word );
-	// There's always a word to show.
-	if ( ! words.length ) {
-		return list;
-	}
 	return {
 		words,
-		current: list.current === word ? words.at( -1 ) : list.current,
+		current: list.current === word ? words.at( -1 ) ?? null : list.current,
 	};
 };
 
-// There's always a word to show, so the current one stays.
-export const clearWords = ( { current } ) => ( {
-	words: [ current ],
-	current,
-} );
+export const clearWords = () => ( { words: [], current: null } );

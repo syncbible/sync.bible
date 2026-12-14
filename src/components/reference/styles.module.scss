@@ -88,8 +88,7 @@ $verse-actions-width: 28px;
 }
 
 .verseWrapper {
-	// The wider end padding is the gutter the copy and listen icons sit in.
-	padding-inline: ( $column-padding * 0.5 ) $verse-actions-width;
+	padding: 0 ( $column-padding * 0.5 );
 	position: relative;
 	flex-basis: 0;
 	flex-grow: 1;
@@ -137,13 +136,18 @@ $verse-actions-width: 28px;
 	vertical-align: middle;
 }
 
+// The verse number, with room before it for the copy and listen icons, which
+// sit beside the number rather than below it, where they'd run into the next
+// verse's number.
 .helpers {
 	cursor: pointer;
+	display: flex;
 	flex-basis: 0;
 	flex-grow: 1;
-	max-width: $column-padding;
+	justify-content: flex-end;
+	max-width: $column-padding + $verse-actions-width;
 	position: relative;
-	width: $column-padding;
+	width: $column-padding + $verse-actions-width;
 }
 
 .verseActions {
@@ -151,7 +155,7 @@ $verse-actions-width: 28px;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	inset-inline-end: 0;
+	inset-inline-start: ( $column-padding * 0.5 );
 	position: absolute;
 	top: 0;
 	width: $verse-actions-width;

@@ -136,15 +136,11 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 				} }
 			>
 				<div className={ styles.trayHeader }>
-					<h3 className={ styles.trayTitle }>
-						{ t( tray.text ) }
-					</h3>
+					<h3 className={ styles.trayTitle }>{ t( tray.text ) }</h3>
 					<div className={ styles.trayHeaderRight }>
-						{ [
-							'word',
-							'search',
-							'bookmark',
-						].includes( tray.id ) &&
+						{ [ 'word', 'search', 'bookmark' ].includes(
+							tray.id
+						) &&
 							hasTrayItems && (
 								<div className={ styles.versionMenuControl }>
 									<button

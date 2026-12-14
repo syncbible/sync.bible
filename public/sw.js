@@ -137,26 +137,37 @@ self.addEventListener( 'fetch', ( event ) => {
 			}
 
 			// Otherwise, fetch from network and cache it
-			return fetch( event.request ).then( ( networkResponse ) => {
-				// Only cache successful responses
-				if ( ! networkResponse || networkResponse.status !== 200 || networkResponse.type === 'error' ) {
+			return fetch( event.request )
+				.then( ( networkResponse ) => {
+					// Only cache successful responses
+					if (
+						! networkResponse ||
+						networkResponse.status !== 200 ||
+						networkResponse.type === 'error'
+					) {
+						return networkResponse;
+					}
+
+					// Cache responses for same-origin requests
+					if (
+						event.request.url.startsWith( self.location.origin )
+					) {
+						const responseToCache = networkResponse.clone();
+						caches.open( targetCache ).then( ( cache ) => {
+							cache.put( event.request, responseToCache );
+						} );
+					}
+
 					return networkResponse;
-				}
-
-				// Cache responses for same-origin requests
-				if ( event.request.url.startsWith( self.location.origin ) ) {
-					const responseToCache = networkResponse.clone();
-					caches.open( targetCache ).then( ( cache ) => {
-						cache.put( event.request, responseToCache );
+				} )
+				.catch( () => {
+					// If network fails and we don't have a cache, return offline page
+					// For now, just fail gracefully
+					return new Response( 'Offline', {
+						status: 503,
+						statusText: 'Service Unavailable',
 					} );
-				}
-
-				return networkResponse;
-			} ).catch( () => {
-				// If network fails and we don't have a cache, return offline page
-				// For now, just fail gracefully
-				return new Response( 'Offline', { status: 503, statusText: 'Service Unavailable' } );
-			} );
+				} );
 		} )
 	);
 } );

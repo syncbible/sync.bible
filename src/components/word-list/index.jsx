@@ -188,7 +188,8 @@ const WordList = ( { word, columns } ) => {
 	const renderRow = ( rowIndex ) => {
 		const reference = getReferenceFromSearchResult( rows[ rowIndex ] );
 		const previous =
-			rowIndex > 0 && getReferenceFromSearchResult( rows[ rowIndex - 1 ] );
+			rowIndex > 0 &&
+			getReferenceFromSearchResult( rows[ rowIndex - 1 ] );
 		const next =
 			rowIndex < rows.length - 1 &&
 			getReferenceFromSearchResult( rows[ rowIndex + 1 ] );

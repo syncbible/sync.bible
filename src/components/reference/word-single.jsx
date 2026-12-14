@@ -34,22 +34,18 @@ const WordSingleComponent = ( props ) => {
 		window.updateAppComponent( 'highlightedWord', '' );
 	}, [] );
 
-
-	const parseTranslations = useCallback(
-		( farsiTranslations ) => {
-			return (
-				farsiTranslations.translations &&
-				Object.keys( farsiTranslations.translations ).map(
-					( translation ) => {
-						return farsiTranslations.translations[ translation ]?.join(
-							', '
-						);
-					}
-				)
-			);
-		},
-		[]
-	);
+	const parseTranslations = useCallback( ( farsiTranslations ) => {
+		return (
+			farsiTranslations.translations &&
+			Object.keys( farsiTranslations.translations ).map(
+				( translation ) => {
+					return farsiTranslations.translations[ translation ]?.join(
+						', '
+					);
+				}
+			)
+		);
+	}, [] );
 
 	// Build the tooltip when the word is hovered, rather than for every word
 	// on the page up front (it parses the morphology, which adds up across
@@ -99,7 +95,14 @@ const WordSingleComponent = ( props ) => {
 
 			event.currentTarget.title = text;
 		},
-		[ lemmaArray, morph, version, word, farsiTranslations, parseTranslations ]
+		[
+			lemmaArray,
+			morph,
+			version,
+			word,
+			farsiTranslations,
+			parseTranslations,
+		]
 	);
 
 	// Memoize expensive className computation
@@ -206,7 +209,8 @@ const arePropsEqual = ( prevProps, nextProps ) => {
 		prevProps.reference.chapter === nextProps.reference.chapter &&
 		prevProps.reference.verse === nextProps.reference.verse &&
 		prevProps.farsiTranslations === nextProps.farsiTranslations && // Check for Farsi updates
-		prevProps.strongsObjectWithFamilies === nextProps.strongsObjectWithFamilies // Check for Strongs updates
+		prevProps.strongsObjectWithFamilies ===
+			nextProps.strongsObjectWithFamilies // Check for Strongs updates
 	);
 };
 

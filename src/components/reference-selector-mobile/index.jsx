@@ -44,7 +44,11 @@ const ReferenceSelectorMobile = ( { index, version } ) => {
 
 	useEffect( () => {
 		const handleClickOutside = ( event ) => {
-			if ( containerRef.current && ! containerRef.current.contains( event.target ) && open ) {
+			if (
+				containerRef.current &&
+				! containerRef.current.contains( event.target ) &&
+				open
+			) {
 				dispatch( closeReferenceSelectorMobile( index ) );
 			}
 		};
@@ -91,10 +95,7 @@ const ReferenceSelectorMobile = ( { index, version } ) => {
 		const chapters = bible.Data.verses[ bookIndex ];
 		return (
 			<div className={ styles.chapterList }>
-				<a
-					className={ styles.back }
-					onClick={ backToBooks }
-				>
+				<a className={ styles.back } onClick={ backToBooks }>
 					<ArrowBackIcon />
 				</a>
 				<div className={ styles.chapterName }>

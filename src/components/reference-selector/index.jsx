@@ -21,8 +21,14 @@ const ReferenceSelector = ( { onGoToReference, onChangeDisplayState } ) => {
 				onSetActiveBook={ ( book ) => {
 					setActive( book );
 				} }
-				onGoToReference={ onGoToReference ? () => onGoToReference() : undefined }
-				onChangeDisplayState={ onChangeDisplayState ? () => onChangeDisplayState() : undefined }
+				onGoToReference={
+					onGoToReference ? () => onGoToReference() : undefined
+				}
+				onChangeDisplayState={
+					onChangeDisplayState
+						? () => onChangeDisplayState()
+						: undefined
+				}
 				active={ isActive }
 			/>
 		);

@@ -10,7 +10,12 @@ import UnfoldLessDouble from '../svg/unfold-less-double';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
 
-const TrayHeaderButtons = ( { trayId, trayText, hasListItems, hasOpenItems } ) => {
+const TrayHeaderButtons = ( {
+	trayId,
+	trayText,
+	hasListItems,
+	hasOpenItems,
+} ) => {
 	const dispatch = useDispatch();
 	const t = useTranslate();
 

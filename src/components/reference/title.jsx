@@ -4,11 +4,7 @@ import classnames from 'classnames';
 import { useDispatch } from 'react-redux';
 
 // Internal
-import {
-	addTray,
-	goToReferenceAction,
-	setReferenceInfo,
-} from '../../actions';
+import { addTray, goToReferenceAction, setReferenceInfo } from '../../actions';
 import CopyToClipboard from '../copy-to-clipboard';
 import AudioButton from '../audio-button';
 import StatsSvg from '../svg/stats';

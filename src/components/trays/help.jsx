@@ -132,7 +132,9 @@ const HelpTray = () => {
 			}
 		} else {
 			alert(
-				t( 'Service worker or cache API not supported in this browser.' )
+				t(
+					'Service worker or cache API not supported in this browser.'
+				)
 			);
 		}
 	};
@@ -173,7 +175,9 @@ const HelpTray = () => {
 							</li>
 						</ul>
 						<p>
-							{ t( "Versions with a * are indexed with Strong's numbers." ) }
+							{ t(
+								"Versions with a * are indexed with Strong's numbers."
+							) }
 						</p>
 					</div>
 				</div>
@@ -282,9 +286,13 @@ const HelpTray = () => {
 							<strong>{ t( 'Offline Ready:' ) }</strong>{ ' ' }
 							{ cacheStatus.serviceWorkerActive &&
 							cacheStatus.totalCachedFiles > 0 ? (
-								<span style={ { color: 'green' } }>✓ { t( 'Yes' ) }</span>
+								<span style={ { color: 'green' } }>
+									✓ { t( 'Yes' ) }
+								</span>
 							) : (
-								<span style={ { color: 'red' } }>✗ { t( 'No' ) }</span>
+								<span style={ { color: 'red' } }>
+									✗ { t( 'No' ) }
+								</span>
 							) }
 						</p>
 					</div>

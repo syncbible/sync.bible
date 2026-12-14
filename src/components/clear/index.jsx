@@ -32,7 +32,11 @@ const Clear = ( { className, selectedTrayId } ) => {
 	};
 
 	return (
-		<button onClick={ clearTray } title={ t( 'Clear' ) } className={ className }>
+		<button
+			onClick={ clearTray }
+			title={ t( 'Clear' ) }
+			className={ className }
+		>
 			<DeleteForever />
 		</button>
 	);

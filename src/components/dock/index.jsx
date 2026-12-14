@@ -16,9 +16,7 @@ const Dock = () => {
 	const t = useTranslate();
 	const versionArray = useSelector(
 		( state ) =>
-			state.reference.map(
-				( reference ) => reference.version ?? 'KJV'
-			),
+			state.reference.map( ( reference ) => reference.version ?? 'KJV' ),
 		shallowEqual
 	);
 	const { isMobile, customWidth, activeTraysCount } = useTrayDimensions();
@@ -26,13 +24,15 @@ const Dock = () => {
 	// On mobile, sidebar overlays, so no margin adjustment needed
 	const dynamicMargin = isMobile
 		? DOCK_HEIGHT
-		: DOCK_HEIGHT +
-		  ( activeTraysCount > 0 ? customWidth : 0 );
+		: DOCK_HEIGHT + ( activeTraysCount > 0 ? customWidth : 0 );
 	const dynamicWidth = `calc(100% - ${ dynamicMargin }px)`;
 
-	const handleSwap = useCallback( ( indexA, indexB ) => {
-		dispatch( swapColumns( indexA, indexB ) );
-	}, [ dispatch ] );
+	const handleSwap = useCallback(
+		( indexA, indexB ) => {
+			dispatch( swapColumns( indexA, indexB ) );
+		},
+		[ dispatch ]
+	);
 
 	return (
 		<div
@@ -45,10 +45,7 @@ const Dock = () => {
 			<div className={ styles.dockVersionSelectors }>
 				{ versionArray.map( ( version, index ) => (
 					<Fragment key={ index }>
-						<Navigation
-							version={ version }
-							index={ index }
-						/>
+						<Navigation version={ version } index={ index } />
 						{ index < versionArray.length - 1 && (
 							<button
 								className={ styles.swapButton }

@@ -135,9 +135,9 @@ export const getReferenceFromString = ( referenceString ) => {
 
 export const getAllLemmasFromReference = ( reference, data ) => {
 	const verse =
-		data[ reference.version ]?.[ reference.book ]?.[ reference.chapter - 1 ]?.[
-			reference.verse - 1
-		];
+		data[ reference.version ]?.[ reference.book ]?.[
+			reference.chapter - 1
+		]?.[ reference.verse - 1 ];
 	if ( ! verse ) {
 		return '';
 	}
@@ -335,9 +335,9 @@ export const getReferenceFromHashFragment = function ( hash ) {
 		return {
 			version: reference[ 1 ],
 			// Drop repeats, e.g. from a hand-edited URL.
-			word: [ ...new Set( words.map( ( word ) => word.toUpperCase() ) ) ].join(
-				' '
-			),
+			word: [
+				...new Set( words.map( ( word ) => word.toUpperCase() ) ),
+			].join( ' ' ),
 		};
 	}
 
@@ -448,15 +448,14 @@ export function getNumberOfVerses( { book, chapter } ) {
 	return bookVerses ? bookVerses[ chapter - 1 ] : 0;
 }
 
-export function getHarmonisedReference( {
-	chapter,
-	verseNumber,
-	index,
-} ) {
+export function getHarmonisedReference( { chapter, verseNumber, index } ) {
 	const books = [ 'Matthew', 'Mark', 'Luke', 'John' ];
 
 	// Guard against invalid chapter or verse
-	if ( ! harmonised[ chapter - 1 ] || ! harmonised[ chapter - 1 ][ verseNumber ] ) {
+	if (
+		! harmonised[ chapter - 1 ] ||
+		! harmonised[ chapter - 1 ][ verseNumber ]
+	) {
 		return {
 			book: books[ index ],
 			chapter: null,
@@ -465,7 +464,8 @@ export function getHarmonisedReference( {
 		};
 	}
 
-	const harmonisedReference = harmonised[ chapter - 1 ][ verseNumber ][ index ];
+	const harmonisedReference =
+		harmonised[ chapter - 1 ][ verseNumber ][ index ];
 	return {
 		book: books[ index ],
 		chapter: harmonisedReference[ 0 ] ?? null,
@@ -478,7 +478,10 @@ export function getHarmonisedReference( {
 
 export function getHarmonisedVerses( { chapter, verseNumber } ) {
 	// Guard against invalid chapter or verse
-	if ( ! harmonised[ chapter - 1 ] || ! harmonised[ chapter - 1 ][ verseNumber ] ) {
+	if (
+		! harmonised[ chapter - 1 ] ||
+		! harmonised[ chapter - 1 ][ verseNumber ]
+	) {
 		return null;
 	}
 	return harmonised[ chapter - 1 ][ verseNumber ];
@@ -522,7 +525,8 @@ export const goToWordHelper = (
 			mode === 'add'
 				? [ ...new Set( [ ...currentWords, ...getWords( word ) ] ) ]
 				: currentWords.filter(
-						( currentWord ) => ! getWords( word ).includes( currentWord )
+						( currentWord ) =>
+							! getWords( word ).includes( currentWord )
 				  );
 
 		return { version: reference.version, word: newWords.join( ' ' ) };
@@ -738,13 +742,19 @@ export function getCombinedResults( listResults, group ) {
 			if ( group === 'book' ) {
 				// Extract book without splitting the entire string
 				const dotIndex = reference.indexOf( '.' );
-				key = dotIndex > -1 ? reference.substring( 0, dotIndex ) : reference;
+				key =
+					dotIndex > -1
+						? reference.substring( 0, dotIndex )
+						: reference;
 			} else if ( group === 'chapter' ) {
 				// Extract book.chapter without splitting the entire string
 				const firstDot = reference.indexOf( '.' );
 				if ( firstDot > -1 ) {
 					const secondDot = reference.indexOf( '.', firstDot + 1 );
-					key = secondDot > -1 ? reference.substring( 0, secondDot ) : reference;
+					key =
+						secondDot > -1
+							? reference.substring( 0, secondDot )
+							: reference;
 				} else {
 					key = reference;
 				}

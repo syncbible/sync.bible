@@ -40,13 +40,22 @@ export default function Root() {
 				if ( hash && hash !== '/' ) {
 					// Parse the hash to extract reference data
 					const parsedReferences = getReferenceFromHash( hash );
-					if ( parsedReferences && parsedReferences.length > 0 && parsedReferences[ 0 ] ) {
+					if (
+						parsedReferences &&
+						parsedReferences.length > 0 &&
+						parsedReferences[ 0 ]
+					) {
 						const firstReference = parsedReferences[ 0 ];
 						const version = firstReference.version;
 
 						// Set interface language from the first version in the URL
-						if ( version && bible.Data.supportedVersions[ version ] ) {
-							dispatch( settingsChange( 'interfaceLanguage', version ) );
+						if (
+							version &&
+							bible.Data.supportedVersions[ version ]
+						) {
+							dispatch(
+								settingsChange( 'interfaceLanguage', version )
+							);
 						}
 					}
 
@@ -64,7 +73,9 @@ export default function Root() {
 					} );
 
 					// Navigate to URL to ensure it takes precedence over persisted state
-					const expectedPath = hash.startsWith( '/' ) ? hash : '/' + hash;
+					const expectedPath = hash.startsWith( '/' )
+						? hash
+						: '/' + hash;
 					dispatch( replace( expectedPath ) );
 				}
 			}
@@ -100,8 +111,7 @@ export default function Root() {
 
 	const reference = useSelector( selectReferenceData );
 	const settings = useSelector( selectAllSettings );
-	const { darkMode, expandedSearchResults, fontFamily, fontSize } =
-		settings;
+	const { darkMode, expandedSearchResults, fontFamily, fontSize } = settings;
 
 	// Memoize body styles to avoid recalculation
 	const bodyStyles = useMemo( () => {

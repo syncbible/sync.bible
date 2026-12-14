@@ -8,7 +8,11 @@ import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import bible from '../../data/bible.js';
 import versionsByTongue from '../../lib/versions-by-tongue';
 import styles from './styles.module.scss';
-import { settingsChange, setTrayVisibilityFilter, removeColumn } from '../../actions/';
+import {
+	settingsChange,
+	setTrayVisibilityFilter,
+	removeColumn,
+} from '../../actions/';
 import { useTranslate } from '../../lib/i18n';
 
 /** Component for selecting Bible versions with language grouping */
@@ -22,15 +26,16 @@ export default function VersionSelect( {
 } ) {
 	const dispatch = useDispatch();
 	const t = useTranslate();
-	const { availableVersions, interfaceLanguage, referenceCount } = useSelector(
-		( state ) => ( {
-			availableVersions: state.settings.versions,
-			interfaceLanguage: state.settings.interfaceLanguage,
-			referenceCount: state.reference?.length || 0,
-		} ),
-		// Only re-render when one of these changes, not on every store update.
-		shallowEqual
-	);
+	const { availableVersions, interfaceLanguage, referenceCount } =
+		useSelector(
+			( state ) => ( {
+				availableVersions: state.settings.versions,
+				interfaceLanguage: state.settings.interfaceLanguage,
+				referenceCount: state.reference?.length || 0,
+			} ),
+			// Only re-render when one of these changes, not on every store update.
+			shallowEqual
+		);
 
 	// The list of versions only changes when the chosen versions do, so build
 	// the options once rather than on every render.

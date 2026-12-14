@@ -105,7 +105,12 @@ export default ( state = initialState, action ) => {
 				...state,
 				inSync,
 				versions: missingVersions.length
-					? [ ...new Set( [ ...state.versions, ...missingVersions ] ) ]
+					? [
+							...new Set( [
+								...state.versions,
+								...missingVersions,
+							] ),
+					  ]
 					: state.versions,
 			};
 		}

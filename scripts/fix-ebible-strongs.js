@@ -137,7 +137,9 @@ export function lineUp( a, b ) {
 	while ( i < a.length && j < b.length ) {
 		if ( a[ i ] === b[ j ] ) {
 			pairs.push( [ i++, j++ ] );
-		} else if ( table[ ( i + 1 ) * cols + j ] >= table[ i * cols + j + 1 ] ) {
+		} else if (
+			table[ ( i + 1 ) * cols + j ] >= table[ i * cols + j + 1 ]
+		) {
 			i++;
 		} else {
 			j++;
@@ -231,7 +233,12 @@ export function transferVerse( verse, old ) {
 			text += between + ' ' + tokens[ next ][ 0 ];
 			index = next;
 		}
-		result.push( withStrongs( [ text, ...tokens[ index ].slice( 1 ) ], match.strongs ) );
+		result.push(
+			withStrongs(
+				[ text, ...tokens[ index ].slice( 1 ) ],
+				match.strongs
+			)
+		);
 	}
 	return { verse: result, matched: pairs.length, words: current.length };
 }

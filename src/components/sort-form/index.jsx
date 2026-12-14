@@ -20,7 +20,9 @@ const SortForm = ( {
 		<form className={ styles.sortForm }>
 			<fieldset>
 				<div>
-					<label htmlFor={ `sort-${ sortLabel }` }>{ t( sortLabel ) }</label>
+					<label htmlFor={ `sort-${ sortLabel }` }>
+						{ t( sortLabel ) }
+					</label>
 					<select
 						value={ sortBy }
 						onChange={ ( e ) => onSortChange( e.target.value ) }
@@ -40,11 +42,16 @@ const SortForm = ( {
 						</label>
 						<select
 							value={ filterBy }
-							onChange={ ( e ) => onFilterChange( e.target.value ) }
+							onChange={ ( e ) =>
+								onFilterChange( e.target.value )
+							}
 							name={ `filter-${ filterLabel }` }
 						>
 							{ filterOptions.map( ( option ) => (
-								<option key={ option.value } value={ option.value }>
+								<option
+									key={ option.value }
+									value={ option.value }
+								>
 									{ option.label }
 								</option>
 							) ) }

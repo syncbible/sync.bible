@@ -148,7 +148,9 @@ const SettingsTray = () => {
 									<option value="same">
 										{ t( 'Same Strongs num' ) }
 									</option>
-									<option value="family">{ t( 'Same family' ) }</option>
+									<option value="family">
+										{ t( 'Same family' ) }
+									</option>
 								</select>
 							</li>
 							<li className={ styles.settingsLi }>
@@ -198,8 +200,12 @@ const SettingsTray = () => {
 									<option value="system">
 										{ t( 'Use system setting' ) }
 									</option>
-									<option value="light">{ t( 'Light' ) }</option>
-									<option value="dark">{ t( 'Dark' ) }</option>
+									<option value="light">
+										{ t( 'Light' ) }
+									</option>
+									<option value="dark">
+										{ t( 'Dark' ) }
+									</option>
 								</select>
 							</li>
 							<li className={ styles.settingsLi }>

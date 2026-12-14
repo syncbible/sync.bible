@@ -107,7 +107,9 @@ const SearchForm = ( { isActive } ) => {
 				className={ styles.pickerButton }
 				type="button"
 				onClick={ () => dispatch( activateSearchSelect( mode ) ) }
-				title={ t( 'Use this to select the term you want to search for.' ) }
+				title={ t(
+					'Use this to select the term you want to search for.'
+				) }
 			>
 				<PickerSvg />
 			</button>
@@ -175,7 +177,9 @@ const SearchForm = ( { isActive } ) => {
 							{ pickerButton( 'morph' ) }
 						</fieldset>
 						<fieldset>
-							<label htmlFor="version">{ t( 'Version:' ) } </label>
+							<label htmlFor="version">
+								{ t( 'Version:' ) }{ ' ' }
+							</label>
 							<VersionSelect
 								name="version"
 								onChange={ selectChange }
@@ -189,8 +193,12 @@ const SearchForm = ( { isActive } ) => {
 								onChange={ change }
 								value={ searchForm.clusivity }
 							>
-								<option value="exclusive">{ t( 'all' ) }</option>
-								<option value="inclusive">{ t( 'any' ) }</option>
+								<option value="exclusive">
+									{ t( 'all' ) }
+								</option>
+								<option value="inclusive">
+									{ t( 'any' ) }
+								</option>
 							</select>{ ' ' }
 							<label htmlFor="range">{ t( 'terms in a' ) }</label>{ ' ' }
 							<select
@@ -200,7 +208,9 @@ const SearchForm = ( { isActive } ) => {
 							>
 								<option value="word">{ t( 'word' ) }</option>
 								<option value="verse">{ t( 'verse' ) }</option>
-								<option value="chapter">{ t( 'chapter' ) }</option>
+								<option value="chapter">
+									{ t( 'chapter' ) }
+								</option>
 							</select>
 						</fieldset>
 						<fieldset>
@@ -215,9 +225,15 @@ const SearchForm = ( { isActive } ) => {
 					</div>
 				) }
 				<fieldset className={ styles.advanced }>
-					<input type="reset" value={ t( 'Reset' ) } onClick={ reset } />
+					<input
+						type="reset"
+						value={ t( 'Reset' ) }
+						onClick={ reset }
+					/>
 					<a onClick={ showAdvanced }>
-						{ searchAdvanced ? t( 'Hide advanced' ) : t( 'Show advanced' ) }
+						{ searchAdvanced
+							? t( 'Hide advanced' )
+							: t( 'Show advanced' ) }
 					</a>
 				</fieldset>
 				<fieldset>

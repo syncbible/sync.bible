@@ -33,8 +33,12 @@ const KeyboardShortcuts = () => {
 			.list.find( ( { current } ) => typeof current !== 'undefined' );
 
 	const dispatch = useDispatch();
-	const targetColumn = useSelector( ( state ) => state.settings.targetColumn );
-	const referenceCount = useSelector( ( state ) => state.reference?.length || 0 );
+	const targetColumn = useSelector(
+		( state ) => state.settings.targetColumn
+	);
+	const referenceCount = useSelector(
+		( state ) => state.reference?.length || 0
+	);
 	// Chapter keys read the first column's book and change the target column,
 	// so neither can be a word list.
 	const isWordList = useSelector(
@@ -77,7 +81,9 @@ const KeyboardShortcuts = () => {
 
 	const focusReferenceInput = ( event ) => {
 		event.preventDefault();
-		const allInputs = document.querySelectorAll( 'input[name="reference"]' );
+		const allInputs = document.querySelectorAll(
+			'input[name="reference"]'
+		);
 
 		// If shift is pressed, use column 1 (second column), otherwise use targetColumn
 		const columnToFocus = event.shiftKey ? 1 : targetColumn;
@@ -164,23 +170,69 @@ const KeyboardShortcuts = () => {
 		);
 		mousetrap.bind(
 			[
-				'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i',
-				'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r',
-				's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+				'a',
+				'b',
+				'c',
+				'd',
+				'e',
+				'f',
+				'g',
+				'h',
+				'i',
+				'j',
+				'k',
+				'l',
+				'm',
+				'n',
+				'o',
+				'p',
+				'q',
+				'r',
+				's',
+				't',
+				'u',
+				'v',
+				'w',
+				'x',
+				'y',
+				'z',
 			],
 			focusReferenceInput
 		);
 		mousetrap.bind(
 			[
-				'shift+a', 'shift+b', 'shift+c', 'shift+d', 'shift+e', 'shift+f',
-				'shift+g', 'shift+h', 'shift+i', 'shift+j', 'shift+k', 'shift+l',
-				'shift+m', 'shift+n', 'shift+o', 'shift+p', 'shift+q', 'shift+r',
-				'shift+s', 'shift+t', 'shift+u', 'shift+v', 'shift+w', 'shift+x',
-				'shift+y', 'shift+z',
+				'shift+a',
+				'shift+b',
+				'shift+c',
+				'shift+d',
+				'shift+e',
+				'shift+f',
+				'shift+g',
+				'shift+h',
+				'shift+i',
+				'shift+j',
+				'shift+k',
+				'shift+l',
+				'shift+m',
+				'shift+n',
+				'shift+o',
+				'shift+p',
+				'shift+q',
+				'shift+r',
+				'shift+s',
+				'shift+t',
+				'shift+u',
+				'shift+v',
+				'shift+w',
+				'shift+x',
+				'shift+y',
+				'shift+z',
 			],
 			( event ) => {
 				event.preventDefault();
-				const allInputs = document.querySelectorAll( 'input[name="reference"]' );
+				const allInputs = document.querySelectorAll(
+					'input[name="reference"]'
+				);
 				// Use the rightmost column (last index)
 				const rightmostColumn = Math.max( 0, referenceCount - 1 );
 				const targetInput = allInputs[ rightmostColumn ];
@@ -192,10 +244,11 @@ const KeyboardShortcuts = () => {
 					const key = event.key.toLowerCase();
 					targetInput.value = key;
 					// Trigger input event to update React state
-					const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-						window.HTMLInputElement.prototype,
-						'value'
-					).set;
+					const nativeInputValueSetter =
+						Object.getOwnPropertyDescriptor(
+							window.HTMLInputElement.prototype,
+							'value'
+						).set;
 					nativeInputValueSetter.call( targetInput, key );
 					const inputEvent = new Event( 'input', { bubbles: true } );
 					targetInput.dispatchEvent( inputEvent );

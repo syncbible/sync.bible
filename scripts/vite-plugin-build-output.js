@@ -34,7 +34,9 @@ const LINKED_FOLDERS = [ 'bibles' ];
 
 function git( args ) {
 	try {
-		return execSync( `git ${ args }`, { stdio: [ 'ignore', 'pipe', 'ignore' ] } )
+		return execSync( `git ${ args }`, {
+			stdio: [ 'ignore', 'pipe', 'ignore' ],
+		} )
 			.toString()
 			.trim();
 	} catch {
@@ -50,8 +52,12 @@ function getVersions( command ) {
 		};
 	}
 
-	const { version } = JSON.parse( readFileSync( './public/manifest.json', 'utf8' ) );
-	const cacheVersion = `sync.bible.${ version }.${ git( 'rev-parse --short HEAD' ) ?? Date.now() }`;
+	const { version } = JSON.parse(
+		readFileSync( './public/manifest.json', 'utf8' )
+	);
+	const cacheVersion = `sync.bible.${ version }.${
+		git( 'rev-parse --short HEAD' ) ?? Date.now()
+	}`;
 
 	const bibles = git( 'rev-parse --short HEAD:public/bibles' );
 	const data = git( 'rev-parse --short HEAD:public/data' );
@@ -85,7 +91,9 @@ function copyPublicDir( publicDir, outDir ) {
 	cpSync( publicDir, outDir, {
 		recursive: true,
 		filter: ( source ) =>
-			! LINKED_FOLDERS.some( ( folder ) => source === join( publicDir, folder ) ),
+			! LINKED_FOLDERS.some(
+				( folder ) => source === join( publicDir, folder )
+			),
 	} );
 	for ( const folder of LINKED_FOLDERS ) {
 		linkFolder( join( publicDir, folder ), join( outDir, folder ) );
@@ -116,7 +124,9 @@ export default function buildOutput() {
 				// Done in closeBundle instead, so the Bibles can be linked.
 				build: { copyPublicDir: false },
 				define: {
-					__DATA_CACHE_VERSION__: JSON.stringify( versions.dataCacheVersion ),
+					__DATA_CACHE_VERSION__: JSON.stringify(
+						versions.dataCacheVersion
+					),
 				},
 			};
 		},
@@ -128,7 +138,9 @@ export default function buildOutput() {
 		},
 
 		generateBundle( _options, bundle ) {
-			assets = Object.keys( bundle ).filter( ( file ) => /\.(js|css)$/.test( file ) );
+			assets = Object.keys( bundle ).filter( ( file ) =>
+				/\.(js|css)$/.test( file )
+			);
 		},
 
 		closeBundle() {
@@ -153,7 +165,9 @@ export default function buildOutput() {
 			sw = replaceOrThrow(
 				sw,
 				/\.\.\.\[[^\]]*\],/,
-				`...[ ${ assets.map( ( file ) => `'/${ file }'` ).join( ', ' ) } ],`
+				`...[ ${ assets
+					.map( ( file ) => `'/${ file }'` )
+					.join( ', ' ) } ],`
 			);
 			writeFileSync( swPath, sw );
 

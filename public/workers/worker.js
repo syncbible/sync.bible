@@ -108,7 +108,10 @@ function getResultsForWord( parameters, versionData ) {
 				verse.forEach( ( word ) => {
 					// Only split the word's numbers apart when it could match,
 					// rather than making an array for every word in the Bible.
-					if ( ! word[ 1 ] || ! word[ 1 ].includes( strongsNumber ) ) {
+					if (
+						! word[ 1 ] ||
+						! word[ 1 ].includes( strongsNumber )
+					) {
 						return;
 					}
 					const lemmaArray = word[ 1 ].split( / |\// ); // should also split by &.

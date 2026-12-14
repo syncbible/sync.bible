@@ -15,8 +15,7 @@ const CombinedResults = ( { type } ) => {
 	const [ open, setOpen ] = useState( false );
 	const collapsibleRef = useRef( null );
 	const words = useSelector(
-		( state ) =>
-			state.list.filter( ( { listType } ) => listType === type ),
+		( state ) => state.list.filter( ( { listType } ) => listType === type ),
 		// The filter makes a new array each time, so compare its items, or
 		// this re-renders on every store update.
 		shallowEqual

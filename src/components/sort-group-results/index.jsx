@@ -164,9 +164,15 @@ const SortGroupResults = ( {
 				<option value="book">{ t( 'book' ) }</option>
 				<option value="chapter">{ t( 'chapter' ) }</option>
 				<option value="verse">{ t( 'verse' ) }</option>
-				{ supportsWord && <option value="word">{ t( 'word' ) }</option> }
-				{ supportsWord && <option value="morph">{ t( 'morph' ) }</option> }
-				{ supportsStrongs && <option value="strongs">{ t( 'strongs' ) }</option> }
+				{ supportsWord && (
+					<option value="word">{ t( 'word' ) }</option>
+				) }
+				{ supportsWord && (
+					<option value="morph">{ t( 'morph' ) }</option>
+				) }
+				{ supportsStrongs && (
+					<option value="strongs">{ t( 'strongs' ) }</option>
+				) }
 			</select>
 		</div>
 	);

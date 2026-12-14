@@ -211,7 +211,9 @@ const Connections = ( { close } ) => {
 			<div className={ styles.content }>
 				<div className={ styles.controls }>
 					<div>
-						<label htmlFor="sort">{ t( 'Chapter to compare' ) }</label>
+						<label htmlFor="sort">
+							{ t( 'Chapter to compare' ) }
+						</label>
 						<div className={ styles.reference }>
 							<select
 								name="compareWithBook"
@@ -239,11 +241,19 @@ const Connections = ( { close } ) => {
 								setSort( event.target.value )
 							}
 						>
-							<option value="bookorder">{ t( 'Book order' ) }</option>
+							<option value="bookorder">
+								{ t( 'Book order' ) }
+							</option>
 							<option value="hue">{ t( 'Uniqueness' ) }</option>
-							<option value="saturation">{ t( 'Density' ) }</option>
-							<option value="lightness">{ t( 'Significance' ) }</option>
-							<option value="combined">{ t( 'Combined' ) }</option>
+							<option value="saturation">
+								{ t( 'Density' ) }
+							</option>
+							<option value="lightness">
+								{ t( 'Significance' ) }
+							</option>
+							<option value="combined">
+								{ t( 'Combined' ) }
+							</option>
 						</select>
 					</div>
 					<div>
@@ -269,7 +279,9 @@ const Connections = ( { close } ) => {
 						/>
 					</div>
 					<div>
-						<label htmlFor="saturationFactor">{ t( 'Density' ) }</label>
+						<label htmlFor="saturationFactor">
+							{ t( 'Density' ) }
+						</label>
 						<br />
 						<input
 							type="range"

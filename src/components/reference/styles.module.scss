@@ -42,9 +42,10 @@ $verse-actions-width: 28px;
 }
 
 
-// Chapter titles start where the verse text does, after the verse numbers.
+// Chapter titles start where the verse text does, after the verse numbers and
+// the gutter for their icons.
 .chapter-title {
-	padding-inline-start: $column-padding * 1.5;
+	padding-inline-start: $column-padding * 1.5 + $verse-actions-width;
 	text-align: start;
 }
 
@@ -88,7 +89,9 @@ $verse-actions-width: 28px;
 }
 
 .verseWrapper {
-	padding: 0 ( $column-padding * 0.5 );
+	// No end padding: the next column's gutter (its icons and verse numbers)
+	// already separates the columns.
+	padding-inline: ( $column-padding * 0.5 ) 0;
 	position: relative;
 	flex-basis: 0;
 	flex-grow: 1;

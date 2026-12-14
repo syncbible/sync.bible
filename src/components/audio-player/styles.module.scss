@@ -5,8 +5,13 @@
 	bottom: 0;
 	box-shadow: 0 -4px 16px var(--shadow);
 	color: var(--color);
-	display: flex;
-	flex-wrap: wrap;
+	// The title on the left, the playback buttons in the middle and the options
+	// on the right, with the offline panel as a full-width row below.
+	display: grid;
+	grid-template-areas:
+		'details controls options'
+		'offline offline offline';
+	grid-template-columns: minmax( 0, 1fr ) auto minmax( 0, 1fr );
 	// Use the font and size chosen in settings, which root.jsx sets on .root.
 	// 0.625em is 14px at the default 100% size.
 	font-family: inherit;
@@ -89,6 +94,7 @@
 	align-items: center;
 	display: flex;
 	gap: 4px;
+	grid-area: controls;
 }
 
 // The main button: filled, and larger than the rest.
@@ -113,7 +119,7 @@
 }
 
 .details {
-	flex: 1 1 200px;
+	grid-area: details;
 	line-height: 1.35;
 	min-width: 0;
 }
@@ -142,6 +148,8 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
+	grid-area: options;
+	justify-content: flex-end;
 }
 
 // Continue is a checkbox shown as a pill that fills in when it's on.
@@ -193,7 +201,7 @@
 // Offline listening, shown as a full-width row inside the player.
 .offline-panel {
 	border-top: 1px solid var(--mid);
-	flex: 1 1 100%;
+	grid-area: offline;
 	padding-top: 8px;
 
 	p {
@@ -232,8 +240,14 @@
 }
 
 @media ( max-width: 600px ) {
+	// The title and buttons share the first row, with the options below.
 	.audio-player {
 		gap: 8px 12px;
+		grid-template-areas:
+			'details controls'
+			'options options'
+			'offline offline';
+		grid-template-columns: minmax( 0, 1fr ) auto;
 		padding: 8px 12px;
 	}
 

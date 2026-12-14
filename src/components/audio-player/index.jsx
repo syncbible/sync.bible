@@ -142,34 +142,35 @@ export default function AudioPlayer() {
 				</button>
 			</div>
 
-			<div className={ styles.details }>
-				<div className={ styles.title } dir="auto">
-					{ title }
+			{ /* The title and the choice of recording, on the left. */ }
+			<div className={ styles.summary }>
+				<div className={ styles.details }>
+					<div className={ styles.title } dir="auto">
+						{ title }
+					</div>
+					<div className={ styles.meta } dir="auto">
+						{ version }
+						{ status === 'loading' && ` · ${ t( 'Loading…' ) }` }
+					</div>
+					{ error && (
+						<div className={ styles.error } dir="auto">
+							{ t( error ) }
+						</div>
+					) }
+					{ ! error && notice && (
+						<div className={ styles.notice } dir="auto">
+							{ t( notice ) }
+						</div>
+					) }
+					{ ! error && source?.note && (
+						<div className={ styles.notice } dir="auto">
+							{ t( source.note ) }
+						</div>
+					) }
 				</div>
-				<div className={ styles.meta } dir="auto">
-					{ version }
-					{ status === 'loading' && ` · ${ t( 'Loading…' ) }` }
-				</div>
-				{ error && (
-					<div className={ styles.error } dir="auto">
-						{ t( error ) }
-					</div>
-				) }
-				{ ! error && notice && (
-					<div className={ styles.notice } dir="auto">
-						{ t( notice ) }
-					</div>
-				) }
-				{ ! error && source?.note && (
-					<div className={ styles.notice } dir="auto">
-						{ t( source.note ) }
-					</div>
-				) }
-			</div>
-
-			<div className={ styles.options }>
 				{ sources.length > 0 && (
 					<select
+						className={ styles.source }
 						value={ sourceId || '' }
 						onChange={ ( event ) =>
 							audioPlayer.setSource( event.target.value )
@@ -183,6 +184,9 @@ export default function AudioPlayer() {
 						) ) }
 					</select>
 				) }
+			</div>
+
+			<div className={ styles.options }>
 				<select
 					value={ rate }
 					onChange={ ( event ) =>

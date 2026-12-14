@@ -154,8 +154,16 @@
 	}
 }
 
-.details {
+.summary {
+	align-items: center;
+	display: flex;
+	gap: 12px;
 	grid-area: details;
+	min-width: 0;
+}
+
+.details {
+	flex: 0 1 auto;
 	line-height: 1.35;
 	min-width: 0;
 }
@@ -177,6 +185,11 @@
 .error {
 	color: #c0392b;
 	font-size: 0.857em;
+}
+
+.audio-player .source {
+	flex: 0 1 auto;
+	min-width: 0;
 }
 
 .options {
@@ -298,20 +311,29 @@
 		gap: 8px 12px;
 		grid-template-areas:
 			'details controls'
-			'options options'
+			'source options'
 			'offline offline';
 		grid-template-columns: minmax( 0, 1fr ) auto;
 		padding: 8px 12px;
 	}
 
+	// Let the title and the recording take their own places in the grid.
+	.summary {
+		display: contents;
+	}
+
+	.details {
+		grid-area: details;
+		min-width: 0;
+	}
+
+	.audio-player .source {
+		grid-area: source;
+		max-width: none;
+		width: 100%;
+	}
+
 	.options {
 		flex-wrap: nowrap;
-		width: 100%;
-
-		select:first-child {
-			flex: 1 1 auto;
-			max-width: none;
-			min-width: 0;
-		}
 	}
 }

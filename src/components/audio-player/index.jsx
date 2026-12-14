@@ -120,6 +120,8 @@ export default function AudioPlayer() {
 					}
 					disabled={ status === 'loading' || ! source }
 					title={ isPlaying ? t( 'Pause' ) : t( 'Play' ) }
+					// no-hover opts out of the global hover background.
+					className={ `${ styles.play } no-hover` }
 				>
 					{ isPlaying ? (
 						<PauseSvg fill="currentColor" />
@@ -139,14 +141,11 @@ export default function AudioPlayer() {
 
 			<div className={ styles.details }>
 				<div className={ styles.title } dir="auto">
-					{ title }{ ' ' }
-					<span className={ styles.version }>{ version }</span>
-					{ status === 'loading' && (
-						<span className={ styles.status }>
-							{ ' ' }
-							{ t( 'Loading…' ) }
-						</span>
-					) }
+					{ title }
+				</div>
+				<div className={ styles.meta } dir="auto">
+					{ version }
+					{ status === 'loading' && ` · ${ t( 'Loading…' ) }` }
 				</div>
 				{ error && (
 					<div className={ styles.error } dir="auto">
@@ -194,7 +193,10 @@ export default function AudioPlayer() {
 						</option>
 					) ) }
 				</select>
-				<label title={ t( 'Carry on to the next chapter' ) }>
+				<label
+					className={ styles.toggle }
+					title={ t( 'Carry on to the next chapter' ) }
+				>
 					<input
 						type="checkbox"
 						checked={ continuous }
@@ -204,6 +206,7 @@ export default function AudioPlayer() {
 					/>
 					<span dir="auto">{ t( 'Continue' ) }</span>
 				</label>
+				<span className={ styles.divider } />
 				<button
 					type="button"
 					onClick={ () => setShowOffline( ! showOffline ) }

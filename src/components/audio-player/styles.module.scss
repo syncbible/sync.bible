@@ -1,8 +1,9 @@
 .audio-player {
 	align-items: center;
 	background-color: var(--background-ui);
+	border-top: 1px solid var(--mid);
 	bottom: 0;
-	box-shadow: 0 -2px 10px 0 var(--shadow);
+	box-shadow: 0 -4px 16px var(--shadow);
 	color: var(--color);
 	display: flex;
 	flex-wrap: wrap;
@@ -10,11 +11,11 @@
 	// 0.625em is 14px at the default 100% size.
 	font-family: inherit;
 	font-size: 0.625em;
-	gap: 8px 16px;
+	gap: 8px 20px;
 	// Large font sizes can make the player tall, so keep half the screen for the text.
 	max-height: 50vh;
 	overflow-y: auto;
-	padding: 8px 16px;
+	padding: 10px 16px;
 	position: fixed;
 	right: 0;
 	z-index: 9;
@@ -30,75 +31,163 @@
 	button {
 		align-items: center;
 		background: none;
+		border: none;
+		border-radius: 50%;
 		color: var(--color);
 		cursor: pointer;
 		display: inline-flex;
+		flex-shrink: 0;
+		height: 32px;
 		justify-content: center;
-		padding: 4px;
+		padding: 0;
+		width: 32px;
 
 		&:disabled {
+			background: none;
 			cursor: default;
 			opacity: 0.3;
 		}
 
+		&:focus-visible {
+			outline: 2px solid var(--color);
+			outline-offset: 2px;
+		}
+
 		svg {
 			fill: currentColor;
+			height: 20px;
+			width: 20px;
 		}
 	}
 
 	select {
 		background-color: var(--background);
+		background-position: calc( 100% - 10px ) center;
+		background-size: 8px;
+		border: 1px solid var(--mid);
+		border-radius: 999px;
 		color: var(--color);
+		cursor: pointer;
 		font-size: inherit;
+		height: 32px;
 		max-width: 220px;
-		padding: 4px 24px 4px 4px;
+		padding: 0 26px 0 12px;
+		text-overflow: ellipsis;
+
+		&:hover {
+			border-color: var(--color-dimmed);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+			outline-offset: 1px;
+		}
 	}
 }
 
 .controls {
+	align-items: center;
 	display: flex;
+	gap: 4px;
+}
+
+// The main button: filled, and larger than the rest.
+.audio-player .play {
+	background-color: var(--color);
+	color: var(--background);
+	height: 40px;
+	width: 40px;
+
+	&:hover:not( :disabled ) {
+		opacity: 0.85;
+	}
+
+	&:disabled {
+		background-color: var(--color);
+	}
+
+	svg {
+		height: 24px;
+		width: 24px;
+	}
 }
 
 .details {
 	flex: 1 1 200px;
+	line-height: 1.35;
 	min-width: 0;
 }
 
 .title {
+	font-size: 1.143em; // 16px at the default size
 	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.version,
-.status {
+.meta,
+.notice {
 	color: var(--color-dimmed);
-	font-weight: normal;
-}
-
-.notice,
-.error {
 	font-size: 0.857em; // 12px at the default size
 }
 
 .error {
 	color: #c0392b;
+	font-size: 0.857em;
 }
 
 .options {
 	align-items: center;
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	gap: 6px;
+}
 
-	label {
-		align-items: center;
-		display: inline-flex;
-		gap: 4px;
+// Continue is a checkbox shown as a pill that fills in when it's on.
+.toggle {
+	align-items: center;
+	border: 1px solid var(--mid);
+	border-radius: 999px;
+	cursor: pointer;
+	display: inline-flex;
+	height: 32px;
+	padding: 0 12px;
+	user-select: none;
+
+	&:hover {
+		border-color: var(--color-dimmed);
+	}
+
+	&:has( input:checked ) {
+		background-color: var(--color);
+		border-color: var(--color);
+		color: var(--background);
+	}
+
+	&:has( input:focus-visible ) {
+		outline: 2px solid var(--color);
+		outline-offset: 1px;
+	}
+
+	input {
+		height: 1px;
+		opacity: 0;
+		position: absolute;
+		width: 1px;
 	}
 }
 
-.active {
-	background-color: var(--accent) !important;
-	color: #222 !important;
+.divider {
+	align-self: stretch;
+	background-color: var(--mid);
+	margin: 4px 2px;
+	width: 1px;
+}
+
+.audio-player .active {
+	background-color: var(--accent);
+	color: #222;
 }
 
 // Offline listening, shown as a full-width row inside the player.
@@ -113,8 +202,10 @@
 
 	button {
 		border: 1px solid var(--mid);
-		border-radius: 4px;
-		padding: 2px 8px;
+		border-radius: 999px;
+		height: auto;
+		padding: 4px 12px;
+		width: auto;
 	}
 }
 
@@ -142,8 +233,8 @@
 
 @media ( max-width: 600px ) {
 	.audio-player {
-		gap: 4px 8px;
-		padding: 4px 8px;
+		gap: 8px 12px;
+		padding: 8px 12px;
 	}
 
 	.options {

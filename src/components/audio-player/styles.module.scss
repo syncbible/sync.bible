@@ -188,25 +188,32 @@
 	justify-content: flex-end;
 }
 
-// Continue is a checkbox shown as a pill that fills in when it's on.
+// Continue is a checkbox shown as a round icon button, highlighted when it's on.
 .toggle {
 	align-items: center;
-	border: 1px solid var(--mid);
-	border-radius: 999px;
+	border-radius: 50%;
 	cursor: pointer;
 	display: inline-flex;
+	flex-shrink: 0;
 	height: 32px;
-	padding: 0 12px;
+	justify-content: center;
 	user-select: none;
+	width: 32px;
 
 	&:hover {
-		border-color: var(--color-dimmed);
+		background: var(--hover);
 	}
 
+	svg {
+		fill: currentColor;
+		height: 20px;
+		width: 20px;
+	}
+
+	// Matches the offline button when its panel is open.
 	&:has( input:checked ) {
-		background-color: var(--color);
-		border-color: var(--color);
-		color: var(--background);
+		background-color: var(--accent);
+		color: #222;
 	}
 
 	&:has( input:focus-visible ) {
@@ -220,6 +227,16 @@
 		position: absolute;
 		width: 1px;
 	}
+}
+
+// Still read out by screen readers.
+.visually-hidden {
+	clip-path: inset( 50% );
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
 }
 
 .divider {

@@ -12,6 +12,7 @@ import SkipPreviousSvg from '../svg/skip-previous';
 import SkipNextSvg from '../svg/skip-next';
 import CloseSvg from '../svg/close';
 import DownloadSvg from '../svg/download';
+import PlaylistPlaySvg from '../svg/playlist-play';
 import OfflinePanel from './offline-panel';
 import ProgressBar from './progress-bar';
 import styles from './styles.module.scss';
@@ -206,7 +207,10 @@ export default function AudioPlayer() {
 							audioPlayer.setContinuous( event.target.checked )
 						}
 					/>
-					<span dir="auto">{ t( 'Continue' ) }</span>
+					<PlaylistPlaySvg fill="currentColor" />
+					<span className={ styles.visuallyHidden } dir="auto">
+						{ t( 'Continue' ) }
+					</span>
 				</label>
 				<span className={ styles.divider } />
 				<button

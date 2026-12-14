@@ -284,15 +284,20 @@
 }
 
 @media ( max-width: 600px ) {
-	// The title and buttons share the first row, with the options below.
+	// The playback buttons centred on the first row, with the title and the
+	// options below them.
 	.audio-player {
 		gap: 8px 12px;
 		grid-template-areas:
-			'details controls'
-			'options options'
+			'controls controls'
+			'details options'
 			'offline offline';
 		grid-template-columns: minmax( 0, 1fr ) auto;
 		padding: 8px 12px;
+	}
+
+	.controls {
+		justify-self: center;
 	}
 
 	.options {

@@ -82,9 +82,8 @@ export default function VerseWrapper( {
 				<Verse reference={ reference } version={ version } />
 			</div>
 			{ chapter && verse && isHovered && (
-				// Sits at the end of the verse's last line, which is usually
-				// short, so it covers as little text as possible and never
-				// reaches into the next verse.
+				// Sits in the gutter at the end of the verse (its wider end
+				// padding), clear of the text and the verse numbers.
 				<div className={ styles.verseActions }>
 					<CopyToClipboard
 						fill={ fill }

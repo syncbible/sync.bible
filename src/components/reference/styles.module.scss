@@ -1,6 +1,9 @@
 @import '../_dimensions.scss';
 @import '../_colors.scss';
 
+// Room for a 20px icon, with a little space either side.
+$verse-actions-width: 28px;
+
 .reference {
 	height: calc( 100vh - $dock-height );
 	margin-top: $dock-height;
@@ -85,7 +88,8 @@
 }
 
 .verseWrapper {
-	padding: 0 ( $column-padding * 0.5 );
+	// The wider end padding is the gutter the copy and listen icons sit in.
+	padding-inline: ( $column-padding * 0.5 ) $verse-actions-width;
 	position: relative;
 	flex-basis: 0;
 	flex-grow: 1;
@@ -144,15 +148,13 @@
 
 .verseActions {
 	align-items: center;
-	background: var(--background);
-	border-radius: 4px;
-	bottom: 0;
-	box-shadow: 0 1px 3px var(--shadow);
 	display: flex;
+	flex-direction: column;
 	gap: 2px;
-	inset-inline-end: ( $column-padding * 0.5 );
-	padding: 2px;
+	inset-inline-end: 0;
 	position: absolute;
+	top: 0;
+	width: $verse-actions-width;
 	z-index: 2;
 
 	a {

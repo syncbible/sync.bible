@@ -168,7 +168,8 @@ $verse-actions-width: 30px;
 	gap: 4px;
 	inset-inline-start: ( $column-padding * 0.5 );
 	position: absolute;
-	top: 0;
+	// Centres the first icon on the verse number, which sits 4px down.
+	top: 4px;
 	width: $verse-actions-width;
 	z-index: 2;
 

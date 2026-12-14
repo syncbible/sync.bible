@@ -154,16 +154,8 @@
 	}
 }
 
-.summary {
-	align-items: center;
-	display: flex;
-	gap: 12px;
-	grid-area: details;
-	min-width: 0;
-}
-
 .details {
-	flex: 0 1 auto;
+	grid-area: details;
 	line-height: 1.35;
 	min-width: 0;
 }
@@ -187,9 +179,29 @@
 	font-size: 0.857em;
 }
 
+// The choice of recording, under the title: dimmed text with an arrow
+// rather than a box.
 .audio-player .source {
-	flex: 0 1 auto;
-	min-width: 0;
+	background-color: transparent;
+	background-position: right center;
+	border: none;
+	border-radius: 0;
+	color: var(--color-dimmed);
+	display: block;
+	font-size: 0.857em; // 12px at the default size
+	height: auto;
+	max-width: 100%;
+	padding: 0 14px 0 0;
+
+	&:hover {
+		color: var(--color);
+	}
+}
+
+.status {
+	color: var(--color-dimmed);
+	font-size: 0.75em;
+	font-weight: normal;
 }
 
 // The speed, shown as plain text, wide enough for 1.25× so it doesn't change
@@ -328,26 +340,10 @@
 		gap: 8px 12px;
 		grid-template-areas:
 			'details controls'
-			'source options'
+			'options options'
 			'offline offline';
 		grid-template-columns: minmax( 0, 1fr ) auto;
 		padding: 8px 12px;
-	}
-
-	// Let the title and the recording take their own places in the grid.
-	.summary {
-		display: contents;
-	}
-
-	.details {
-		grid-area: details;
-		min-width: 0;
-	}
-
-	.audio-player .source {
-		grid-area: source;
-		max-width: none;
-		width: 100%;
 	}
 
 	.options {

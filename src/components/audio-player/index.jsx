@@ -142,28 +142,18 @@ export default function AudioPlayer() {
 				</button>
 			</div>
 
-			{ /* The title and the choice of recording, on the left. */ }
-			<div className={ styles.summary }>
-				<div className={ styles.details }>
-					<div className={ styles.title } dir="auto">
-						{ title }
-					</div>
-					<div className={ styles.meta } dir="auto">
-						{ version }
-						{ status === 'loading' && ` · ${ t( 'Loading…' ) }` }
-					</div>
-					{ error && (
-						<div className={ styles.error } dir="auto">
-							{ t( error ) }
-						</div>
-					) }
-					{ ! error && notice && (
-						<div className={ styles.notice } dir="auto">
-							{ t( notice ) }
-						</div>
+			{ /* The title, with the choice of recording under it, on the left. */ }
+			<div className={ styles.details }>
+				<div className={ styles.title } dir="auto">
+					{ title }
+					{ status === 'loading' && (
+						<span className={ styles.status }>
+							{ ' ' }
+							{ t( 'Loading…' ) }
+						</span>
 					) }
 				</div>
-				{ sources.length > 0 && (
+				{ sources.length > 0 ? (
 					<select
 						className={ styles.source }
 						value={ sourceId || '' }
@@ -178,6 +168,20 @@ export default function AudioPlayer() {
 							</option>
 						) ) }
 					</select>
+				) : (
+					<div className={ styles.meta } dir="auto">
+						{ version }
+					</div>
+				) }
+				{ error && (
+					<div className={ styles.error } dir="auto">
+						{ t( error ) }
+					</div>
+				) }
+				{ ! error && notice && (
+					<div className={ styles.notice } dir="auto">
+						{ t( notice ) }
+					</div>
 				) }
 			</div>
 

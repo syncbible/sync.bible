@@ -192,19 +192,20 @@
 	min-width: 0;
 }
 
-// The speed, as text in a pill, wide enough for 1.25× so it doesn't change
+// The speed, shown as plain text, wide enough for 1.25× so it doesn't change
 // width as it cycles.
 .audio-player .speed {
-	border: 1px solid var(--mid);
-	border-radius: 999px;
+	background: none;
+	border: none;
+	border-radius: 4px;
 	font-size: inherit;
 	font-variant-numeric: tabular-nums;
-	min-width: 56px;
-	padding: 0 10px;
+	min-width: 48px;
+	padding: 0 4px;
 	width: auto;
 
 	&:hover {
-		border-color: var(--color-dimmed);
+		opacity: 0.7;
 	}
 }
 

@@ -190,7 +190,8 @@ export default function AudioPlayer() {
 				{ /* Each click moves to the next speed, back to the slowest after the fastest. */ }
 				<button
 					type="button"
-					className={ styles.speed }
+					// no-hover opts out of the global hover background.
+					className={ `${ styles.speed } no-hover` }
 					onClick={ () =>
 						audioPlayer.setRate(
 							RATES[ ( RATES.indexOf( rate ) + 1 ) % RATES.length ]

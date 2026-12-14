@@ -99,6 +99,13 @@ export default function VerseWrapper( {
 				// Sits in the gutter beside the verse number, clear of the text
 				// and the other verse numbers.
 				<div className={ styles.verseActions }>
+					<AudioButton
+						fill={ fill }
+						book={ book }
+						chapter={ chapter }
+						verse={ verse }
+						version={ version }
+					/>
 					<CopyToClipboard
 						fill={ fill }
 						textToCopy={ verseWrapperRef }
@@ -115,13 +122,6 @@ export default function VerseWrapper( {
 					>
 						<CompareSvg fill={ fill } />
 					</a>
-					<AudioButton
-						fill={ fill }
-						book={ book }
-						chapter={ chapter }
-						verse={ verse }
-						version={ version }
-					/>
 				</div>
 			) }
 		</div>

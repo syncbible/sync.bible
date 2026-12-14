@@ -70,8 +70,7 @@ $verse-actions-width: 30px;
 	}
 }
 
-.heading:hover,
-.heading.isCurrent {
+.heading:hover {
 	.copy-hidden {
 		display: inline;
 	}

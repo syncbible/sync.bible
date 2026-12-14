@@ -24,7 +24,6 @@ export default function Title( {
 	version,
 	customClickHandler,
 	columnIndex,
-	isCurrent,
 } ) {
 	const dispatch = useDispatch();
 	const t = useTranslate();
@@ -52,11 +51,7 @@ export default function Title( {
 	// This is so that when you copy the chapter the title doesn't get put on the same line as the first verse
 	return (
 		<h1
-			className={ classnames(
-				styles.heading,
-				styles.chapterTitle,
-				isCurrent ? styles.isCurrent : null
-			) }
+			className={ classnames( styles.heading, styles.chapterTitle ) }
 			dir={ bible.isRtlVersion( version, book ) ? 'rtl' : 'ltr' }
 			onClick={ goToChapter }
 		>
@@ -66,6 +61,14 @@ export default function Title( {
 					className={ styles.titleButtons }
 					onClick={ ( event ) => event.stopPropagation() }
 				>
+					{ chapter && (
+						<AudioButton
+							fill={ '#999' }
+							book={ book }
+							chapter={ chapter }
+							version={ version }
+						/>
+					) }
 					<CopyToClipboard
 						fill={ '#999' }
 						customClickHandler={ customClickHandler }
@@ -84,14 +87,6 @@ export default function Title( {
 					>
 						<CompareSvg fill={ '#999' } />
 					</a>
-					{ chapter && (
-						<AudioButton
-							fill={ '#999' }
-							book={ book }
-							chapter={ chapter }
-							version={ version }
-						/>
-					) }
 				</span>
 			</span>
 		</h1>
@@ -104,5 +99,4 @@ Title.propTypes = {
 	version: PropTypes.string.isRequired,
 	customClickHandler: PropTypes.func,
 	columnIndex: PropTypes.number,
-	isCurrent: PropTypes.bool,
 };

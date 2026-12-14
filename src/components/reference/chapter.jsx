@@ -77,11 +77,6 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 	}, [ missingDataKeys, dispatch ] );
 
 	const currentReference = reference?.[ index ];
-	// The chapter holding the current verse keeps its title buttons showing.
-	const isCurrentChapter =
-		!! currentReference &&
-		currentReference.book === book &&
-		currentReference.chapter === chapter;
 	// Some translations number verses differently from the KJV (e.g. the ESV
 	// has 15 verses in 3 John where the KJV has 14), so use the longest
 	// chapter among the versions shown rather than cutting at the KJV count.
@@ -234,7 +229,6 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 								key={ index }
 								customClickHandler={ customClickHandler }
 								columnIndex={ index }
-								isCurrent={ isCurrentChapter }
 							/>
 						</Fragment>
 					);
@@ -424,7 +418,6 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 						version={ version }
 						customClickHandler={ customClickHandler }
 						columnIndex={ index }
-						isCurrent={ isCurrentChapter }
 					/>
 					<Virtuoso
 						totalCount={ filteredVerses.length }
@@ -450,7 +443,6 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 					version={ version }
 					customClickHandler={ customClickHandler }
 					columnIndex={ index }
-					isCurrent={ isCurrentChapter }
 				/>
 				{ verseMap.map( ( verse, verseNumber ) =>
 					renderVerse( verseNumber )

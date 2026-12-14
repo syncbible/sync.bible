@@ -186,6 +186,18 @@ $verse-actions-width: 28px;
 	text-align: center;
 	width: $column-padding;
 
+	// The number, centred on the body of the bookmark icon behind it (above
+	// the notch). Taken out of the flow so it doesn't change the verse's height.
+	> span:first-child {
+		align-items: center;
+		display: flex;
+		height: 24px;
+		inset-inline: 0;
+		justify-content: center;
+		position: absolute;
+		top: 4px;
+	}
+
 	span:hover {
 		color: var(--background);
 		text-shadow: 1px 1px var(--color);

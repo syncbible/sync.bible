@@ -24,6 +24,7 @@ export default function Title( {
 	version,
 	customClickHandler,
 	columnIndex,
+	isCurrent,
 } ) {
 	const dispatch = useDispatch();
 	const t = useTranslate();
@@ -51,7 +52,11 @@ export default function Title( {
 	// This is so that when you copy the chapter the title doesn't get put on the same line as the first verse
 	return (
 		<h1
-			className={ classnames( styles.heading, styles.chapterTitle ) }
+			className={ classnames(
+				styles.heading,
+				styles.chapterTitle,
+				isCurrent ? styles.isCurrent : null
+			) }
 			dir={ bible.isRtlVersion( version, book ) ? 'rtl' : 'ltr' }
 			onClick={ goToChapter }
 		>
@@ -99,4 +104,5 @@ Title.propTypes = {
 	version: PropTypes.string.isRequired,
 	customClickHandler: PropTypes.func,
 	columnIndex: PropTypes.number,
+	isCurrent: PropTypes.bool,
 };

@@ -2,11 +2,15 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
 // Internal
 import CopyToClipboard from '../copy-to-clipboard';
 import AudioButton from '../audio-button';
+import StatsSvg from '../svg/stats';
+import CompareSvg from '../svg/compare';
+import { addTray, setReferenceInfo } from '../../actions';
+import { useTranslate } from '../../lib/i18n';
 import Verse from './verse';
 import VerseNumber from './verse-number';
 import styles from './styles.module.scss';
@@ -39,12 +43,22 @@ export default function VerseWrapper( {
 	columnIndex,
 } ) {
 	const darkMode = useSelector( ( state ) => state.settings.darkMode );
+	const dispatch = useDispatch();
+	const t = useTranslate();
 	const verseWrapperRef = useRef( null );
 	const reference = { book, chapter: chapter - 1, verse: verse - 1 };
 	const fill = darkMode ? '#eeeeee' : '#666';
-	// The copy and listen buttons are only rendered for the verse under the
-	// pointer, rather than for every verse on the page.
+	// The verse buttons are only rendered for the verse under the pointer and
+	// the current verse, rather than for every verse on the page.
 	const [ isHovered, setIsHovered ] = useState( false );
+	const showActions = isHovered || !! isCurrentRef;
+
+	// Open a tray for this verse alongside any that are already open.
+	const openTray = ( event, trayId ) => {
+		event.stopPropagation();
+		dispatch( setReferenceInfo( { book, chapter, verse } ) );
+		dispatch( addTray( trayId ) );
+	};
 	const isBeingRead = useSyncExternalStore( audioPlayer.subscribe, () => {
 		const audioState = audioPlayer.getState();
 		return (
@@ -81,7 +95,7 @@ export default function VerseWrapper( {
 			<div className={ getClassName( book, version ) }>
 				<Verse reference={ reference } version={ version } />
 			</div>
-			{ chapter && verse && isHovered && (
+			{ chapter && verse && showActions && (
 				// Sits in the gutter beside the verse number, clear of the text
 				// and the other verse numbers.
 				<div className={ styles.verseActions }>
@@ -89,6 +103,18 @@ export default function VerseWrapper( {
 						fill={ fill }
 						textToCopy={ verseWrapperRef }
 					/>
+					<a
+						title={ t( 'Stats' ) }
+						onClick={ ( event ) => openTray( event, 'stats' ) }
+					>
+						<StatsSvg fill={ fill } />
+					</a>
+					<a
+						title={ t( 'Compare' ) }
+						onClick={ ( event ) => openTray( event, 'reference' ) }
+					>
+						<CompareSvg fill={ fill } />
+					</a>
 					<AudioButton
 						fill={ fill }
 						book={ book }

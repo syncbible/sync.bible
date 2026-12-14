@@ -1,8 +1,8 @@
 @import '../_dimensions.scss';
 @import '../_colors.scss';
 
-// Room for a 20px icon, with a little space either side.
-$verse-actions-width: 28px;
+// Room for a 24px icon, with a little space either side.
+$verse-actions-width: 30px;
 
 .reference {
 	height: calc( 100vh - $dock-height );
@@ -70,7 +70,8 @@ $verse-actions-width: 28px;
 	}
 }
 
-.heading:hover {
+.heading:hover,
+.heading.isCurrent {
 	.copy-hidden {
 		display: inline;
 	}
@@ -153,11 +154,19 @@ $verse-actions-width: 28px;
 	width: $column-padding + $verse-actions-width;
 }
 
+// The current verse's buttons give way while another verse is hovered, so
+// two stacks never overlap.
+.reference:has( .verseWrapper:hover )
+	.verseWrapper.isCurrent:not( :hover )
+	> .verseActions {
+	visibility: hidden;
+}
+
 .verseActions {
 	align-items: center;
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: 4px;
 	inset-inline-start: ( $column-padding * 0.5 );
 	position: absolute;
 	top: 0;
@@ -169,8 +178,8 @@ $verse-actions-width: 28px;
 	}
 
 	svg {
-		height: 20px;
-		width: 20px;
+		height: 24px;
+		width: 24px;
 	}
 }
 

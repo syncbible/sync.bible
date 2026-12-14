@@ -95,18 +95,14 @@
 	min-width: 0;
 	display: flex;
 
-	// Verse numbers only show for the verse under the pointer and the current
-	// verse, so the text reads without them.
 	.verseNumber {
 		color: var(--color-dimmed);
-		visibility: hidden;
 	}
 
 	&:hover, &.isCurrent {
 		z-index: 1;
 
 		.verseNumber {
-			visibility: visible;
 			color: var(--background);
 			text-shadow: 1px 1px var(--color);
 		}

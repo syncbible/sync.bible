@@ -173,8 +173,14 @@ $verse-actions-width: 30px;
 	width: $verse-actions-width;
 	z-index: 2;
 
+	// Darken on hover, like the chapter title's buttons and the listen button.
 	a {
+		cursor: pointer;
 		display: flex;
+
+		&:hover path:not( [fill='none'] ) {
+			fill: var(--color);
+		}
 	}
 
 	svg {

@@ -97,6 +97,42 @@
 	grid-area: controls;
 }
 
+// Along the top edge of the player. The element is taller than the line it
+// draws, so it's easier to click and drag.
+.progress {
+	cursor: pointer;
+	height: 10px;
+	inset-inline: 0;
+	position: absolute;
+	top: 0;
+	touch-action: none;
+
+	&:focus-visible {
+		outline: none;
+
+		.progress-track {
+			outline: 2px solid var(--color);
+			outline-offset: 2px;
+		}
+	}
+
+	&:hover .progress-track,
+	&:focus-visible .progress-track {
+		height: 5px;
+	}
+}
+
+.progress-track {
+	background-color: var(--mid);
+	height: 3px;
+	transition: height 0.1s ease;
+}
+
+.progress-fill {
+	background-color: var(--color);
+	height: 100%;
+}
+
 // The main button: filled, and larger than the rest.
 .audio-player .play {
 	background-color: var(--color);

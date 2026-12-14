@@ -13,6 +13,7 @@ import SkipNextSvg from '../svg/skip-next';
 import CloseSvg from '../svg/close';
 import DownloadSvg from '../svg/download';
 import OfflinePanel from './offline-panel';
+import ProgressBar from './progress-bar';
 import styles from './styles.module.scss';
 import { DOCK_HEIGHT } from '../../constants/dimensions';
 import { useTrayDimensions } from '../../hooks/useTrayDimensions';
@@ -104,6 +105,7 @@ export default function AudioPlayer() {
 			style={ { left } }
 			ref={ playerRef }
 		>
+			<ProgressBar />
 			<div className={ styles.controls }>
 				<button
 					type="button"

@@ -48,6 +48,19 @@ function setState( changes ) {
 	listeners.forEach( ( listener ) => listener() );
 }
 
+// How far through the chapter playback is, from 0 to 1. Kept apart from the
+// main state because it changes several times a second, and every verse on the
+// page subscribes to that.
+let progress = 0;
+const progressListeners = new Set();
+
+function setProgress( value ) {
+	if ( value !== progress ) {
+		progress = value;
+		progressListeners.forEach( ( listener ) => listener() );
+	}
+}
+
 function readPreferences() {
 	try {
 		return JSON.parse( localStorage.getItem( PREFERRED_SOURCE_KEY ) ) || {};
@@ -101,6 +114,10 @@ function getLoadError() {
 }
 
 function onTimeUpdate() {
+	if ( audioElement.duration > 0 && isFinite( audioElement.duration ) ) {
+		setProgress( audioElement.currentTime / audioElement.duration );
+	}
+
 	if ( ! timestamps ) {
 		return;
 	}
@@ -134,6 +151,7 @@ function getCurrentSource() {
 function stopEverything() {
 	playId++;
 	currentUrl = null;
+	setProgress( 0 );
 	if ( audioElement ) {
 		audioElement.pause();
 		audioElement.removeAttribute( 'src' );
@@ -198,6 +216,7 @@ function speakFrom( verse, currentPlayId ) {
 	};
 
 	setState( { status: 'playing', verse } );
+	setProgress( ( verse - 1 ) / verseTexts.length );
 	window.speechSynthesis.speak( utterance );
 }
 
@@ -304,6 +323,52 @@ export const audioPlayer = {
 
 	getState() {
 		return state;
+	},
+
+	subscribeProgress( listener ) {
+		progressListeners.add( listener );
+		return () => progressListeners.delete( listener );
+	},
+
+	getProgress() {
+		return progress;
+	},
+
+	/**
+	 * Jump to a point in the chapter, from 0 to 1. Recordings seek to that
+	 * time; text to speech starts again from the verse at that point.
+	 */
+	seek( fraction ) {
+		const value = Math.min( Math.max( fraction, 0 ), 1 );
+		const source = getCurrentSource();
+
+		if ( source?.type === 'speech' ) {
+			if ( ! verseTexts.length ) {
+				return;
+			}
+			// A new playId stops the interrupted utterance carrying on to the
+			// next verse when it ends.
+			playId++;
+			window.speechSynthesis.cancel();
+			window.speechSynthesis.resume();
+			speakFrom(
+				Math.min(
+					Math.floor( value * verseTexts.length ) + 1,
+					verseTexts.length
+				),
+				playId
+			);
+			return;
+		}
+
+		if (
+			currentUrl &&
+			audioElement?.duration > 0 &&
+			isFinite( audioElement.duration )
+		) {
+			audioElement.currentTime = value * audioElement.duration;
+			setProgress( value );
+		}
 	},
 
 	/**

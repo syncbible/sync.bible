@@ -196,6 +196,13 @@
 	&:hover {
 		color: var(--color);
 	}
+
+	// The open list takes its colours from the options, so give them the
+	// theme's, or it's light text on a white list in dark mode.
+	option {
+		background-color: var(--background);
+		color: var(--color);
+	}
 }
 
 .status {

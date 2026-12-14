@@ -13,11 +13,11 @@ import { useTrayDimensions } from '../../hooks/useTrayDimensions';
 
 const ReferenceWrapper = () => {
 	const { reference, inSync, searchSelect } = useSelector(
-		( state ) => ({
+		( state ) => ( {
 			reference: state.reference,
 			inSync: state.settings.inSync,
 			searchSelect: state.searchSelect,
-		}),
+		} ),
 		shallowEqual
 	);
 	const { isMobile, customWidth, activeTraysCount } = useTrayDimensions();
@@ -58,7 +58,9 @@ const ReferenceWrapper = () => {
 				return (
 					<WordList
 						word={ singleReference.word }
-						columns={ [ { version: singleReference.version, index } ] }
+						columns={ [
+							{ version: singleReference.version, index },
+						] }
 						key={ index }
 					/>
 				);
@@ -83,13 +85,13 @@ const ReferenceWrapper = () => {
 	const dynamicMargin = isMobile
 		? DOCK_HEIGHT
 		: activeTraysCount > 0
-			? customWidth + DOCK_HEIGHT
-			: DOCK_HEIGHT;
+		? customWidth + DOCK_HEIGHT
+		: DOCK_HEIGHT;
 
 	return (
 		<div
 			className={ className }
-			style={ { marginLeft: `${dynamicMargin}px` } }
+			style={ { marginLeft: `${ dynamicMargin }px` } }
 		>
 			<div className={ styles.referenceWrapperInner }>{ references }</div>
 		</div>

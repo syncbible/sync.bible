@@ -73,8 +73,7 @@ const SingleVerseView = ( { book, chapter, startVerse, version } ) => {
 			<h1 className={ styles.heading }>{ titleText }</h1>
 			<div className={ styles.singleVerseView }>
 				{ orderedVersions.map( ( ver, verIndex ) => {
-					const versionData =
-						bible.Data.supportedVersions[ ver ];
+					const versionData = bible.Data.supportedVersions[ ver ];
 					if ( ! versionData ) {
 						return null;
 					}
@@ -84,19 +83,13 @@ const SingleVerseView = ( { book, chapter, startVerse, version } ) => {
 					}
 					const versionName = versionData.name || ver;
 					return (
-						<div
-							key={ ver }
-							className={ styles.singleVerseItem }
-						>
+						<div key={ ver } className={ styles.singleVerseItem }>
 							<span className={ styles.versionLabel }>
 								{ versionName }
 							</span>
 							<div className={ styles.singleReference }>
 								<VerseWrapper
-									lang={ getLanguageFromVersion(
-										ver,
-										book
-									) }
+									lang={ getLanguageFromVersion( ver, book ) }
 									book={ book }
 									version={ ver }
 									chapter={ chapter }

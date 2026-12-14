@@ -5,8 +5,7 @@ import { MOBILE_BREAKPOINT } from '../constants/dimensions';
 const trays = ( state = [], action ) => {
 	const parsedFilter = parseInt( action.filter );
 	const isMobile =
-		typeof window !== 'undefined' &&
-		window.innerWidth < MOBILE_BREAKPOINT;
+		typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT;
 
 	switch ( action.type ) {
 		case REHYDRATE:

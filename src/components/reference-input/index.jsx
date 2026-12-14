@@ -201,8 +201,9 @@ const ReferenceInput = ( { index } ) => {
 							) }
 						>
 							{ strongsDictionary?.[ word ] &&
-								stripPointing( strongsDictionary[ word ].lemma ) +
-									' ' }
+								stripPointing(
+									strongsDictionary[ word ].lemma
+								) + ' ' }
 							{ word }
 							<button
 								type="button"

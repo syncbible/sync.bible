@@ -66,7 +66,9 @@ const Controls = () => {
 				<option value="" disabled hidden>
 					…
 				</option>
-				{ ! isSingle && <option value="add">{ t( 'Add a column' ) }</option> }
+				{ ! isSingle && (
+					<option value="add">{ t( 'Add a column' ) }</option>
+				) }
 				{ referenceLength > 1 && (
 					<option value="delete">{ t( 'Delete column' ) }</option>
 				) }
@@ -74,12 +76,16 @@ const Controls = () => {
 					<option value="sync">{ t( 'Sync references' ) }</option>
 				) }
 				{ referenceLength > 1 && inSync !== false && (
-					<option value="unsync">{ t( 'Un-sync references' ) }</option>
+					<option value="unsync">
+						{ t( 'Un-sync references' ) }
+					</option>
 				) }
 				{ ( isSingle || inSync !== 'harmonised' ) && (
 					<option value="harmonised">{ t( 'Harmonise' ) }</option>
 				) }
-				{ ! isSingle && <option value="single">{ t( 'Single verse' ) }</option> }
+				{ ! isSingle && (
+					<option value="single">{ t( 'Single verse' ) }</option>
+				) }
 			</select>
 		</div>
 	);

@@ -10,7 +10,9 @@ import { preloadCrossReferencesWhenIdle } from './lib/load-cross-references';
 // for example when offline.
 window.addEventListener( 'vite:preloadError', ( event ) => {
 	try {
-		const last = Number( sessionStorage.getItem( 'reloadedForNewVersion' ) );
+		const last = Number(
+			sessionStorage.getItem( 'reloadedForNewVersion' )
+		);
 		if ( Date.now() - last < 60000 ) {
 			return;
 		}

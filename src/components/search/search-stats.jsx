@@ -11,7 +11,11 @@ export default function SearchStats( { results, data } ) {
 	const t = useTranslate();
 	if ( ! results ) {
 		return (
-			<p>{ t( 'Stats will appear when you have searched for the word.' ) }</p>
+			<p>
+				{ t(
+					'Stats will appear when you have searched for the word.'
+				) }
+			</p>
 		);
 	}
 

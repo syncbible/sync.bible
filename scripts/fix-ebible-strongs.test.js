@@ -24,11 +24,14 @@ test( 'words are compared without case, punctuation or a possessive', () => {
 } );
 
 test( 'words are lined up in order', () => {
-	assert.deepEqual( lineUp( [ 'a', 'b', 'c', 'd' ], [ 'a', 'x', 'c', 'd' ] ), [
-		[ 0, 0 ],
-		[ 2, 2 ],
-		[ 3, 3 ],
-	] );
+	assert.deepEqual(
+		lineUp( [ 'a', 'b', 'c', 'd' ], [ 'a', 'x', 'c', 'd' ] ),
+		[
+			[ 0, 0 ],
+			[ 2, 2 ],
+			[ 3, 3 ],
+		]
+	);
 	assert.equal( likeness( [ 'a', 'b' ], [ 'a', 'b' ] ), 1 );
 	assert.equal( likeness( [ 'a', 'b' ], [ 'c' ] ), 0 );
 } );

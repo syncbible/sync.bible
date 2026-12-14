@@ -1,4 +1,8 @@
-export const createSortFunctions = ( common, strongsObjectWithFamilies, strongsDictionary ) => {
+export const createSortFunctions = (
+	common,
+	strongsObjectWithFamilies,
+	strongsDictionary
+) => {
 	const sortByStrongsAsc = ( a, b ) => {
 		// Extract the numeric part from Strong's numbers (e.g., "H123" -> 123)
 		const numA = parseInt( a.substring( 1 ) );

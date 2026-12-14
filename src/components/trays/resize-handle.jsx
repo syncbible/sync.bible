@@ -13,30 +13,39 @@ export default function ResizeHandle() {
 	const startWidth = useRef( 0 );
 	const rafId = useRef( null );
 
-	const handleMouseDown = useCallback( ( e ) => {
-		isResizing.current = true;
-		startX.current = e.clientX;
-		startWidth.current = currentWidth;
-		e.preventDefault();
-		document.body.style.cursor = 'ew-resize';
-	}, [ currentWidth ] );
+	const handleMouseDown = useCallback(
+		( e ) => {
+			isResizing.current = true;
+			startX.current = e.clientX;
+			startWidth.current = currentWidth;
+			e.preventDefault();
+			document.body.style.cursor = 'ew-resize';
+		},
+		[ currentWidth ]
+	);
 
-	const handleMouseMove = useCallback( ( e ) => {
-		if ( ! isResizing.current ) return;
+	const handleMouseMove = useCallback(
+		( e ) => {
+			if ( ! isResizing.current ) return;
 
-		// Cancel any pending animation frame
-		if ( rafId.current ) {
-			cancelAnimationFrame( rafId.current );
-		}
+			// Cancel any pending animation frame
+			if ( rafId.current ) {
+				cancelAnimationFrame( rafId.current );
+			}
 
-		// Use requestAnimationFrame for smooth updates
-		rafId.current = requestAnimationFrame( () => {
-			const deltaX = e.clientX - startX.current;
-			const newWidth = Math.max( TRAY_WIDTH, startWidth.current + deltaX );
+			// Use requestAnimationFrame for smooth updates
+			rafId.current = requestAnimationFrame( () => {
+				const deltaX = e.clientX - startX.current;
+				const newWidth = Math.max(
+					TRAY_WIDTH,
+					startWidth.current + deltaX
+				);
 
-			dispatch( settingsChange( 'sidebarWidth', newWidth ) );
-		} );
-	}, [ dispatch ] );
+				dispatch( settingsChange( 'sidebarWidth', newWidth ) );
+			} );
+		},
+		[ dispatch ]
+	);
 
 	const handleMouseUp = useCallback( () => {
 		isResizing.current = false;

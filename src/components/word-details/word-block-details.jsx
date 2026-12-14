@@ -83,11 +83,18 @@ const WordBlockDetails = ( {
 	}
 
 	// Sort results if needed
-	if ( resultsData && Array.isArray( resultsData ) && sortBy === 'translation' && versionData ) {
+	if (
+		resultsData &&
+		Array.isArray( resultsData ) &&
+		sortBy === 'translation' &&
+		versionData
+	) {
 		resultsData = [ ...resultsData ].sort( ( a, b ) => {
 			// Each result has a 'word' property that contains the word data
-			const textA = a.word && a.word[ 0 ] ? a.word[ 0 ].toLowerCase() : '';
-			const textB = b.word && b.word[ 0 ] ? b.word[ 0 ].toLowerCase() : '';
+			const textA =
+				a.word && a.word[ 0 ] ? a.word[ 0 ].toLowerCase() : '';
+			const textB =
+				b.word && b.word[ 0 ] ? b.word[ 0 ].toLowerCase() : '';
 
 			return textA.localeCompare( textB );
 		} );
@@ -104,16 +111,26 @@ const WordBlockDetails = ( {
 			let heading = null;
 			if ( sortBy === 'translation' ) {
 				// Get the translated word text from the result
-				const currentText = result.word && result.word[ 0 ] ? result.word[ 0 ] : '';
+				const currentText =
+					result.word && result.word[ 0 ] ? result.word[ 0 ] : '';
 
 				// Check if this is a new translation (first occurrence or different from previous)
-				const prevText = index > 0 && resultsData[ index - 1 ].word && resultsData[ index - 1 ].word[ 0 ]
-					? resultsData[ index - 1 ].word[ 0 ]
-					: '';
+				const prevText =
+					index > 0 &&
+					resultsData[ index - 1 ].word &&
+					resultsData[ index - 1 ].word[ 0 ]
+						? resultsData[ index - 1 ].word[ 0 ]
+						: '';
 
-				if ( index === 0 || currentText.toLowerCase() !== prevText.toLowerCase() ) {
+				if (
+					index === 0 ||
+					currentText.toLowerCase() !== prevText.toLowerCase()
+				) {
 					heading = (
-						<li key={ `heading-${ index }` } className={ styles.translationHeading }>
+						<li
+							key={ `heading-${ index }` }
+							className={ styles.translationHeading }
+						>
 							{ currentText }
 						</li>
 					);
@@ -139,12 +156,21 @@ const WordBlockDetails = ( {
 		}
 
 		// Get unique books from all results
-		const booksInResults = resultsFromProps && Array.isArray( resultsFromProps )
-			? [ ...new Set( resultsFromProps.map( ( result ) => {
-				const ref = getReferenceFromSearchResult( result.reference );
-				return ref ? ref.book : null;
-			} ).filter( Boolean ) ) ]
-			: [];
+		const booksInResults =
+			resultsFromProps && Array.isArray( resultsFromProps )
+				? [
+						...new Set(
+							resultsFromProps
+								.map( ( result ) => {
+									const ref = getReferenceFromSearchResult(
+										result.reference
+									);
+									return ref ? ref.book : null;
+								} )
+								.filter( Boolean )
+						),
+				  ]
+				: [];
 
 		// Build filter options
 		const filterOptions = [
@@ -153,7 +179,10 @@ const WordBlockDetails = ( {
 				value: book,
 				label:
 					( interfaceLanguage &&
-						bible.getTranslatedBookName( book, interfaceLanguage ) ) ||
+						bible.getTranslatedBookName(
+							book,
+							interfaceLanguage
+						) ) ||
 					book,
 			} ) ),
 		];
@@ -217,7 +246,11 @@ const WordBlockDetails = ( {
 						dispatch( searchForWord( data ) );
 					} }
 				>
-					{ tn( 'Find {count} use', 'Find {count} uses', numberOfUses ) }
+					{ tn(
+						'Find {count} use',
+						'Find {count} uses',
+						numberOfUses
+					) }
 					{ numberOfUses > 1000 && ' ' + t( '(slow!)' ) }
 				</a>
 			);
@@ -260,7 +293,9 @@ const WordBlockDetails = ( {
 			}
 			return (
 				<p>
-					{ t( 'Stats will appear when you have searched for the word.' ) }
+					{ t(
+						'Stats will appear when you have searched for the word.'
+					) }
 				</p>
 			);
 		}

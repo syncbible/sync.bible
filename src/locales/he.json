@@ -244,8 +244,6 @@
 	"No books downloaded yet.": "עדיין לא הורדו ספרים.",
 	"Offline audio is using {used}. {free} available.": "שמע לא מקוון תופס {used}. {free} פנויים.",
 	"Offline audio is using {used}.": "שמע לא מקוון תופס {used}.",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "חיסכון בנתונים מופעל, ולכן פרקים שאתם מאזינים להם לא נשמרים להאזנה במצב לא מקוון.",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "פרקים שאתם מאזינים להם נשמרים גם להאזנה במצב לא מקוון, עד {limit}.",
 	"Your browser may remove offline audio if your device runs low on space.": "הדפדפן עשוי להסיר שמע לא מקוון אם המקום במכשיר עומד להיגמר.",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "אין לכם חיבור, והפרק הזה לא נשמר להאזנה במצב לא מקוון."
 }

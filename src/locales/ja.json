@@ -226,8 +226,6 @@
 	"No books downloaded yet.": "まだダウンロードした書はありません。",
 	"Offline audio is using {used}. {free} available.": "オフライン音声の使用量：{used}。空き容量：{free}。",
 	"Offline audio is using {used}.": "オフライン音声の使用量：{used}。",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "データセーバーがオンのため、聞いた章はオフライン再生用に保存されません。",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "聞いた章もオフライン再生用に保存されます（最大 {limit}）。",
 	"Your browser may remove offline audio if your device runs low on space.": "端末の空き容量が少なくなると、ブラウザがオフライン音声を削除することがあります。",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "オフラインです。この章はオフライン再生用に保存されていません。"
 }

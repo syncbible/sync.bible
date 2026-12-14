@@ -7,9 +7,9 @@ const CACHE_VERSION = 'sync.bible.dev';
 const DATA_CACHE_VERSION = 'sync.bible.data.dev';
 const CACHE_NAME = CACHE_VERSION;
 
-// Audio saved for offline listening (see src/lib/audio/offline.js, which uses
-// the same names). These aren't versioned, so app updates keep them.
-const AUDIO_CACHES = [ 'sync.bible.audio.downloads', 'sync.bible.audio.recent' ];
+// Books downloaded for offline listening (see src/lib/audio/offline.js, which
+// uses the same name). It isn't versioned, so app updates keep it.
+const AUDIO_CACHE = 'sync.bible.audio.downloads';
 // Our CloudFront distribution. Only files we may let people keep copies of
 // are served from it (see docs/audio.md).
 const AUDIO_ORIGIN = 'https://d27klxkmkurpui.cloudfront.net';
@@ -83,7 +83,7 @@ self.addEventListener( 'activate', ( event ) => {
 					if (
 						cacheName !== CACHE_NAME &&
 						cacheName !== DATA_CACHE_NAME &&
-						! AUDIO_CACHES.includes( cacheName )
+						cacheName !== AUDIO_CACHE
 					) {
 						return caches.delete( cacheName );
 					}
@@ -104,6 +104,16 @@ self.addEventListener( 'fetch', ( event ) => {
 	// Play audio saved for offline listening, or fetch it as normal.
 	if ( event.request.url.startsWith( AUDIO_ORIGIN + '/audio/' ) ) {
 		event.respondWith( serveAudio( event.request ) );
+		return;
+	}
+
+	// Verse timings: the network first, so new recordings and corrected timings
+	// show up, then any saved copy when offline.
+	if (
+		event.request.url.startsWith( self.location.origin ) &&
+		new URL( event.request.url ).pathname.startsWith( '/audio-timings/' )
+	) {
+		event.respondWith( serveTimings( event.request ) );
 		return;
 	}
 
@@ -152,14 +162,35 @@ self.addEventListener( 'fetch', ( event ) => {
 } );
 
 async function findSavedAudio( url ) {
-	for ( const cacheName of AUDIO_CACHES ) {
-		const cache = await caches.open( cacheName );
-		const response = await cache.match( url );
-		if ( response ) {
-			return response;
+	const cache = await caches.open( AUDIO_CACHE );
+	return ( await cache.match( url ) ) || null;
+}
+
+// Fetch verse timings, keeping a copy for this version of the app and
+// refreshing any copy saved with a downloaded book. Offline, answer from
+// whichever copy there is.
+async function serveTimings( request ) {
+	try {
+		const response = await fetch( request );
+		if ( response.ok ) {
+			const appCache = await caches.open( CACHE_NAME );
+			await appCache.put( request, response.clone() );
+			const audioCache = await caches.open( AUDIO_CACHE );
+			if ( await audioCache.match( request ) ) {
+				await audioCache.put( request, response.clone() );
+			}
 		}
+		return response;
+	} catch {
+		const saved = await caches.match( request );
+		if ( saved ) {
+			return saved;
+		}
+		return new Response( 'Offline', {
+			status: 503,
+			statusText: 'Service Unavailable',
+		} );
 	}
-	return null;
 }
 
 // Answer from a saved file, including the byte ranges the audio element asks

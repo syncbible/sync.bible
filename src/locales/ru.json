@@ -256,8 +256,6 @@
 	"No books downloaded yet.": "Скачанных книг пока нет.",
 	"Offline audio is using {used}. {free} available.": "Аудио для прослушивания без сети занимает {used}. Свободно: {free}.",
 	"Offline audio is using {used}.": "Аудио для прослушивания без сети занимает {used}.",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "Включена экономия трафика, поэтому прослушанные главы не сохраняются для прослушивания без сети.",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "Прослушанные главы тоже сохраняются для прослушивания без сети, до {limit}.",
 	"Your browser may remove offline audio if your device runs low on space.": "Браузер может удалить сохранённое аудио, если на устройстве мало места.",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "Нет подключения к сети, а эта глава не сохранена для прослушивания без сети."
 }

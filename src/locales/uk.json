@@ -256,8 +256,6 @@
 	"No books downloaded yet.": "Завантажених книг поки немає.",
 	"Offline audio is using {used}. {free} available.": "Аудіо для прослуховування без мережі займає {used}. Вільно: {free}.",
 	"Offline audio is using {used}.": "Аудіо для прослуховування без мережі займає {used}.",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "Увімкнено заощадження трафіку, тому прослухані розділи не зберігаються для прослуховування без мережі.",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "Прослухані розділи теж зберігаються для прослуховування без мережі, до {limit}.",
 	"Your browser may remove offline audio if your device runs low on space.": "Браузер може видалити збережене аудіо, якщо на пристрої мало місця.",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "Немає з’єднання з мережею, а цей розділ не збережено для прослуховування без мережі."
 }

@@ -298,7 +298,7 @@ async function getGbtSources( version, book ) {
  *
  * @param {string} sourceId An audio source id, e.g. "gbt:HEB".
  * @param {string} book     A book name as used in references, e.g. "Genesis".
- * @return {Promise<Object|null>} { key, label, labelVars, book, urls, timingsUrl, bytes }
+ * @return {Promise<Object|null>} { key, label, labelVars, book, urls, timingsUrl, indexUrl, bytes }
  */
 export async function getOfflineBook( sourceId, book ) {
 	const recording = GBT_RECORDINGS.find(
@@ -335,6 +335,7 @@ export async function getOfflineBook( sourceId, book ) {
 			.filter( Boolean ),
 		// Saved with the audio so verse timings work offline after an app update.
 		timingsUrl: `${ GBT_TIMINGS_PATH }/${ recording.id }/${ bookCode }.json`,
+		indexUrl: `${ GBT_TIMINGS_PATH }/index.json`,
 		bytes: index[ recording.id ].sizes?.[ bookCode ] || 0,
 	};
 }

@@ -92,7 +92,7 @@ export default function AudioPlayer() {
 	// Name the book in the interface language, like the rest of the interface.
 	const bookName =
 		( interfaceLanguage &&
-			bible.getTranslatedBookName( book, interfaceLanguage ) ) ||
+			bible.getTranslatedBookNameByLanguage( book, interfaceLanguage ) ) ||
 		book;
 	const title = `${ bookName } ${ chapter }${ verse ? ':' + verse : '' }`;
 

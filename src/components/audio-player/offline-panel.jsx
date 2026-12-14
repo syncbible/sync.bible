@@ -8,9 +8,7 @@ import bible from '../../data/bible.js';
 import { useLocale, useTranslate } from '../../lib/i18n';
 import { getOfflineBook, getOfflineBookByKey } from '../../lib/audio/sources';
 import {
-	RECENT_LIMIT,
 	downloadBook,
-	isSavingData,
 	offlineAudio,
 	refresh,
 	removeBook,
@@ -40,7 +38,7 @@ export default function OfflinePanel( { sourceId, book } ) {
 	const interfaceLanguage = useSelector(
 		( state ) => state.settings.interfaceLanguage
 	);
-	const { supported, downloads, progress, recentBytes, usage, quota, error } =
+	const { supported, downloads, progress, usage, quota, error } =
 		useSyncExternalStore( offlineAudio.subscribe, offlineAudio.getState );
 	const [ currentBook, setCurrentBook ] = useState( null );
 	const [ downloadedBooks, setDownloadedBooks ] = useState( {} );
@@ -48,7 +46,7 @@ export default function OfflinePanel( { sourceId, book } ) {
 	const size = ( bytes ) => formatBytes( bytes, locale );
 	const bookName = ( name ) =>
 		( interfaceLanguage &&
-			bible.getTranslatedBookName( name, interfaceLanguage ) ) ||
+			bible.getTranslatedBookNameByLanguage( name, interfaceLanguage ) ) ||
 		name;
 
 	useEffect( () => {
@@ -129,12 +127,10 @@ export default function OfflinePanel( { sourceId, book } ) {
 		);
 	};
 
-	const offlineBytes =
-		recentBytes +
-		Object.values( downloads ).reduce(
-			( total, item ) => total + item.bytes,
-			0
-		);
+	const offlineBytes = Object.values( downloads ).reduce(
+		( total, item ) => total + item.bytes,
+		0
+	);
 
 	return (
 		<div className={ styles.offlinePanel } dir="auto">
@@ -194,14 +190,6 @@ export default function OfflinePanel( { sourceId, book } ) {
 					: t( 'Offline audio is using {used}.', {
 							used: size( offlineBytes ),
 					  } ) }{ ' ' }
-				{ isSavingData()
-					? t(
-							'Data saver is on, so chapters you play aren’t kept for offline listening.'
-					  )
-					: t(
-							'Chapters you play are also kept for offline listening, up to {limit}.',
-							{ limit: size( RECENT_LIMIT ) }
-					  ) }{ ' ' }
 				{ t(
 					'Your browser may remove offline audio if your device runs low on space.'
 				) }

@@ -40,6 +40,7 @@ export default function AudioButton( {
 
 	const handleClick = ( event ) => {
 		event.stopPropagation();
+		event.preventDefault();
 		audioPlayer.play( {
 			book,
 			chapter: parseInt( chapter ),
@@ -58,6 +59,12 @@ export default function AudioButton( {
 		<a
 			className={ styles.audioButton }
 			onClick={ handleClick }
+			onKeyDown={ ( event ) => {
+				if ( event.key === 'Enter' || event.key === ' ' ) {
+					handleClick( event );
+				}
+			} }
+			tabIndex={ 0 }
 			title={ title }
 			aria-label={ title }
 			role="button"

@@ -241,8 +241,6 @@
 	"No books downloaded yet.": "Nessun libro scaricato.",
 	"Offline audio is using {used}. {free} available.": "L’audio offline occupa {used}. {free} disponibili.",
 	"Offline audio is using {used}.": "L’audio offline occupa {used}.",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "Il risparmio dati è attivo, quindi i capitoli che ascolti non vengono salvati per l’ascolto offline.",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "Anche i capitoli che ascolti vengono salvati per l’ascolto offline, fino a {limit}.",
 	"Your browser may remove offline audio if your device runs low on space.": "Il browser potrebbe rimuovere l’audio offline se lo spazio sul dispositivo si esaurisce.",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "Sei offline e questo capitolo non è stato salvato per l’ascolto offline."
 }

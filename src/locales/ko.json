@@ -226,8 +226,6 @@
 	"No books downloaded yet.": "아직 다운로드한 책이 없습니다.",
 	"Offline audio is using {used}. {free} available.": "오프라인 오디오가 {used}를 사용 중입니다. 사용 가능한 공간: {free}.",
 	"Offline audio is using {used}.": "오프라인 오디오가 {used}를 사용 중입니다.",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "데이터 절약 모드가 켜져 있어 들은 장은 오프라인 듣기용으로 저장되지 않습니다.",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "들은 장도 오프라인 듣기용으로 최대 {limit}까지 저장됩니다.",
 	"Your browser may remove offline audio if your device runs low on space.": "기기 저장 공간이 부족하면 브라우저가 오프라인 오디오를 삭제할 수 있습니다.",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "오프라인 상태이며, 이 장은 오프라인 듣기용으로 저장되지 않았습니다."
 }

@@ -58,18 +58,15 @@ Global Bible Tools also publish Christophe Rico's Greek readings of 12 New Testa
 
 ## Offline listening
 
-Audio from our own CloudFront distribution (the Global Bible Tools recordings) can be saved on the listener's device, so it plays offline and repeat listening doesn't download it again. openbible.com doesn't allow other sites to read its files (it sends no CORS headers), so BSB and KJV audio can't be saved; browsers still reuse what they've recently played from their own cache. Text to speech works offline where the device's voice doesn't need a connection.
+Audio from our own CloudFront distribution (the Global Bible Tools recordings) can be downloaded a book at a time onto the listener's device, so it plays offline and repeat listening doesn't download it again. openbible.com doesn't allow other sites to read its files (it sends no CORS headers), so BSB and KJV audio can't be saved; browsers still reuse what they've recently played from their own cache. Text to speech works offline where the device's voice doesn't need a connection.
 
-There are two caches, both kept when the app updates:
+Downloads go in one cache, `sync.bible.audio.downloads`, which is kept when the app updates. It holds the whole books the listener chose to download, with their verse timings and `audio-timings/gbt/index.json` (so the app still knows the recording exists offline after an update). There's no limit: the listener removes books in the Offline listening panel.
 
-| Cache | What goes in it | Limit |
-| --- | --- | --- |
-| `sync.bible.audio.recent` | Chapters that have been at least half played, saved automatically. Skipped when the browser's data saver is on | 100 MB (about 70 chapters), removing the oldest first (`RECENT_LIMIT` in `src/lib/audio/offline.js`) |
-| `sync.bible.audio.downloads` | Whole books the listener chose to download, with their verse timings | None. The listener removes them in the Offline listening panel |
+Chapters aren't saved automatically as they're played. The audio element streams them in byte ranges, so saving a whole chapter would mean downloading it a second time, doubling what each played chapter costs to serve.
 
-- The Offline listening panel shows each book's size before downloading (e.g. Ruth 4 MB, Genesis 66 MB, Psalms 96 MB in Hebrew), download progress, the downloaded books, how much space offline audio uses and how much the browser has available. Downloading a book that was partly played reuses the chapters already saved.
+- The Offline listening panel shows each book's size before downloading (e.g. Ruth 4 MB, Genesis 66 MB, Psalms 96 MB in Hebrew), download progress, the downloaded books, how much space offline audio uses and how much the browser has available. Downloading a book again after an interrupted download only fetches the chapters still missing.
 - The first download asks the browser to keep its storage (`navigator.storage.persist()`), so it's less likely to be cleared when space runs low. Browsers can still clear it: Safari may remove a site's data after about 7 days without a visit unless the app is added to the home screen. The panel tells listeners this.
-- `public/sw.js` answers requests for saved audio from the caches, including the byte ranges the audio element asks for when it starts or seeks, and fetches anything else from the network as normal. Audio is never pre-cached when the app installs.
+- `public/sw.js` answers requests for saved audio from the cache, including the byte ranges the audio element asks for when it starts or seeks, and fetches anything else from the network as normal. Audio is never pre-cached when the app installs. Verse timings (`/audio-timings/`) are fetched from the network first, refreshing any copy saved with a download, and come from the saved copy only when offline.
 - The app requests our CloudFront files with CORS (`crossOrigin="anonymous"`). openbible.com files are requested without it, because that host doesn't allow it.
 
 ### CloudFront CORS
@@ -117,13 +114,13 @@ python3 -m venv .venv && .venv/bin/pip install -r scripts/verse-timings/requirem
 python3 scripts/verse-timings/build-index.py   # then commit public/audio-timings/openbible
 ```
 
-The **Generate verse timings** GitHub Actions workflow does this on GitHub's runners instead. It is kept on its own branch, `verse-timings-workflow` (in `.github/workflows/verse-timings.yml` there), so it doesn't reach `main`: it splits the recordings listed in `scripts/verse-timings/run.json` into about 16 jobs each (`scripts/verse-timings/plan-jobs.py`), runs them in parallel and commits the timings, plus quality reports in `scripts/verse-timings/reports`, back to that branch, from where they can be merged into this one. It runs when `run.json` changes on the `verse-timings-workflow` branch, or by hand from the Actions tab once the workflow file is on the default branch. Books already fully timed are skipped, so running it again carries on where it stopped. To time another narrator, add it to `run.json`; to time particular chapters again, give a recording a `"redo"` list such as `"Gen:10+25,Num:32"`. On GitHub's runners it times audio about 7 times faster than real time, so both recordings took about 2 hours across 20 parallel jobs.
+The **Generate verse timings** GitHub Actions workflow does this on GitHub's runners instead. It is kept on its own branch, `verse-timings-workflow` (in `.github/workflows/verse-timings.yml` there), so it doesn't reach `main`: it splits the recordings listed in `scripts/verse-timings/run.json` into about 16 jobs each (`scripts/verse-timings/plan-jobs.py`), runs them in parallel and commits the timings, plus quality reports in `scripts/verse-timings/reports` (kept only on that branch), back to that branch, from where they can be merged into this one. It runs when `run.json` changes on the `verse-timings-workflow` branch, or by hand from the Actions tab once the workflow file is on the default branch. Books already fully timed are skipped, so running it again carries on where it stopped. To time another narrator, add it to `run.json`; to time particular chapters again, give a recording a `"redo"` list such as `"Gen:10+25,Num:32"`. On GitHub's runners it times audio about 7 times faster than real time, so both recordings took about 2 hours across 20 parallel jobs.
 
 `--cache-dir` keeps each chapter's transcript, so the matching can be changed and re-run in seconds without transcribing again.
 
 It runs about 4 times faster than real time on 4 CPU cores (`small.en`; `base.en` is about twice as fast but put 3% of verse starts more than a second out in a test). A whole recording (75–90 hours) takes about a day on such a machine, or much less with a GPU or by running books in parallel.
 
-Status: all nine openbible.com recordings are timed (phases 2 and 3). Every verse in `public/bibles` has a start time (BSB Psalm 117 has no verses there, so it has none). Quality, from `scripts/verse-timings/reports`:
+Status: all nine openbible.com recordings are timed (phases 2 and 3). Every verse in `public/bibles` has a start time (BSB Psalm 117 has no verses there, so it has none). Quality, from `scripts/verse-timings/reports` on the `verse-timings-workflow` branch:
 
 | Recording | Audio | Words matched | Starts at a pause | Checked starts within −0.5 to +1 s | Estimated verses |
 | --- | --- | --- | --- | --- | --- |

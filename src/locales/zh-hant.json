@@ -226,8 +226,6 @@
 	"No books downloaded yet.": "尚未下載任何書卷。",
 	"Offline audio is using {used}. {free} available.": "離線音訊佔用 {used}，可用空間 {free}。",
 	"Offline audio is using {used}.": "離線音訊佔用 {used}。",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "已開啟數據節省模式，因此你收聽的章節不會儲存以供離線收聽。",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "你收聽的章節也會儲存以供離線收聽，最多 {limit}。",
 	"Your browser may remove offline audio if your device runs low on space.": "如果裝置空間不足，瀏覽器可能會刪除離線音訊。",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "你目前處於離線狀態，且本章尚未儲存以供離線收聽。"
 }

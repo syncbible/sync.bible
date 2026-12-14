@@ -4,26 +4,23 @@ import { GBT_ORIGIN, getOfflineBookByKey } from './sources';
 /**
  * Offline listening.
  *
- * Audio files from our own CloudFront distribution are saved in two caches,
- * which public/sw.js serves them from (including the byte ranges the audio
- * element asks for when seeking):
+ * Whole books from our own CloudFront distribution can be downloaded into a
+ * cache, which public/sw.js serves them from (including the byte ranges the
+ * audio element asks for when seeking). They're kept until the listener
+ * removes them (or the browser clears its storage).
  *
- * - Recently played: chapters that have been mostly played are kept
- *   automatically, up to RECENT_LIMIT bytes, removing the oldest first. Skipped
- *   when the browser's data saver is on.
- * - Downloads: whole books the listener chose to download. Kept until they
- *   remove them (or the browser clears its storage).
+ * Chapters aren't saved automatically as they're played: the audio element
+ * streams them in byte ranges, so saving a whole file means downloading it a
+ * second time, doubling what each chapter costs us to serve.
  *
  * Only files we're licensed to let people keep copies of may be served from
  * GBT_ORIGIN, as this saves them on listeners' devices. See docs/audio.md.
  *
- * The cache names must match public/sw.js, which keeps these caches when the
+ * The cache name must match public/sw.js, which keeps this cache when the
  * app updates.
  */
 
-export const RECENT_CACHE = 'sync.bible.audio.recent';
 export const DOWNLOADS_CACHE = 'sync.bible.audio.downloads';
-export const RECENT_LIMIT = 100 * 1000 * 1000;
 
 const AUDIO_PATH = /\/audio\/v1\/(?:OT|NT)\/([^/]+)\/([^/]+)\/\d+\.mp3$/;
 
@@ -33,7 +30,6 @@ let state = {
 	downloads: {},
 	// { [key]: { done, total } } while a book is downloading.
 	progress: {},
-	recentBytes: 0,
 	// From navigator.storage.estimate(), when the browser supports it.
 	usage: null,
 	quota: null,
@@ -57,11 +53,6 @@ function isSupported() {
 /** Whether a URL is one of ours that can be saved for offline listening */
 export function canSaveOffline( url ) {
 	return !! url && url.startsWith( GBT_ORIGIN + '/' );
-}
-
-/** Whether the browser asked us to use less data */
-export function isSavingData() {
-	return !! navigator.connection?.saveData;
 }
 
 function getBookKey( url ) {
@@ -118,16 +109,13 @@ export async function refresh() {
 		return;
 	}
 
-	const [ downloaded, recent ] = await Promise.all( [
-		getEntries( DOWNLOADS_CACHE ),
-		getEntries( RECENT_CACHE ),
-	] );
+	const downloaded = await getEntries( DOWNLOADS_CACHE );
 
 	const downloads = {};
 	downloaded.forEach( ( { url, bytes } ) => {
 		const key = getBookKey( url );
 		if ( ! key ) {
-			return; // The book's verse timings.
+			return; // Verse timings and the recordings index.
 		}
 		downloads[ key ] = downloads[ key ] || {
 			key,
@@ -150,52 +138,8 @@ export async function refresh() {
 	setState( {
 		supported: true,
 		downloads,
-		recentBytes: recent.reduce( ( total, { bytes } ) => total + bytes, 0 ),
 	} );
 	await refreshStorageEstimate();
-}
-
-/**
- * Keep a chapter that has been played for offline listening, within
- * RECENT_LIMIT. The browser can often answer from its own HTTP cache, as the
- * audio element has just fetched the file.
- *
- * @param {string} url The chapter's audio URL.
- */
-export async function rememberPlayedChapter( url ) {
-	if ( ! isSupported() || ! canSaveOffline( url ) || isSavingData() ) {
-		return;
-	}
-
-	try {
-		const [ downloads, recent ] = await Promise.all( [
-			caches.open( DOWNLOADS_CACHE ),
-			caches.open( RECENT_CACHE ),
-		] );
-		if (
-			( await downloads.match( url ) ) ||
-			( await recent.match( url ) )
-		) {
-			return;
-		}
-
-		await recent.put( url, await fetchForCache( url ) );
-
-		// Remove the oldest chapters (keys are in the order they were added).
-		const entries = await getEntries( RECENT_CACHE );
-		let total = entries.reduce( ( sum, { bytes } ) => sum + bytes, 0 );
-		for ( const entry of entries ) {
-			if ( total <= RECENT_LIMIT ) {
-				break;
-			}
-			await recent.delete( entry.url );
-			total -= entry.bytes;
-		}
-		setState( { recentBytes: total } );
-	} catch ( error ) {
-		// Not worth interrupting the listener for.
-		console.warn( error );
-	}
 }
 
 let askedToPersist = false;
@@ -226,27 +170,18 @@ export async function downloadBook( book ) {
 	setProgress( 0 );
 
 	try {
-		const [ downloads, recent ] = await Promise.all( [
-			caches.open( DOWNLOADS_CACHE ),
-			caches.open( RECENT_CACHE ),
-		] );
+		const downloads = await caches.open( DOWNLOADS_CACHE );
 
-		await downloads.put(
-			book.timingsUrl,
-			await fetchForCache( book.timingsUrl )
-		);
+		// The book's verse timings, and the index of recordings that says the
+		// book exists, so it still plays offline after the app updates.
+		for ( const url of [ book.timingsUrl, book.indexUrl ] ) {
+			await downloads.put( url, await fetchForCache( url ) );
+		}
 
 		let done = 0;
 		for ( const url of book.urls ) {
 			if ( ! ( await downloads.match( url ) ) ) {
-				// Move a recently played copy rather than downloading it again.
-				const played = await recent.match( url );
-				if ( played ) {
-					await downloads.put( url, played );
-					await recent.delete( url );
-				} else {
-					await downloads.put( url, await fetchForCache( url ) );
-				}
+				await downloads.put( url, await fetchForCache( url ) );
 			}
 			setProgress( ++done );
 		}

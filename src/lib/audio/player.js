@@ -1,7 +1,7 @@
 // Internal
 import { getAudioSources, findSpeechVoice } from './sources';
 import { getNumberOfChapters } from './books';
-import { canSaveOffline, rememberPlayedChapter } from './offline';
+import { canSaveOffline } from './offline';
 import { getVerseText } from '../reference-text';
 import { mapVersionToData } from '../reference';
 
@@ -36,9 +36,8 @@ let state = initialState;
 const listeners = new Set();
 let audioElement = null;
 let timestamps = null;
-// The file playing, and whether it has been kept for offline listening yet.
+// The file playing.
 let currentUrl = null;
-let rememberedUrl = null;
 let verseTexts = [];
 let versionData = null;
 // Incremented every time playback is (re)started, so stale async work can be ignored.
@@ -102,17 +101,6 @@ function getLoadError() {
 }
 
 function onTimeUpdate() {
-	// Keep chapters that have been mostly played for offline listening.
-	if (
-		currentUrl &&
-		rememberedUrl !== currentUrl &&
-		audioElement.duration &&
-		audioElement.currentTime / audioElement.duration >= 0.5
-	) {
-		rememberedUrl = currentUrl;
-		rememberPlayedChapter( currentUrl );
-	}
-
 	if ( ! timestamps ) {
 		return;
 	}
@@ -269,7 +257,18 @@ async function startChapter( { chapter = state.chapter, verse = 1 } = {} ) {
 
 		if ( verse > 1 ) {
 			if ( timestamps?.[ verse ] !== undefined ) {
-				audio.currentTime = timestamps[ verse ];
+				// Seek once the file's length is known: Safari ignores a seek
+				// made before then, and would start at the beginning.
+				const start = timestamps[ verse ];
+				audio.addEventListener(
+					'loadedmetadata',
+					() => {
+						if ( currentPlayId === playId ) {
+							audio.currentTime = start;
+						}
+					},
+					{ once: true }
+				);
 			} else {
 				setState( {
 					notice: 'This recording doesn’t have verse timings, so it starts at the beginning of the chapter.',

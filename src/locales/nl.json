@@ -241,8 +241,6 @@
 	"No books downloaded yet.": "Nog geen boeken gedownload.",
 	"Offline audio is using {used}. {free} available.": "Offline audio gebruikt {used}. {free} beschikbaar.",
 	"Offline audio is using {used}.": "Offline audio gebruikt {used}.",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "Databesparing staat aan, dus hoofdstukken die je beluistert worden niet bewaard om offline te luisteren.",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "Hoofdstukken die je beluistert worden ook bewaard om offline te luisteren, tot {limit}.",
 	"Your browser may remove offline audio if your device runs low on space.": "Je browser kan offline audio verwijderen als je apparaat bijna vol is.",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "Je bent offline en dit hoofdstuk is niet bewaard om offline te luisteren."
 }

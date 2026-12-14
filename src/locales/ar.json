@@ -268,8 +268,6 @@
 	"No books downloaded yet.": "لم تُنزَّل أي أسفار بعد.",
 	"Offline audio is using {used}. {free} available.": "يستخدم الصوت دون اتصال {used}. المساحة المتاحة {free}.",
 	"Offline audio is using {used}.": "يستخدم الصوت دون اتصال {used}.",
-	"Data saver is on, so chapters you play aren’t kept for offline listening.": "توفير البيانات مفعّل، لذا لا تُحفظ الأصحاحات التي تستمع إليها للاستماع دون اتصال.",
-	"Chapters you play are also kept for offline listening, up to {limit}.": "تُحفظ أيضًا الأصحاحات التي تستمع إليها للاستماع دون اتصال، حتى {limit}.",
 	"Your browser may remove offline audio if your device runs low on space.": "قد يزيل متصفحك الصوت المحفوظ دون اتصال إذا امتلأت مساحة جهازك.",
 	"You’re offline, and this chapter hasn’t been saved for offline listening.": "أنت غير متصل، ولم يُحفظ هذا الأصحاح للاستماع دون اتصال."
 }

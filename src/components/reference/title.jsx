@@ -16,6 +16,7 @@ import CompareSvg from '../svg/compare';
 import styles from './styles.module.scss';
 import bible from '../../data/bible.js';
 import { useTranslate } from '../../lib/i18n';
+import activateOnKey from '../../lib/activate-on-key';
 
 /** Title component for displaying book and chapter with copy functionality */
 export default function Title( {
@@ -77,13 +78,21 @@ export default function Title( {
 					/>
 					<a
 						title={ t( 'Stats' ) }
+						aria-label={ t( 'Stats' ) }
+						role="button"
+						tabIndex={ 0 }
 						onClick={ () => openTray( 'stats' ) }
+						onKeyDown={ activateOnKey( () => openTray( 'stats' ) ) }
 					>
 						<StatsSvg fill={ '#999' } />
 					</a>
 					<a
 						title={ t( 'Compare' ) }
+						aria-label={ t( 'Compare' ) }
+						role="button"
+						tabIndex={ 0 }
 						onClick={ () => openTray( 'reference' ) }
+						onKeyDown={ activateOnKey( () => openTray( 'reference' ) ) }
 					>
 						<CompareSvg fill={ '#999' } />
 					</a>

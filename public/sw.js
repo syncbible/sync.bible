@@ -166,31 +166,51 @@ async function findSavedAudio( url ) {
 	return ( await cache.match( url ) ) || null;
 }
 
+// How long to wait for the network before using a saved copy of the verse
+// timings, so a poor connection doesn't hold up a downloaded book.
+const TIMINGS_TIMEOUT = 3000;
+
 // Fetch verse timings, keeping a copy for this version of the app and
-// refreshing any copy saved with a downloaded book. Offline, answer from
-// whichever copy there is.
+// refreshing any copy saved with a downloaded book. Offline, or if the network
+// is slow and there's a saved copy, answer from the saved copy.
 async function serveTimings( request ) {
-	try {
-		const response = await fetch( request );
-		if ( response.ok ) {
-			const appCache = await caches.open( CACHE_NAME );
-			await appCache.put( request, response.clone() );
-			const audioCache = await caches.open( AUDIO_CACHE );
-			if ( await audioCache.match( request ) ) {
-				await audioCache.put( request, response.clone() );
-			}
-		}
-		return response;
-	} catch {
-		const saved = await caches.match( request );
-		if ( saved ) {
-			return saved;
-		}
-		return new Response( 'Offline', {
-			status: 503,
-			statusText: 'Service Unavailable',
-		} );
+	const network = fetchAndSaveTimings( request );
+	const saved = await caches.match( request );
+	if ( ! saved ) {
+		return network.catch( () => offlineResponse() );
 	}
+
+	const timeout = new Promise( ( resolve ) =>
+		setTimeout( () => resolve( null ), TIMINGS_TIMEOUT )
+	);
+	const response = await Promise.race( [
+		network.catch( () => null ),
+		timeout,
+	] );
+	return response || saved;
+}
+
+// Keeps a copy for this version of the app, and refreshes any copy saved with
+// a downloaded book. It carries on in the background after a timeout, so the
+// saved copy is up to date next time.
+async function fetchAndSaveTimings( request ) {
+	const response = await fetch( request );
+	if ( response.ok ) {
+		const appCache = await caches.open( CACHE_NAME );
+		await appCache.put( request, response.clone() );
+		const audioCache = await caches.open( AUDIO_CACHE );
+		if ( await audioCache.match( request ) ) {
+			await audioCache.put( request, response.clone() );
+		}
+	}
+	return response;
+}
+
+function offlineResponse() {
+	return new Response( 'Offline', {
+		status: 503,
+		statusText: 'Service Unavailable',
+	} );
 }
 
 // Answer from a saved file, including the byte ranges the audio element asks

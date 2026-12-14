@@ -5,6 +5,8 @@ import PropTypes from 'prop-types';
 import CopySvg from '../svg/copy';
 import styles from './styles.module.scss';
 import copyToClipboardHelper from '../../lib/copy-to-clipboard-helper';
+import activateOnKey from '../../lib/activate-on-key';
+import { useTranslate } from '../../lib/i18n';
 
 /** Component for copying text to clipboard with optional custom handler */
 export default function CopyToClipboard( {
@@ -14,6 +16,7 @@ export default function CopyToClipboard( {
 	customClickHandlerValue,
 	version,
 } ) {
+	const t = useTranslate();
 	const handleClick = ( event ) => {
 		event.stopPropagation();
 		if ( customClickHandler ) {
@@ -25,7 +28,15 @@ export default function CopyToClipboard( {
 	};
 
 	return (
-		<a className={ styles.copyToClipboard } onClick={ handleClick }>
+		<a
+			className={ styles.copyToClipboard }
+			onClick={ handleClick }
+			onKeyDown={ activateOnKey( handleClick ) }
+			role="button"
+			tabIndex={ 0 }
+			title={ t( 'Copy' ) }
+			aria-label={ t( 'Copy' ) }
+		>
 			<CopySvg fill={ fill } />
 		</a>
 	);

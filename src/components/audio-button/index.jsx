@@ -5,6 +5,7 @@ import { useStore } from 'react-redux';
 
 // Internal
 import VolumeUpSvg from '../svg/volume-up';
+import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
 import { audioPlayer } from '../../lib/audio/player';
 import { getBookIndex } from '../../lib/audio/books';
@@ -59,11 +60,7 @@ export default function AudioButton( {
 		<a
 			className={ styles.audioButton }
 			onClick={ handleClick }
-			onKeyDown={ ( event ) => {
-				if ( event.key === 'Enter' || event.key === ' ' ) {
-					handleClick( event );
-				}
-			} }
+			onKeyDown={ activateOnKey( handleClick ) }
 			tabIndex={ 0 }
 			title={ title }
 			aria-label={ title }

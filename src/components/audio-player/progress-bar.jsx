@@ -6,8 +6,6 @@ import { audioPlayer } from '../../lib/audio/player';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
 
-const KEY_STEP = 0.05;
-
 /**
  * How far through the chapter playback is, along the top of the player.
  * Click or drag it to move through the chapter, or use the arrow keys.
@@ -52,15 +50,15 @@ export default function ProgressBar() {
 	};
 
 	const onKeyDown = ( event ) => {
-		const steps = {
-			ArrowLeft: -KEY_STEP,
-			ArrowDown: -KEY_STEP,
-			ArrowRight: KEY_STEP,
-			ArrowUp: KEY_STEP,
+		const directions = {
+			ArrowLeft: -1,
+			ArrowDown: -1,
+			ArrowRight: 1,
+			ArrowUp: 1,
 		};
-		if ( event.key in steps ) {
+		if ( event.key in directions ) {
 			event.preventDefault();
-			audioPlayer.seek( progress + steps[ event.key ] );
+			audioPlayer.step( directions[ event.key ] );
 		} else if ( event.key === 'Home' ) {
 			event.preventDefault();
 			audioPlayer.seek( 0 );

@@ -372,6 +372,24 @@ export const audioPlayer = {
 	},
 
 	/**
+	 * Move a step backwards (-1) or forwards (1) through the chapter, for the
+	 * progress bar's arrow keys: one verse for text to speech, which moves a
+	 * verse at a time, and 5% of the recording otherwise.
+	 */
+	step( direction ) {
+		if ( getCurrentSource()?.type === 'speech' ) {
+			if ( ! verseTexts.length ) {
+				return;
+			}
+			const verse = Math.round( progress * verseTexts.length ) + 1;
+			this.seek( ( verse - 1 + direction ) / verseTexts.length );
+			return;
+		}
+
+		this.seek( progress + direction * 0.05 );
+	},
+
+	/**
 	 * Play a chapter, optionally starting at a verse.
 	 * `data` is the loaded bible data from the store, used for text to speech.
 	 */

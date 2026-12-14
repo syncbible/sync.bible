@@ -11,6 +11,7 @@ import StatsSvg from '../svg/stats';
 import CompareSvg from '../svg/compare';
 import { addTray, setReferenceInfo } from '../../actions';
 import { useTranslate } from '../../lib/i18n';
+import activateOnKey from '../../lib/activate-on-key';
 import Verse from './verse';
 import VerseNumber from './verse-number';
 import styles from './styles.module.scss';
@@ -112,13 +113,25 @@ export default function VerseWrapper( {
 					/>
 					<a
 						title={ t( 'Stats' ) }
+						aria-label={ t( 'Stats' ) }
+						role="button"
+						tabIndex={ 0 }
 						onClick={ ( event ) => openTray( event, 'stats' ) }
+						onKeyDown={ activateOnKey( ( event ) =>
+							openTray( event, 'stats' )
+						) }
 					>
 						<StatsSvg fill={ fill } />
 					</a>
 					<a
 						title={ t( 'Compare' ) }
+						aria-label={ t( 'Compare' ) }
+						role="button"
+						tabIndex={ 0 }
 						onClick={ ( event ) => openTray( event, 'reference' ) }
+						onKeyDown={ activateOnKey( ( event ) =>
+							openTray( event, 'reference' )
+						) }
 					>
 						<CompareSvg fill={ fill } />
 					</a>

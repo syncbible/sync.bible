@@ -60,14 +60,12 @@ export default function Title( {
 				>
 					{ chapter && (
 						<AudioButton
-							fill={ '#999' }
 							book={ book }
 							chapter={ chapter }
 							version={ version }
 						/>
 					) }
 					<CopyToClipboard
-						fill={ '#999' }
 						customClickHandler={ customClickHandler }
 						customClickHandlerValue={ { book, chapter, version } }
 						version={ version }
@@ -80,7 +78,7 @@ export default function Title( {
 						onClick={ () => openTray( 'stats' ) }
 						onKeyDown={ activateOnKey( () => openTray( 'stats' ) ) }
 					>
-						<StatsSvg fill={ '#999' } />
+						<StatsSvg />
 					</a>
 					<a
 						title={ t( 'Compare' ) }
@@ -92,7 +90,7 @@ export default function Title( {
 							openTray( 'reference' )
 						) }
 					>
-						<CompareSvg fill={ '#999' } />
+						<CompareSvg />
 					</a>
 				</span>
 			</span>

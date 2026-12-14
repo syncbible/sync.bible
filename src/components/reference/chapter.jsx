@@ -21,6 +21,9 @@ import copyToClipboardHelper from '../../lib/copy-to-clipboard-helper';
 import { DOCK_HEIGHT } from '../../constants/dimensions';
 import { getChapterText } from '../../lib/reference-text';
 
+// Pixels between the header and the verse scrolled to.
+const SCROLL_GAP = 8;
+
 // The data files needed to show every column, e.g. LC needs original and LC.
 function getDataKeysForReference( reference ) {
 	const keys = [];
@@ -123,7 +126,16 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 		} );
 	}, [ verseMap, startVerse, endVerse ] );
 
-	// Only scroll when the reference changes, not on every render.
+	// Only scroll when the reference changes, not on every render. Scroll
+	// again once the text has loaded, because the placeholders shown while
+	// it loads aren't the same height as the verses.
+	const isLoading = useSelector( ( state ) =>
+		getDataKeysForReference( state.reference ).some(
+			( dataKey ) =>
+				! state.data[ dataKey ] ||
+				Object.keys( state.data[ dataKey ] ).length === 0
+		)
+	);
 	useEffect( () => {
 		if ( currentReference ) {
 			scrollToCurrentChapter();
@@ -133,6 +145,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 		currentReference?.book,
 		currentReference?.chapter,
 		currentReference?.verse,
+		isLoading,
 	] );
 
 	// Guard against missing reference, book or chapter during initialization.
@@ -149,8 +162,10 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 			'referenceWindow' + index
 		);
 		if ( currrentChapter && referenceWindow ) {
-			// Subtract DOCK_HEIGHT to position verse at bottom of dock
-			const targetPosition = currrentChapter.offsetTop - DOCK_HEIGHT;
+			// Subtract DOCK_HEIGHT to position verse at bottom of dock, and
+			// leave a small gap so the verse's buttons aren't under it.
+			const targetPosition =
+				currrentChapter.offsetTop - DOCK_HEIGHT - SCROLL_GAP;
 			const startPosition = referenceWindow.scrollTop;
 			const distance = targetPosition - startPosition;
 			const duration = 200; // milliseconds

@@ -92,7 +92,10 @@ export default function AudioPlayer() {
 	// Name the book in the interface language, like the rest of the interface.
 	const bookName =
 		( interfaceLanguage &&
-			bible.getTranslatedBookNameByLanguage( book, interfaceLanguage ) ) ||
+			bible.getTranslatedBookNameByLanguage(
+				book,
+				interfaceLanguage
+			) ) ||
 		book;
 	const title = `${ bookName } ${ chapter }${ verse ? ':' + verse : '' }`;
 
@@ -191,7 +194,9 @@ export default function AudioPlayer() {
 					className={ `${ styles.speed } no-hover` }
 					onClick={ () =>
 						audioPlayer.setRate(
-							RATES[ ( RATES.indexOf( rate ) + 1 ) % RATES.length ]
+							RATES[
+								( RATES.indexOf( rate ) + 1 ) % RATES.length
+							]
 						)
 					}
 					title={ t( 'Speed' ) }

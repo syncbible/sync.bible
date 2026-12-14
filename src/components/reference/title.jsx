@@ -92,7 +92,9 @@ export default function Title( {
 						role="button"
 						tabIndex={ 0 }
 						onClick={ () => openTray( 'reference' ) }
-						onKeyDown={ activateOnKey( () => openTray( 'reference' ) ) }
+						onKeyDown={ activateOnKey( () =>
+							openTray( 'reference' )
+						) }
 					>
 						<CompareSvg fill={ '#999' } />
 					</a>

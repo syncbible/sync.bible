@@ -46,7 +46,10 @@ export default function OfflinePanel( { sourceId, book } ) {
 	const size = ( bytes ) => formatBytes( bytes, locale );
 	const bookName = ( name ) =>
 		( interfaceLanguage &&
-			bible.getTranslatedBookNameByLanguage( name, interfaceLanguage ) ) ||
+			bible.getTranslatedBookNameByLanguage(
+				name,
+				interfaceLanguage
+			) ) ||
 		name;
 
 	useEffect( () => {

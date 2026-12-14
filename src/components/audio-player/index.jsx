@@ -187,19 +187,20 @@ export default function AudioPlayer() {
 			</div>
 
 			<div className={ styles.options }>
-				<select
-					value={ rate }
-					onChange={ ( event ) =>
-						audioPlayer.setRate( parseFloat( event.target.value ) )
+				{ /* Each click moves to the next speed, back to the slowest after the fastest. */ }
+				<button
+					type="button"
+					className={ styles.speed }
+					onClick={ () =>
+						audioPlayer.setRate(
+							RATES[ ( RATES.indexOf( rate ) + 1 ) % RATES.length ]
+						)
 					}
 					title={ t( 'Speed' ) }
+					aria-label={ `${ t( 'Speed' ) }: ${ rate }×` }
 				>
-					{ RATES.map( ( value ) => (
-						<option key={ value } value={ value }>
-							{ value }×
-						</option>
-					) ) }
-				</select>
+					{ rate }×
+				</button>
 				<label
 					className={ styles.toggle }
 					title={ t( 'Carry on to the next chapter' ) }

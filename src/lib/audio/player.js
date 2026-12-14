@@ -29,7 +29,6 @@ const initialState = {
 	error: null,
 	notice: null,
 	rate: 1,
-	continuous: true,
 };
 
 let state = initialState;
@@ -136,8 +135,9 @@ function onTimeUpdate() {
 }
 
 function onEnded() {
-	const { book, chapter, continuous } = state;
-	if ( continuous && chapter < getNumberOfChapters( book ) ) {
+	// Always carry on to the next chapter, stopping at the end of the book.
+	const { book, chapter } = state;
+	if ( chapter < getNumberOfChapters( book ) ) {
 		startChapter( { chapter: chapter + 1, verse: 1 } );
 	} else {
 		setState( { status: 'idle', verse: null } );
@@ -426,10 +426,6 @@ export const audioPlayer = {
 		}
 	},
 
-	setContinuous( continuous ) {
-		setState( { continuous } );
-	},
-
 	pause() {
 		if ( getCurrentSource()?.type === 'speech' ) {
 			window.speechSynthesis.pause();
@@ -468,7 +464,6 @@ export const audioPlayer = {
 		setState( {
 			...initialState,
 			rate: state.rate,
-			continuous: state.continuous,
 		} );
 	},
 };

@@ -6,7 +6,7 @@ Some have verse timings, others don't.
 - Hover over a chapter title and click the speaker icon to listen to the chapter.
 - Hover over a verse and click the speaker icon under the verse number to listen from that verse.
 - The speaker icons only appear when there's something to play: a recording for the version, or a text-to-speech voice for its language on the device.
-- The player at the bottom of the screen lets you pause, skip chapters, pick a recording, change the speed and carry on to the next chapter automatically.
+- The player at the bottom of the screen lets you pause, skip chapters, move through the chapter, pick a recording and change the speed. It always carries on to the next chapter, stopping at the end of the book.
 - The download button in the player opens **Offline listening**, where you can download a whole book of the Hebrew and Greek recordings, and see and remove downloads. See [Offline listening](#offline-listening).
 
 The code lives in `src/lib/audio` (sources, the player and offline listening), `src/components/audio-player` / `src/components/audio-button` (UI) and `public/sw.js` (serving saved audio).

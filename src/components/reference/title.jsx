@@ -10,11 +10,13 @@ import {
 	setReferenceInfo,
 } from '../../actions';
 import CopyToClipboard from '../copy-to-clipboard';
+import AudioButton from '../audio-button';
 import StatsSvg from '../svg/stats';
 import CompareSvg from '../svg/compare';
 import styles from './styles.module.scss';
 import bible from '../../data/bible.js';
 import { useTranslate } from '../../lib/i18n';
+import activateOnKey from '../../lib/activate-on-key';
 
 /** Title component for displaying book and chapter with copy functionality */
 export default function Title( {
@@ -60,6 +62,14 @@ export default function Title( {
 					className={ styles.titleButtons }
 					onClick={ ( event ) => event.stopPropagation() }
 				>
+					{ chapter && (
+						<AudioButton
+							fill={ '#999' }
+							book={ book }
+							chapter={ chapter }
+							version={ version }
+						/>
+					) }
 					<CopyToClipboard
 						fill={ '#999' }
 						customClickHandler={ customClickHandler }
@@ -68,13 +78,23 @@ export default function Title( {
 					/>
 					<a
 						title={ t( 'Stats' ) }
+						aria-label={ t( 'Stats' ) }
+						role="button"
+						tabIndex={ 0 }
 						onClick={ () => openTray( 'stats' ) }
+						onKeyDown={ activateOnKey( () => openTray( 'stats' ) ) }
 					>
 						<StatsSvg fill={ '#999' } />
 					</a>
 					<a
 						title={ t( 'Compare' ) }
+						aria-label={ t( 'Compare' ) }
+						role="button"
+						tabIndex={ 0 }
 						onClick={ () => openTray( 'reference' ) }
+						onKeyDown={ activateOnKey( () =>
+							openTray( 'reference' )
+						) }
 					>
 						<CompareSvg fill={ '#999' } />
 					</a>

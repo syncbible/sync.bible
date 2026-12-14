@@ -1,0 +1,16 @@
+{
+	"Name": "sync-bible-audio-cors",
+	"Comment": "Lets sync.bible save audio for offline listening (see docs/audio.md)",
+	"CorsConfig": {
+		"AccessControlAllowOrigins": { "Quantity": 1, "Items": [ "*" ] },
+		"AccessControlAllowHeaders": { "Quantity": 1, "Items": [ "Range" ] },
+		"AccessControlAllowMethods": { "Quantity": 3, "Items": [ "GET", "HEAD", "OPTIONS" ] },
+		"AccessControlAllowCredentials": false,
+		"AccessControlExposeHeaders": {
+			"Quantity": 3,
+			"Items": [ "Content-Range", "Content-Length", "Accept-Ranges" ]
+		},
+		"AccessControlMaxAgeSec": 86400,
+		"OriginOverride": true
+	}
+}

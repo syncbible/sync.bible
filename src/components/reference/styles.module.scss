@@ -1,12 +1,31 @@
 @import '../_dimensions.scss';
 @import '../_colors.scss';
 
+// Room for a 24px icon, with a little space either side.
+$verse-actions-width: 30px;
+
+// The height of a line of verse text, so the verse number, its bookmark and
+// the verse buttons can be centred on the first line at any text size.
+// Registered so 1lh is worked out on the verse, where it's set, and passed
+// down as a length; the initial value is the line height at the default size,
+// for browsers without the lh unit.
+@property --verse-line {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 32px;
+}
+
 .reference {
 	height: calc( 100vh - $dock-height );
 	margin-top: $dock-height;
 	overflow-x: hidden;
 	overflow-y: scroll;
 	width: 100%;
+
+	// Leave room for the audio player so the last verses can be scrolled into view.
+	:global(.audio-player-open) & {
+		padding-bottom: var(--audio-player-height, 80px);
+	}
 
 	/*&.is-not-sync {
 		max-width: $total-column-width;
@@ -34,9 +53,10 @@
 }
 
 
-// Chapter titles start where the verse text does, after the verse numbers.
+// Chapter titles start where the verse text does, after the verse numbers and
+// the gutter for their icons.
 .chapter-title {
-	padding-inline-start: $column-padding * 1.5;
+	padding-inline-start: $column-padding * 1.5 + $verse-actions-width;
 	text-align: start;
 }
 
@@ -80,7 +100,10 @@
 }
 
 .verseWrapper {
-	padding: 0 ( $column-padding * 0.5 );
+	--verse-line: 1lh;
+	// No end padding: the next column's gutter (its icons and verse numbers)
+	// already separates the columns.
+	padding-inline: ( $column-padding * 0.5 ) 0;
 	position: relative;
 	flex-basis: 0;
 	flex-grow: 1;
@@ -96,15 +119,17 @@
 
 	&:hover, &.isCurrent {
 		z-index: 1;
-		.hidden {
-			visibility: visible;
-		}
 
 		.verseNumber {
 			color: var(--background);
 			text-shadow: 1px 1px var(--color);
 		}
 	}
+}
+
+.isBeingRead .verse {
+	background-color: var(--active);
+	border-radius: 2px;
 }
 
 .verse {
@@ -126,23 +151,54 @@
 	vertical-align: middle;
 }
 
+// The verse number, with room before it for the copy and listen icons, which
+// sit beside the number rather than below it, where they'd run into the next
+// verse's number.
 .helpers {
 	cursor: pointer;
+	display: flex;
 	flex-basis: 0;
 	flex-grow: 1;
-	max-width: $column-padding;
+	justify-content: flex-end;
+	max-width: $column-padding + $verse-actions-width;
 	position: relative;
-	width: $column-padding;
+	width: $column-padding + $verse-actions-width;
 }
 
-.hidden {
+// The current verse's buttons give way while another verse is hovered, so
+// two stacks never overlap.
+.reference:has( .verseWrapper:hover )
+	.verseWrapper.isCurrent:not( :hover )
+	> .verseActions {
+	visibility: hidden;
+}
+
+.verseActions {
+	align-items: center;
 	display: flex;
 	flex-direction: column;
-	padding-top: 5px;
+	gap: 4px;
+	inset-inline-start: ( $column-padding * 0.5 );
 	position: absolute;
-	left: 3px;
-	top: 36px;
-	visibility: hidden;
+	// Centres the first icon on the first line, like the verse number.
+	top: calc( var( --verse-line ) / 2 - 12px );
+	width: $verse-actions-width;
+	z-index: 2;
+
+	// Darken on hover, like the chapter title's buttons and the listen button.
+	a {
+		cursor: pointer;
+		display: flex;
+
+		&:hover path:not( [fill='none'] ) {
+			fill: var(--color);
+		}
+	}
+
+	svg {
+		height: 24px;
+		width: 24px;
+	}
 }
 
 .chapter {
@@ -157,6 +213,19 @@
 	text-align: center;
 	width: $column-padding;
 
+	// The number, centred on the first line of the verse and on the body of
+	// the bookmark icon behind it (above the notch). Taken out of the flow so it
+	// doesn't change the verse's height.
+	> span:first-child {
+		align-items: center;
+		display: flex;
+		height: 24px;
+		inset-inline: 0;
+		justify-content: center;
+		position: absolute;
+		top: calc( var( --verse-line ) / 2 - 12px );
+	}
+
 	span:hover {
 		color: var(--background);
 		text-shadow: 1px 1px var(--color);
@@ -165,7 +234,9 @@
 
 .verseNumberIcon {
 	position: absolute;
-	top: 0;
+	// The bookmark's body, above its notch, is centred 16px from the top of
+	// the 36px icon.
+	top: calc( var( --verse-line ) / 2 - 16px );
 	left: -3px;
 	z-index: -1;
 	svg {

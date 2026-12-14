@@ -1,0 +1,60 @@
+{
+	"recordings": [
+		{
+			"version": "BSB",
+			"folder": "souer",
+			"prefix": "BSB",
+			"suffix": ""
+		},
+		{
+			"version": "KJV",
+			"folder": "kjv",
+			"prefix": "KJV",
+			"suffix": ""
+		},
+		{
+			"version": "BSB",
+			"folder": "hays",
+			"prefix": "BSB",
+			"suffix": "_H"
+		},
+		{
+			"version": "BSB",
+			"folder": "gilbert",
+			"prefix": "BSB",
+			"suffix": "_G"
+		},
+		{
+			"version": "BSB",
+			"folder": "david",
+			"prefix": "BSB",
+			"suffix": "_D"
+		},
+		{
+			"version": "BSB",
+			"folder": "arabella",
+			"prefix": "BSB",
+			"suffix": "_A"
+		},
+		{
+			"version": "BSB",
+			"folder": "sophia",
+			"prefix": "BSB",
+			"suffix": "_S"
+		},
+		{
+			"version": "BSB",
+			"folder": "bsb_frederick_surrey",
+			"prefix": "BSB",
+			"suffix": "_FS"
+		},
+		{
+			"version": "KJV",
+			"folder": "kjv_sophia",
+			"prefix": "KJV",
+			"suffix": "_S"
+		}
+	],
+	"jobs_per_recording": 16,
+	"run": 6
+}

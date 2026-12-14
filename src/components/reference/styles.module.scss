@@ -101,9 +101,6 @@
 
 	&:hover, &.isCurrent {
 		z-index: 1;
-		.hidden {
-			visibility: visible;
-		}
 
 		.verseNumber {
 			color: var(--background);
@@ -145,14 +142,27 @@
 	width: $column-padding;
 }
 
-.hidden {
+.verseActions {
+	align-items: center;
+	background: var(--background);
+	border-radius: 4px;
+	bottom: 0;
+	box-shadow: 0 1px 3px var(--shadow);
 	display: flex;
-	flex-direction: column;
-	padding-top: 5px;
+	gap: 2px;
+	inset-inline-end: ( $column-padding * 0.5 );
+	padding: 2px;
 	position: absolute;
-	left: 3px;
-	top: 36px;
-	visibility: hidden;
+	z-index: 2;
+
+	a {
+		display: flex;
+	}
+
+	svg {
+		height: 20px;
+		width: 20px;
+	}
 }
 
 .chapter {

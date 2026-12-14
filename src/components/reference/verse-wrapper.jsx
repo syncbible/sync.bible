@@ -1,5 +1,5 @@
 // External
-import { useRef, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import { useSelector } from 'react-redux';
@@ -42,6 +42,9 @@ export default function VerseWrapper( {
 	const verseWrapperRef = useRef( null );
 	const reference = { book, chapter: chapter - 1, verse: verse - 1 };
 	const fill = darkMode ? '#eeeeee' : '#666';
+	// The copy and listen buttons are only rendered for the verse under the
+	// pointer, rather than for every verse on the page.
+	const [ isHovered, setIsHovered ] = useState( false );
 	const isBeingRead = useSyncExternalStore( audioPlayer.subscribe, () => {
 		const audioState = audioPlayer.getState();
 		return (
@@ -61,6 +64,8 @@ export default function VerseWrapper( {
 			) }
 			dir={ bible.isRtlVersion( version, book ) ? 'rtl' : 'ltr' }
 			ref={ verseWrapperRef }
+			onMouseEnter={ () => setIsHovered( true ) }
+			onMouseLeave={ () => setIsHovered( false ) }
 		>
 			{ chapter && verse && (
 				<div className={ styles.helpers }>
@@ -71,24 +76,29 @@ export default function VerseWrapper( {
 						isCurrentRef={ isCurrentRef }
 						columnIndex={ columnIndex }
 					/>
-					<span className={ styles.hidden }>
-						<CopyToClipboard
-							fill={ fill }
-							textToCopy={ verseWrapperRef }
-						/>
-						<AudioButton
-							fill={ fill }
-							book={ book }
-							chapter={ chapter }
-							verse={ verse }
-							version={ version }
-						/>
-					</span>
 				</div>
 			) }
 			<div className={ getClassName( book, version ) }>
 				<Verse reference={ reference } version={ version } />
 			</div>
+			{ chapter && verse && isHovered && (
+				// Sits at the end of the verse's last line, which is usually
+				// short, so it covers as little text as possible and never
+				// reaches into the next verse.
+				<div className={ styles.verseActions }>
+					<CopyToClipboard
+						fill={ fill }
+						textToCopy={ verseWrapperRef }
+					/>
+					<AudioButton
+						fill={ fill }
+						book={ book }
+						chapter={ chapter }
+						verse={ verse }
+						version={ version }
+					/>
+				</div>
+			) }
 		</div>
 	);
 }

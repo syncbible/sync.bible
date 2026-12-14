@@ -225,8 +225,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "הטקסט המקובל (Textus Receptus) בקריאת {narrator} (הגייה מודרנית)",
 	"Statistical Restoration GNT read by {narrator}": "הברית החדשה ביוונית בשחזור סטטיסטי בקריאת {narrator}",
 	"Device voice (text to speech)": "קול המכשיר (המרת טקסט לדיבור)",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "הקלטה זו קוראת את הטקסט המקובל (Textus Receptus), השונה מהטקסט הזה בכמה מקומות.",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "הקלטה זו קוראת את הברית החדשה ביוונית בשחזור סטטיסטי, השונה מהטקסט הזה בכמה מקומות.",
 	"This recording could not be loaded.": "לא ניתן היה לטעון את ההקלטה הזו.",
 	"Text to speech failed.": "המרת הטקסט לדיבור נכשלה.",
 	"Your device doesn’t have a voice for this language.": "אין במכשיר שלכם קול לשפה הזו.",

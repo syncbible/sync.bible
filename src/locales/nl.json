@@ -222,8 +222,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "Textus Receptus, voorgelezen door {narrator} (moderne uitspraak)",
 	"Statistical Restoration GNT read by {narrator}": "Statistical Restoration GNT, voorgelezen door {narrator}",
 	"Device voice (text to speech)": "Stem van je apparaat (tekst-naar-spraak)",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "Deze opname leest de Textus Receptus, die op enkele plaatsen van deze tekst afwijkt.",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "Deze opname leest het Statistical Restoration Greek New Testament, dat op enkele plaatsen van deze tekst afwijkt.",
 	"This recording could not be loaded.": "Deze opname kon niet worden geladen.",
 	"Text to speech failed.": "Tekst-naar-spraak is mislukt.",
 	"Your device doesn’t have a voice for this language.": "Je apparaat heeft geen stem voor deze taal.",

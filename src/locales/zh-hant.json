@@ -207,8 +207,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "公認經文 Textus Receptus（朗讀：{narrator}，現代發音）",
 	"Statistical Restoration GNT read by {narrator}": "統計復原希臘文新約（朗讀：{narrator}）",
 	"Device voice (text to speech)": "裝置語音（文字轉語音）",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "此錄音朗讀的是公認經文（Textus Receptus），與此經文有些地方不同。",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "此錄音朗讀的是統計復原希臘文新約，與此經文有些地方不同。",
 	"This recording could not be loaded.": "無法載入此錄音。",
 	"Text to speech failed.": "文字轉語音失敗。",
 	"Your device doesn’t have a voice for this language.": "你的裝置沒有這種語言的語音。",

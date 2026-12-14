@@ -225,8 +225,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "Textus Receptus leído por {narrator} (pronunciación moderna)",
 	"Statistical Restoration GNT read by {narrator}": "Statistical Restoration GNT leído por {narrator}",
 	"Device voice (text to speech)": "Voz del dispositivo (texto a voz)",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "Esta grabación lee el Textus Receptus, que difiere de este texto en algunos pasajes.",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "Esta grabación lee el Statistical Restoration Greek New Testament, que difiere de este texto en algunos pasajes.",
 	"This recording could not be loaded.": "No se pudo cargar esta grabación.",
 	"Text to speech failed.": "La conversión de texto a voz ha fallado.",
 	"Your device doesn’t have a voice for this language.": "Su dispositivo no tiene una voz para este idioma.",

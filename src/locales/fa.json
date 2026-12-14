@@ -207,8 +207,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "متن پذیرفته‌شده (Textus Receptus) با صدای {narrator} (تلفظ امروزی)",
 	"Statistical Restoration GNT read by {narrator}": "عهد جدید یونانی بازسازی آماری با صدای {narrator}",
 	"Device voice (text to speech)": "صدای دستگاه (تبدیل متن به گفتار)",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "این ضبط متن پذیرفته‌شده (Textus Receptus) را می‌خواند که در برخی جاها با این متن تفاوت دارد.",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "این ضبط عهد جدید یونانی بازسازی آماری را می‌خواند که در برخی جاها با این متن تفاوت دارد.",
 	"This recording could not be loaded.": "این ضبط بارگذاری نشد.",
 	"Text to speech failed.": "تبدیل متن به گفتار انجام نشد.",
 	"Your device doesn’t have a voice for this language.": "دستگاه شما صدایی برای این زبان ندارد.",

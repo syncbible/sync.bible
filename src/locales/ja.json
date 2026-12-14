@@ -207,8 +207,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "テクストゥス・レセプトゥス（朗読：{narrator}、現代発音）",
 	"Statistical Restoration GNT read by {narrator}": "統計的復元ギリシャ語新約聖書（朗読：{narrator}）",
 	"Device voice (text to speech)": "端末の音声（テキスト読み上げ）",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "この録音はテクストゥス・レセプトゥスを朗読しており、この本文とは一部異なります。",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "この録音は統計的復元ギリシャ語新約聖書を朗読しており、この本文とは一部異なります。",
 	"This recording could not be loaded.": "この録音を読み込めませんでした。",
 	"Text to speech failed.": "テキスト読み上げに失敗しました。",
 	"Your device doesn’t have a voice for this language.": "お使いの端末にはこの言語の音声がありません。",

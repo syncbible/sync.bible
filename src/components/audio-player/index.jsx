@@ -162,11 +162,6 @@ export default function AudioPlayer() {
 							{ t( notice ) }
 						</div>
 					) }
-					{ ! error && source?.note && (
-						<div className={ styles.notice } dir="auto">
-							{ t( source.note ) }
-						</div>
-					) }
 				</div>
 				{ sources.length > 0 && (
 					<select

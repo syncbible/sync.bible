@@ -249,8 +249,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "النص المستلم بصوت {narrator} (النطق الحديث)",
 	"Statistical Restoration GNT read by {narrator}": "العهد الجديد اليوناني بنسخة الاستعادة الإحصائية بصوت {narrator}",
 	"Device voice (text to speech)": "صوت الجهاز (تحويل النص إلى كلام)",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "يقرأ هذا التسجيل النص المستلم، الذي يختلف عن هذا النص في بعض المواضع.",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "يقرأ هذا التسجيل العهد الجديد اليوناني بنسخة الاستعادة الإحصائية، التي تختلف عن هذا النص في بعض المواضع.",
 	"This recording could not be loaded.": "تعذّر تحميل هذا التسجيل.",
 	"Text to speech failed.": "فشل تحويل النص إلى كلام.",
 	"Your device doesn’t have a voice for this language.": "لا يتوفر على جهازك صوت لهذه اللغة.",

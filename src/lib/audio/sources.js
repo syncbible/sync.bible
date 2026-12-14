@@ -19,7 +19,6 @@ import { getVersionLanguage, toSpeechLanguage } from './languages';
  *                          translations in src/locales, with {placeholders} filled from labelVars
  *   labelVars: object,     optional values for the label's placeholders
  *   type: 'file' | 'speech',
- *   note: string,          optional caveat shown in the player (also a translation key)
  *   getChapter: async ( { book, chapter } ) => ( { url, timestamps } ) // type 'file' only
  *   lang: string,          BCP 47 language for the speech synthesiser // type 'speech' only
  * }
@@ -149,9 +148,6 @@ const GBT_RECORDINGS = [
 		language: 'grc',
 		label: 'Textus Receptus read by {narrator} (modern pronunciation)',
 		narrator: 'Theo Karvounakis',
-		// The versions that are this text, others get a note that the wording may differ.
-		versions: [ 'TR', 'Elzevir', 'grctreb' ],
-		note: 'This recording reads the Textus Receptus, which differs from this text in places.',
 	},
 	{
 		id: 'JH',
@@ -159,8 +155,6 @@ const GBT_RECORDINGS = [
 		language: 'grc',
 		label: 'Statistical Restoration GNT read by {narrator}',
 		narrator: 'Jonathan Hohstadt',
-		versions: [ 'StatResGNT', 'grcsr2022eb' ],
-		note: 'This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.',
 	},
 ];
 
@@ -263,10 +257,6 @@ async function getGbtSources( version, book ) {
 			label: recording.label,
 			labelVars: { narrator: recording.narrator },
 			type: 'file',
-			note:
-				recording.versions && ! recording.versions.includes( version )
-					? recording.note
-					: null,
 			getChapter: async ( { book: chapterBook, chapter } ) => {
 				const chapterBookCode = getGbtBookCode( chapterBook );
 				const timings = await getGbtTimings(

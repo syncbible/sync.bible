@@ -237,8 +237,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "Textus Receptus, читает {narrator} (современное произношение)",
 	"Statistical Restoration GNT read by {narrator}": "Statistical Restoration GNT, читает {narrator}",
 	"Device voice (text to speech)": "Голос устройства (синтез речи)",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "В этой записи читается Textus Receptus, который местами отличается от этого текста.",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "В этой записи читается Statistical Restoration Greek New Testament, который местами отличается от этого текста.",
 	"This recording could not be loaded.": "Не удалось загрузить эту запись.",
 	"Text to speech failed.": "Не удалось синтезировать речь.",
 	"Your device doesn’t have a voice for this language.": "На вашем устройстве нет голоса для этого языка.",

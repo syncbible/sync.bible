@@ -34,7 +34,7 @@ These are the recordings used by the Global Bible Tools study app. We have permi
 | Theo Karvounakis | Textus Receptus, modern pronunciation | Whole New Testament |
 | Jonathan Hohstadt | Statistical Restoration GNT | Matthew |
 
-They're offered for versions whose language is Hebrew (`hbo`) in the Old Testament or Greek (`grc`) in the New Testament. The player notes when the Greek recording reads a different text from the one on screen (for example, the Original NT is Tischendorf's 8th edition).
+They're offered for versions whose language is Hebrew (`hbo`) in the Old Testament or Greek (`grc`) in the New Testament.
 
 To pick up new or updated recordings from Global Bible Tools:
 

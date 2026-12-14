@@ -207,8 +207,6 @@
 	"Textus Receptus read by {narrator} (modern pronunciation)": "공인 본문 (Textus Receptus, 낭독: {narrator}, 현대식 발음)",
 	"Statistical Restoration GNT read by {narrator}": "통계적 복원 그리스어 신약 (낭독: {narrator})",
 	"Device voice (text to speech)": "기기 음성 (텍스트 음성 변환)",
-	"This recording reads the Textus Receptus, which differs from this text in places.": "이 녹음은 공인 본문(Textus Receptus)을 낭독하며, 이 본문과 일부 다릅니다.",
-	"This recording reads the Statistical Restoration Greek New Testament, which differs from this text in places.": "이 녹음은 통계적 복원 그리스어 신약을 낭독하며, 이 본문과 일부 다릅니다.",
 	"This recording could not be loaded.": "이 녹음을 불러오지 못했습니다.",
 	"Text to speech failed.": "텍스트 음성 변환에 실패했습니다.",
 	"Your device doesn’t have a voice for this language.": "기기에 이 언어의 음성이 없습니다.",

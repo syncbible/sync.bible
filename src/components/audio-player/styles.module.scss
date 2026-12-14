@@ -6,11 +6,11 @@
 	box-shadow: 0 -4px 16px var(--shadow);
 	color: var(--color);
 	// The title on the left, the playback buttons in the middle and the options
-	// on the right, with the offline panel as a full-width row below.
+	// on the right. The offline panel adds a full-width row below when it's
+	// open; it isn't in the template, because an empty row there would still
+	// add a gap and push everything above it off centre.
 	display: grid;
-	grid-template-areas:
-		'details controls options'
-		'offline offline offline';
+	grid-template-areas: 'details controls options';
 	grid-template-columns: minmax( 0, 1fr ) auto minmax( 0, 1fr );
 	// Use the font and size chosen in settings, which root.jsx sets on .root.
 	// 0.625em is 14px at the default 100% size.
@@ -245,7 +245,7 @@
 // Offline listening, shown as a full-width row inside the player.
 .offline-panel {
 	border-top: 1px solid var(--mid);
-	grid-area: offline;
+	grid-column: 1 / -1;
 	padding-top: 8px;
 
 	p {
@@ -290,8 +290,7 @@
 		gap: 8px 12px;
 		grid-template-areas:
 			'details options'
-			'controls controls'
-			'offline offline';
+			'controls controls';
 		grid-template-columns: minmax( 0, 1fr ) auto;
 		padding: 8px 12px;
 	}

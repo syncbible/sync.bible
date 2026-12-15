@@ -70,6 +70,7 @@ export default function VerseWrapper( {
 	return (
 		<div
 			lang={ lang }
+			data-verse={ isCurrentRef ? 'current' : '' }
 			className={ classnames(
 				styles.verseWrapper,
 				isCurrentRef ? styles.isCurrent : null,

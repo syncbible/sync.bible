@@ -8,6 +8,7 @@ import PropTypes from 'prop-types';
 import { selectWord } from '../../actions';
 import { createSortFunctions, getSortFunction } from './word-stats-utils';
 import stripPointing from '../../lib/strip-pointing.js';
+import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
 
@@ -36,6 +37,18 @@ const WordStatsTable = ( { common, sort, setSort } ) => {
 		strongsDictionary
 	);
 	const sortFunction = getSortFunction( sort, sortFunctions );
+
+	const getSortProps = ( column ) => {
+		const toggleSort = () =>
+			sort === column + 'Desc'
+				? setSort( column + 'Asc' )
+				: setSort( column + 'Desc' );
+		return {
+			onClick: toggleSort,
+			onKeyDown: activateOnKey( toggleSort ),
+			tabIndex: 0,
+		};
+	};
 
 	const commonWords = Object.keys( common )
 		.sort( sortFunction )
@@ -69,6 +82,18 @@ const WordStatsTable = ( { common, sort, setSort } ) => {
 					<tr
 						key={ lemma }
 						className={ classnames( lemma, styles.row ) }
+						tabIndex={ 0 }
+						onFocus={ () => {
+							window.updateAppComponent(
+								'highlightedWord',
+								lemma
+							);
+						} }
+						onKeyDown={ activateOnKey( () =>
+							dispatch(
+								selectWord( { lemma, version: 'original' } )
+							)
+						) }
 						onMouseEnter={ () => {
 							window.updateAppComponent(
 								'highlightedWord',
@@ -96,37 +121,19 @@ const WordStatsTable = ( { common, sort, setSort } ) => {
 		<table className={ styles.wordStatsTable }>
 			<thead>
 				<tr>
-					<th
-						className={ styles.sort }
-						onClick={ () =>
-							sort === 'wordDesc'
-								? setSort( 'wordAsc' )
-								: setSort( 'wordDesc' )
-						}
-					>
+					<th className={ styles.sort } { ...getSortProps( 'word' ) }>
 						{ t( 'Word' ) }
 						{ sort === 'wordAsc' ? '\u00A0↓' : '' }
 						{ sort === 'wordDesc' ? '\u00A0↑' : '' }
 					</th>
-					<th
-						className={ styles.sort }
-						onClick={ () =>
-							sort === 'usesDesc'
-								? setSort( 'usesAsc' )
-								: setSort( 'usesDesc' )
-						}
-					>
+					<th className={ styles.sort } { ...getSortProps( 'uses' ) }>
 						{ t( 'Uses' ) }
 						{ sort === 'usesAsc' ? '\u00A0↓' : '' }
 						{ sort === 'usesDesc' ? '\u00A0↑' : '' }
 					</th>
 					<th
 						className={ styles.sort }
-						onClick={ () =>
-							sort === 'totalDesc'
-								? setSort( 'totalAsc' )
-								: setSort( 'totalDesc' )
-						}
+						{ ...getSortProps( 'total' ) }
 					>
 						{ t( 'Total' ) }
 						{ sort === 'totalAsc' ? '\u00A0↓' : '' }
@@ -134,11 +141,7 @@ const WordStatsTable = ( { common, sort, setSort } ) => {
 					</th>
 					<th
 						className={ styles.sort }
-						onClick={ () =>
-							sort === 'significanceDesc'
-								? setSort( 'significanceAsc' )
-								: setSort( 'significanceDesc' )
-						}
+						{ ...getSortProps( 'significance' ) }
 						title={ t( 'Significance (Uses / Total)' ) }
 					>
 						{ t( 'Sig.' ) }

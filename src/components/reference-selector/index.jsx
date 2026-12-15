@@ -7,7 +7,8 @@ import BookControl from './book-control';
 import bible from '../../data/bible.js';
 
 const ReferenceSelector = ( { onGoToReference, onChangeDisplayState } ) => {
-	const [ active, setActive ] = useState( -1 );
+	// The book Tab goes to.
+	const [ active, setActive ] = useState( 0 );
 
 	return bible.Data.books.map( ( bookArray, index ) => {
 		const chapters = parseInt( bible.Data.verses[ index ].length );
@@ -18,9 +19,7 @@ const ReferenceSelector = ( { onGoToReference, onChangeDisplayState } ) => {
 				index={ index }
 				name={ bookArray[ 0 ] }
 				chapters={ chapters }
-				onSetActiveBook={ ( book ) => {
-					setActive( book );
-				} }
+				onSetActiveBook={ () => setActive( index ) }
 				onGoToReference={
 					onGoToReference ? () => onGoToReference() : undefined
 				}

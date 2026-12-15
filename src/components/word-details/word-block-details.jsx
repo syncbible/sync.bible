@@ -7,6 +7,7 @@ import PropTypes from 'prop-types';
 import Translate from '../svg/translate';
 import Search from '../svg/search';
 import Stats from '../svg/stats';
+import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
 import SearchLink from '../search-link';
 import InlineResultsToggle from '../inline-results-toggle';
@@ -307,18 +308,35 @@ const WordBlockDetails = ( {
 				<a
 					className={ activeTab === 'search' ? styles.active : '' }
 					onClick={ () => setActiveTab( 'search' ) }
+					onKeyDown={ activateOnKey( () =>
+						setActiveTab( 'search' )
+					) }
+					role="button"
+					tabIndex={ 0 }
+					aria-label={ t( 'Search' ) }
+					aria-pressed={ activeTab === 'search' }
 				>
 					<Search />
 				</a>
 				<a
 					className={ activeTab === 'more' ? styles.active : '' }
 					onClick={ () => setActiveTab( 'more' ) }
+					onKeyDown={ activateOnKey( () => setActiveTab( 'more' ) ) }
+					role="button"
+					tabIndex={ 0 }
+					aria-label={ t( 'More details' ) }
+					aria-pressed={ activeTab === 'more' }
 				>
 					<Translate />
 				</a>
 				<a
 					className={ activeTab === 'stats' ? styles.active : '' }
 					onClick={ () => setActiveTab( 'stats' ) }
+					onKeyDown={ activateOnKey( () => setActiveTab( 'stats' ) ) }
+					role="button"
+					tabIndex={ 0 }
+					aria-label={ t( 'Stats' ) }
+					aria-pressed={ activeTab === 'stats' }
 				>
 					<Stats />
 				</a>

@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 
 // Internal
 import { addSearch, setTrayVisibilityFilter } from '../../actions';
+import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
 
 /** Component for displaying and searching KJV word definitions */
@@ -25,7 +26,13 @@ export default function KJVDef( { word, strongsNumber } ) {
 	};
 
 	return (
-		<span className={ styles.fakeLink } onClick={ searchWord }>
+		<span
+			className={ styles.fakeLink }
+			onClick={ searchWord }
+			onKeyDown={ activateOnKey( searchWord ) }
+			role="button"
+			tabIndex={ 0 }
+		>
 			{ word }
 		</span>
 	);

@@ -6,6 +6,7 @@ import PropTypes from 'prop-types';
 
 import styles from './styles.module.scss';
 import { selectWord } from '../../actions';
+import activateOnKey from '../../lib/activate-on-key';
 
 const WordBlockLink = ( { strongsNumber, version, count } ) => {
 	const dispatch = useDispatch();
@@ -38,6 +39,13 @@ const WordBlockLink = ( { strongsNumber, version, count } ) => {
 				onClick={ () => searchForWord( strongsNumber ) }
 				onMouseOver={ () => highlight( strongsNumber ) }
 				onMouseOut={ unHighlight }
+				onFocus={ () => highlight( strongsNumber ) }
+				onBlur={ unHighlight }
+				onKeyDown={ activateOnKey( () =>
+					searchForWord( strongsNumber )
+				) }
+				role="button"
+				tabIndex={ 0 }
 			>
 				{ strongsNumber } { count && '(' + count + ')' }
 			</a>

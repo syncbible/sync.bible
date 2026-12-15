@@ -254,6 +254,8 @@ const WordList = ( { word, columns } ) => {
 		<div
 			id={ 'referenceWindow' + firstColumnIndex }
 			className={ referenceStyles.reference }
+			data-text
+			tabIndex={ 0 }
 			ref={ setScrollParent }
 		>
 			<style>

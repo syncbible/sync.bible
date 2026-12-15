@@ -10,6 +10,7 @@ import { isWordReference } from '../../lib/reference';
 import styles from './styles.module.scss';
 import { DOCK_HEIGHT } from '../../constants/dimensions';
 import { useTrayDimensions } from '../../hooks/useTrayDimensions';
+import { useWordNavigation } from '../../hooks/use-word-navigation';
 
 const ReferenceWrapper = () => {
 	const { reference, inSync, searchSelect } = useSelector(
@@ -21,6 +22,7 @@ const ReferenceWrapper = () => {
 		shallowEqual
 	);
 	const { isMobile, customWidth, activeTraysCount } = useTrayDimensions();
+	const wordNavigation = useWordNavigation();
 
 	let references;
 
@@ -93,7 +95,12 @@ const ReferenceWrapper = () => {
 			className={ className }
 			style={ { marginLeft: `${ dynamicMargin }px` } }
 		>
-			<div className={ styles.referenceWrapperInner }>{ references }</div>
+			<div
+				className={ styles.referenceWrapperInner }
+				{ ...wordNavigation }
+			>
+				{ references }
+			</div>
 		</div>
 	);
 };

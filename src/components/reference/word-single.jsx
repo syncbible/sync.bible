@@ -169,6 +169,8 @@ const WordSingleComponent = ( props ) => {
 			className={ className }
 			onMouseOver={ highlightWord }
 			onMouseOut={ clearHighlightWord }
+			onFocus={ highlightWord }
+			onBlur={ clearHighlightWord }
 			onClick={ handleClick }
 			key={ lemma }
 		>

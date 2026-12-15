@@ -9,6 +9,7 @@ import styles from './styles.module.scss';
 import { fetchDataAsync, setReferenceInfo } from '../../actions';
 import { getBooks, getCompareChapters } from '../../lib/select-helpers';
 import { useTranslate } from '../../lib/i18n';
+import activateOnKey from '../../lib/activate-on-key';
 
 const Connections = ( { close } ) => {
 	const dispatch = useDispatch();
@@ -257,7 +258,15 @@ const Connections = ( { close } ) => {
 						</select>
 					</div>
 					<div>
-						<label onClick={ () => close() }>X</label>
+						<label
+							onClick={ () => close() }
+							onKeyDown={ activateOnKey( () => close() ) }
+							role="button"
+							tabIndex={ 0 }
+							aria-label={ t( 'Close' ) }
+						>
+							X
+						</label>
 						<br />
 						<button onClick={ () => setShowMore( ! showMore ) }>
 							{ t( 'How it works' ) }
@@ -321,7 +330,14 @@ const Connections = ( { close } ) => {
 								{ t(
 									'This compares a chapter of the bible with all the other chapters, to find the chapters with most connections.'
 								) }{ ' ' }
-								<a onClick={ () => setShowMore( ! showMore ) }>
+								<a
+									onClick={ () => setShowMore( ! showMore ) }
+									onKeyDown={ activateOnKey( () =>
+										setShowMore( ! showMore )
+									) }
+									role="button"
+									tabIndex={ 0 }
+								>
 									{ t( 'How it works.' ) }
 								</a>
 							</p>

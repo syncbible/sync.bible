@@ -17,6 +17,7 @@ import ExpandedSearchResults from '../expanded-search-results';
 import InlineResultsToggle from '../inline-results-toggle';
 import { getReferenceStringByGroup, getCountedResults } from './utils';
 import { useTranslate } from '../../lib/i18n';
+import activateOnKey from '../../lib/activate-on-key';
 
 const SortGroupResults = ( {
 	type = null,
@@ -301,6 +302,12 @@ const SortGroupResults = ( {
 					selectedResultsGrouped[ result ]
 				);
 
+				const goToResult = () => {
+					if ( reference ) {
+						dispatch( goToReferenceAction( reference ) );
+					}
+				};
+
 				const title = t( '{count} of type / {total} total', {
 					count: selectedResultsGrouped[ result ].length,
 					total: countedResults[ referenceString ],
@@ -320,13 +327,10 @@ const SortGroupResults = ( {
 						></span>
 						<a
 							className={ styles.sortGroupResultText }
-							onClick={ () => {
-								if ( reference ) {
-									dispatch(
-										goToReferenceAction( reference )
-									);
-								}
-							} }
+							onClick={ goToResult }
+							onKeyDown={ activateOnKey( goToResult ) }
+							role="button"
+							tabIndex={ 0 }
 						>
 							{ label }{ ' ' }
 							<span className={ styles.sortGroupResultNumber }>

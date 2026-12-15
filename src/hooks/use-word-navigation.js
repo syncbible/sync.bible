@@ -2,24 +2,30 @@
 import { useEffect, useRef } from 'react';
 
 // Internal
-import { getNextWordPosition } from '../lib/keyboard-navigation';
+import { getFirstWord, getNextWordPosition } from '../lib/keyboard-navigation';
 import { isValidWord } from '../lib/word';
 
 // On the elements that scroll the text, which are its Tab stops.
 const TEXT = '[data-text]';
 const VERSE = '[data-verse]';
+const VERSE_NUMBER = '[data-verse-number]';
+const WORD = '.single, ' + VERSE_NUMBER;
 
 const isStrongsNumber = ( className ) =>
 	/^[HG]\d+[a-z]?$/i.test( className ) && isValidWord( className );
 
+// A verse's number, followed by its words.
+//
 // Words without a Strong's number have no details to open, but can still be
 // picked for a search.
 const getWords = ( verse ) => {
 	const isPicking = verse.closest( '.search-select' ) !== null;
-	return [ ...verse.querySelectorAll( '.single' ) ].filter(
+	return [ ...verse.querySelectorAll( WORD ) ].filter(
 		( word ) =>
 			word.textContent.trim() &&
-			( isPicking || [ ...word.classList ].some( isStrongsNumber ) )
+			( isPicking ||
+				word.matches( VERSE_NUMBER ) ||
+				[ ...word.classList ].some( isStrongsNumber ) )
 	);
 };
 
@@ -31,6 +37,11 @@ const getVersesInColumn = ( text, column ) =>
 	[ ...text.querySelectorAll( VERSE ) ].filter(
 		( verse ) => getColumn( verse ) === column
 	);
+
+const getFirstWordInVerse = ( verse ) => {
+	const words = getWords( verse );
+	return words[ getFirstWord( words.length ) ];
+};
 
 const isInView = ( element, text ) => {
 	const { top, bottom } = element.getBoundingClientRect();
@@ -57,7 +68,7 @@ const focusFirstWord = ( text ) => {
 		verses.find( ( { dataset } ) => dataset.verse === 'current' ) ??
 		verses[ 0 ];
 	if ( verse ) {
-		focusWord( getWords( verse )[ 0 ] );
+		focusWord( getFirstWordInVerse( verse ) );
 	}
 };
 
@@ -85,14 +96,17 @@ const getWordInNextColumn = ( word, isBackwards ) => {
 		verse = isBackwards
 			? verse.previousElementSibling
 			: verse.nextElementSibling;
-	} while ( verse && ! ( verse.matches( VERSE ) && getWords( verse )[ 0 ] ) );
-	return verse && getWords( verse )[ 0 ];
+	} while (
+		verse &&
+		! ( verse.matches( VERSE ) && getFirstWordInVerse( verse ) )
+	);
+	return verse && getFirstWordInVerse( verse );
 };
 
 /**
  * Lets the words in the text be chosen with the keyboard. Tab reaches the
- * text, the arrow keys move between its words, Enter chooses one, and Escape
- * goes back to scrolling.
+ * text, the arrow keys move between its words and verse numbers, Enter chooses
+ * one, and Escape goes back to scrolling.
  *
  * There are thousands of words on the page, so the events are handled here
  * rather than by each of them.
@@ -127,7 +141,7 @@ export const useWordNavigation = () => {
 	};
 
 	const onBlur = ( { target } ) => {
-		if ( target.matches( '.single' ) ) {
+		if ( target.matches( WORD ) ) {
 			target.removeAttribute( 'tabindex' );
 			target.removeAttribute( 'role' );
 		}
@@ -145,7 +159,7 @@ export const useWordNavigation = () => {
 			return;
 		}
 
-		if ( ! target.matches( '.single' ) ) {
+		if ( ! target.matches( WORD ) ) {
 			return;
 		}
 

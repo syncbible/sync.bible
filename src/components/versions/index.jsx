@@ -5,6 +5,7 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 
 // Internal
+import activateOnKey from '../../lib/activate-on-key';
 import bible from '../../data/bible.js';
 import versionsByTongue from '../../lib/versions-by-tongue';
 import styles from './styles.module.scss';
@@ -252,6 +253,19 @@ const Versions = ( { initialView = false } ) => {
 												);
 											}
 										} }
+										// On the start screen there are no
+										// checkboxes, so the labels are buttons.
+										{ ...( ! interfaceLanguage && {
+											role: 'button',
+											tabIndex: 0,
+											onKeyDown: activateOnKey(
+												( event ) =>
+													onSelectVersion(
+														version,
+														event
+													)
+											),
+										} ) }
 									>
 										{ interfaceLanguage && (
 											<input

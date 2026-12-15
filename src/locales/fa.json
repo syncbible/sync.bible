@@ -72,7 +72,7 @@
 	"verse": "آیه",
 	"chapter": "باب",
 	"Match whole word?": "فقط کلمهٔ کامل؟",
-	"Use \"quotation marks\" to find an exact phrase.": "برای یافتن عبارت دقیق از \"علامت نقل‌قول\" استفاده کنید.",
+	"Match whole phrase?": "فقط عبارت کامل؟",
 	"Reset": "بازنشانی",
 	"Hide advanced": "پنهان کردن جستجوی پیشرفته",
 	"Show advanced": "نمایش جستجوی پیشرفته",

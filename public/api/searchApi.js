@@ -9,7 +9,14 @@ javascripture.api.search = {
 		var self = this;
 		// A copy, because the page finds the search these results belong to by
 		// the parameters it sent.
-		var search = self.parsePhrases( parameters.word );
+		var search = self.parsePhrases(
+			parameters.phrase
+				? // All the words are one phrase.
+				  '"' +
+						( parameters.word || '' ).replace( /["“”„«»]/g, ' ' ) +
+						'"'
+				: parameters.word
+		);
 		self.phrases = search.phrases;
 		self.parameters = Object.assign( {}, parameters, {
 			word: self.cleanSearchWords( search.words ),

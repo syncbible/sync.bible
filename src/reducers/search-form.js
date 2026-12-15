@@ -6,6 +6,7 @@ const initialState = {
 	clusivity: 'exclusive',
 	range: 'verse',
 	strict: false,
+	phrase: false,
 };
 
 const searchForm = ( state = initialState, action ) => {

@@ -337,3 +337,24 @@ test( 'empty and unfinished quotation marks are ignored', () => {
 		[ 1, 2, 3, 4 ]
 	);
 } );
+
+test( 'the phrase option searches for all the words as one phrase', () => {
+	const find = ( parameters ) =>
+		findVerses( phraseVerses, { phrase: true, ...parameters } );
+	// With or without quotation marks, finished or not.
+	for ( const word of [
+		'in the beginning',
+		'"in the beginning"',
+		'in "the beginning"',
+		'"in the beginning',
+	] ) {
+		assert.deepEqual( find( { word } ), [ 1, 2 ], word );
+	}
+	assert.deepEqual( find( { word: 'in the beginning created' } ), [] );
+	assert.deepEqual( find( { word: 'in the beginning', lemma: 'H1254' } ), [
+		1,
+	] );
+	// It only applies to words.
+	assert.deepEqual( find( { lemma: 'H7225' } ), [ 1, 2, 3, 4 ] );
+	assert.deepEqual( find( { word: '' } ), [] );
+} );

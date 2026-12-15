@@ -142,14 +142,10 @@ const SearchForm = ( { isActive } ) => {
 						placeholder={ t( 'Word' ) }
 						onChange={ change }
 						value={ searchForm.word }
-						aria-describedby="search-hint"
 						ref={ textInput }
 					/>
 					{ pickerButton( 'word' ) }
 				</fieldset>
-				<p id="search-hint" className={ styles.hint }>
-					{ t( 'Use "quotation marks" to find an exact phrase.' ) }
-				</p>
 				{ searchAdvanced && (
 					<div style={ { overflow: 'hidden' } }>
 						<fieldset>
@@ -224,6 +220,18 @@ const SearchForm = ( { isActive } ) => {
 								name="strict"
 								onChange={ toggle }
 								checked={ !! searchForm.strict }
+							/>
+						</fieldset>
+						<fieldset>
+							<label htmlFor="phrase">
+								{ t( 'Match whole phrase?' ) }
+							</label>{ ' ' }
+							<input
+								type="checkbox"
+								id="phrase"
+								name="phrase"
+								onChange={ toggle }
+								checked={ !! searchForm.phrase }
 							/>
 						</fieldset>
 					</div>

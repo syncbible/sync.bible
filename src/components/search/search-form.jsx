@@ -219,7 +219,7 @@ const SearchForm = ( { isActive } ) => {
 								type="checkbox"
 								name="strict"
 								onChange={ toggle }
-								value={ searchForm.strict }
+								checked={ !! searchForm.strict }
 							/>
 						</fieldset>
 					</div>

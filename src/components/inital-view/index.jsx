@@ -46,10 +46,10 @@ export default function InitialView() {
 					,{ ' ' }
 					<a
 						href="#"
-						onClick={ () => {
-							localStorage.clear();
-							window.location.href = '/';
-							window.location.reload();
+						onClick={ ( event ) => {
+							event.preventDefault();
+							// Defined in index.html.
+							window.startOver();
 						} }
 					>
 						{ t( 'clear settings and start over' ) }

@@ -7,18 +7,37 @@ javascripture.api.search = {
 	},
 	getReferences: function ( parameters, data ) {
 		var self = this;
-		self.parameters = parameters;
+		// A copy, because the page finds the search these results belong to by
+		// the parameters it sent.
+		self.parameters = Object.assign( {}, parameters, {
+			word: self.cleanSearchWords( parameters.word ),
+		} );
 		self.data = data;
 		this.lookForTerm();
 		return self.results.references;
+	},
+	// Ignore punctuation attached to a word: "earth—", "“Why", "said,", and
+	// match the apostrophes keyboards type (') with the ones in the text (’).
+	cleanWord: function ( word ) {
+		return word
+			.replace( /^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '' )
+			.replace( /’/g, "'" );
+	},
+	// Clean each word searched for in the same way as the text, dropping any
+	// that were only punctuation.
+	cleanSearchWords: function ( words ) {
+		return ( words || '' )
+			.split( ' ' )
+			.map( this.cleanWord )
+			.filter( Boolean )
+			.join( ' ' );
 	},
 	doesDataMatchTerm: function ( type, data, term ) {
 		var self = this;
 		data = data.toLowerCase();
 		term = term.toLowerCase();
 		if ( type === 'word' ) {
-			// Ignore punctuation attached to a word: "earth—", "“Why", "said,".
-			data = data.replace( /^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '' );
+			data = self.cleanWord( data );
 		}
 		if ( data === term ) {
 			//exact match
@@ -48,7 +67,12 @@ javascripture.api.search = {
 		}*/
 		//skip this for lemma
 		if ( type !== 'lemma' && ! self.parameters.strict ) {
-			if ( data.search( term ) > -1 ) {
+			// Words are matched as they're typed, not as patterns.
+			if (
+				type === 'word'
+					? data.includes( term )
+					: data.search( term ) > -1
+			) {
 				return true;
 			}
 		}

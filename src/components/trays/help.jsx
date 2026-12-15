@@ -7,6 +7,7 @@ import { PURGE } from 'redux-persist';
 import Download from '../svg/download';
 import styles from './styles.module.scss';
 import { useTranslate, useTranslatePlural } from '../../lib/i18n';
+import activateOnKey from '../../lib/activate-on-key';
 
 const HelpTray = () => {
 	const t = useTranslate();
@@ -225,6 +226,9 @@ const HelpTray = () => {
 						className={ styles.export }
 						title={ t( 'Export' ) }
 						onClick={ () => exportFile( 'LC' ) }
+						onKeyDown={ activateOnKey( () => exportFile( 'LC' ) ) }
+						role="button"
+						tabIndex={ 0 }
 					>
 						<Download />
 					</a>
@@ -237,6 +241,11 @@ const HelpTray = () => {
 						className={ styles.export }
 						title={ t( 'Export' ) }
 						onClick={ () => exportFile( 'NMV_strongs' ) }
+						onKeyDown={ activateOnKey( () =>
+							exportFile( 'NMV_strongs' )
+						) }
+						role="button"
+						tabIndex={ 0 }
 					>
 						<Download />
 					</a>

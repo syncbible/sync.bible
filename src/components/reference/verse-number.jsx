@@ -56,6 +56,7 @@ const VerseNumber = ( { book, chapter, verse, columnIndex } ) => {
 		<span
 			className={ classnames( styles.verseNumber ) }
 			onClick={ addBookmarkAction }
+			data-verse-number
 			title={ book + ' ' + chapter + ':' + verse }
 		>
 			<span>{ verse }</span>

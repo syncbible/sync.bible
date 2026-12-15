@@ -32,7 +32,8 @@ $verse-padding-end: 10px;
 		outline-offset: -2px;
 	}
 
-	:global(.single):focus-visible {
+	:global(.single):focus-visible,
+	.verse-number:focus-visible {
 		outline: 2px solid var(--color);
 		outline-offset: 2px;
 		// Keep a line or so of the text around it in view.

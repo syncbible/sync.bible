@@ -3,46 +3,76 @@ import assert from 'node:assert/strict';
 import {
 	getNextChapterNumber,
 	getNextInGrid,
+	getNextInList,
 	getNextWordPosition,
 } from './keyboard-navigation.js';
 
-// Three verses of 3, 0 and 2 words. The second has none to choose, like a
-// verse with no Strong's numbers.
-const verses = [ 3, 0, 2 ];
+// Three verses, each starting with its number: one with 3 words, one with none
+// to choose, like a verse with no Strong's numbers, and one with 2 words.
+const verses = [ 4, 1, 3 ];
 const move = ( verse, word, key, isRTL = false ) =>
 	getNextWordPosition( verses, { verse, word }, key, isRTL );
 
 test( 'left and right move by word', () => {
-	assert.deepEqual( move( 0, 0, 'ArrowRight' ), { verse: 0, word: 1 } );
-	assert.deepEqual( move( 0, 1, 'ArrowLeft' ), { verse: 0, word: 0 } );
+	assert.deepEqual( move( 0, 1, 'ArrowRight' ), { verse: 0, word: 2 } );
+	assert.deepEqual( move( 0, 2, 'ArrowLeft' ), { verse: 0, word: 1 } );
 } );
 
-test( 'left and right carry on into the next verse with words', () => {
-	assert.deepEqual( move( 0, 2, 'ArrowRight' ), { verse: 2, word: 0 } );
-	assert.deepEqual( move( 2, 0, 'ArrowLeft' ), { verse: 0, word: 2 } );
+test( 'the verse number is before the first word', () => {
+	assert.deepEqual( move( 0, 1, 'ArrowLeft' ), { verse: 0, word: 0 } );
+	assert.deepEqual( move( 0, 0, 'ArrowRight' ), { verse: 0, word: 1 } );
+} );
+
+test( 'left and right carry on into the next verse', () => {
+	assert.deepEqual( move( 0, 3, 'ArrowRight' ), { verse: 1, word: 0 } );
+	assert.deepEqual( move( 1, 0, 'ArrowRight' ), { verse: 2, word: 0 } );
+	assert.deepEqual( move( 1, 0, 'ArrowLeft' ), { verse: 0, word: 3 } );
 } );
 
 test( 'left and right follow the direction of the text', () => {
-	assert.deepEqual( move( 0, 0, 'ArrowLeft', true ), { verse: 0, word: 1 } );
+	assert.deepEqual( move( 0, 1, 'ArrowLeft', true ), { verse: 0, word: 2 } );
 	assert.deepEqual( move( 0, 1, 'ArrowRight', true ), { verse: 0, word: 0 } );
 } );
 
 test( 'up and down move to the first word of a verse', () => {
-	assert.deepEqual( move( 0, 2, 'ArrowDown' ), { verse: 2, word: 0 } );
-	assert.deepEqual( move( 2, 1, 'ArrowUp' ), { verse: 0, word: 0 } );
+	assert.deepEqual( move( 1, 0, 'ArrowDown' ), { verse: 2, word: 1 } );
+	assert.deepEqual( move( 1, 0, 'ArrowUp' ), { verse: 0, word: 1 } );
+	// Or to its number, if it has no words.
+	assert.deepEqual( move( 0, 3, 'ArrowDown' ), { verse: 1, word: 0 } );
+} );
+
+test( 'verses that have not loaded are skipped', () => {
+	const position = { verse: 0, word: 1 };
+	assert.deepEqual(
+		getNextWordPosition( [ 2, 0, 2 ], position, 'ArrowDown' ),
+		{
+			verse: 2,
+			word: 1,
+		}
+	);
 } );
 
 test( 'home and end move within a verse', () => {
-	assert.deepEqual( move( 0, 1, 'Home' ), { verse: 0, word: 0 } );
-	assert.deepEqual( move( 0, 1, 'End' ), { verse: 0, word: 2 } );
+	assert.deepEqual( move( 0, 2, 'Home' ), { verse: 0, word: 0 } );
+	assert.deepEqual( move( 0, 2, 'End' ), { verse: 0, word: 3 } );
 } );
 
-test( 'there is nowhere to go past the first and last words', () => {
+test( 'there is nowhere to go past the first and last verses', () => {
 	assert.equal( move( 0, 0, 'ArrowLeft' ), null );
-	assert.equal( move( 0, 0, 'ArrowUp' ), null );
-	assert.equal( move( 2, 1, 'ArrowRight' ), null );
-	assert.equal( move( 2, 1, 'ArrowDown' ), null );
+	assert.equal( move( 0, 1, 'ArrowUp' ), null );
+	assert.equal( move( 2, 2, 'ArrowRight' ), null );
+	assert.equal( move( 2, 2, 'ArrowDown' ), null );
 	assert.equal( move( 0, 0, 'a' ), null );
+} );
+
+test( 'up and down move through a list of results', () => {
+	assert.equal( getNextInList( 0, 3, 'ArrowDown' ), 1 );
+	assert.equal( getNextInList( 1, 3, 'ArrowUp' ), 0 );
+	assert.equal( getNextInList( 0, 3, 'End' ), 2 );
+	assert.equal( getNextInList( 2, 3, 'Home' ), 0 );
+	assert.equal( getNextInList( 0, 3, 'ArrowUp' ), null );
+	assert.equal( getNextInList( 2, 3, 'ArrowDown' ), null );
+	assert.equal( getNextInList( 1, 3, 'ArrowRight' ), null );
 } );
 
 // Items 10 wide and 10 high, at these columns and rows.

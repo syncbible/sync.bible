@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 
 // Internal
+import activateOnKey from '../../lib/activate-on-key';
 import { removeFromList, toggleListItemVisible } from '../../actions';
 import Collapsible from '../collapsible';
 import ReferenceText from '../reference-text';
@@ -131,6 +132,13 @@ export default function Single( { bookmark, index } ) {
 								: ''
 						}
 						onClick={ () => setActiveTab( 'crossReferences' ) }
+						onKeyDown={ activateOnKey( () =>
+							setActiveTab( 'crossReferences' )
+						) }
+						role="button"
+						tabIndex={ 0 }
+						aria-label={ t( 'Cross references:' ) }
+						aria-pressed={ activeTab === 'crossReferences' }
 					>
 						<Shuffle />
 					</a>
@@ -139,6 +147,13 @@ export default function Single( { bookmark, index } ) {
 							activeTab === 'stats' ? searchStyles.active : ''
 						}
 						onClick={ () => setActiveTab( 'stats' ) }
+						onKeyDown={ activateOnKey( () =>
+							setActiveTab( 'stats' )
+						) }
+						role="button"
+						tabIndex={ 0 }
+						aria-label={ t( 'Stats' ) }
+						aria-pressed={ activeTab === 'stats' }
 					>
 						<Stats />
 					</a>

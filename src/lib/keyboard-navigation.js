@@ -7,9 +7,19 @@ const isForwards = ( key, isRTL ) =>
 	key === ( isRTL ? 'ArrowLeft' : 'ArrowRight' );
 
 /**
- * The word to move to in a list of verses.
+ * The place of a verse's first word, or its number if it has no words.
  *
- * @param {number[]} verses        How many words each verse has to choose from.
+ * @param {number} count How many words the verse has, counting its number.
+ * @return {number} The word's place.
+ */
+export const getFirstWord = ( count ) => Math.min( 1, count - 1 );
+
+/**
+ * The word to move to in a list of verses. Each verse's first "word" is its
+ * number.
+ *
+ * @param {number[]} verses        How many words each verse has to choose from,
+ *                                 counting its number.
  * @param {Object}   current       The current position.
  * @param {number}   current.verse The verse's place in the list.
  * @param {number}   current.word  The word's place in the verse.
@@ -25,7 +35,7 @@ export const getNextWordPosition = ( verses, { verse, word }, key, isRTL ) => {
 		}
 		return verses[ next ] ? next : null;
 	};
-	const goToVerse = ( step, getWord = () => 0 ) => {
+	const goToVerse = ( step, getWord ) => {
 		const next = findVerse( step );
 		return next === null
 			? null
@@ -38,15 +48,15 @@ export const getNextWordPosition = ( verses, { verse, word }, key, isRTL ) => {
 			if ( isForwards( key, isRTL ) ) {
 				return word < verses[ verse ] - 1
 					? { verse, word: word + 1 }
-					: goToVerse( 1 );
+					: goToVerse( 1, () => 0 );
 			}
 			return word > 0
 				? { verse, word: word - 1 }
 				: goToVerse( -1, ( count ) => count - 1 );
 		case 'ArrowUp':
-			return goToVerse( -1 );
+			return goToVerse( -1, getFirstWord );
 		case 'ArrowDown':
-			return goToVerse( 1 );
+			return goToVerse( 1, getFirstWord );
 		case 'Home':
 			return { verse, word: 0 };
 		case 'End':
@@ -151,4 +161,22 @@ export const getNextChapterNumber = ( chapter, chapters, key ) => {
 		End: chapters,
 	}[ key ];
 	return next === undefined ? null : clamp( next, 1, chapters );
+};
+
+/**
+ * The item to move to in a list.
+ *
+ * @param {number} index  The current item.
+ * @param {number} length How many items there are.
+ * @param {string} key    The key pressed.
+ * @return {number|null} The new item, or null if there isn't one.
+ */
+export const getNextInList = ( index, length, key ) => {
+	const next = {
+		ArrowUp: index - 1,
+		ArrowDown: index + 1,
+		Home: 0,
+		End: length - 1,
+	}[ key ];
+	return next >= 0 && next < length ? next : null;
 };

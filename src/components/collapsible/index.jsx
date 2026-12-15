@@ -53,6 +53,8 @@ const Collapsible = React.forwardRef(
 						onShowWordList={ onShowWordList }
 						showWordListTitle={ showWordListTitle }
 						wordListMode={ wordListMode }
+						onToggle={ onToggle }
+						open={ open }
 					>
 						{ header }
 					</WordBlockHeader>

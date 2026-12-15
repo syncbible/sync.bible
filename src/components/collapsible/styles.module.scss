@@ -41,6 +41,13 @@ div.header {
 		fill: var(--background);
 	}
 
+	// Two rings, to show on any of the colours words are highlighted with.
+	:focus-visible {
+		box-shadow: 0 0 0 4px var(--color);
+		outline: 2px solid var(--background);
+		outline-offset: 0;
+	}
+
 	.icons {
 		align-self: center;
 	}

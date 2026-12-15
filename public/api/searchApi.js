@@ -9,8 +9,10 @@ javascripture.api.search = {
 		var self = this;
 		// A copy, because the page finds the search these results belong to by
 		// the parameters it sent.
+		var search = self.parsePhrases( parameters.word );
+		self.phrases = search.phrases;
 		self.parameters = Object.assign( {}, parameters, {
-			word: self.cleanSearchWords( parameters.word ),
+			word: self.cleanSearchWords( search.words ),
 		} );
 		self.data = data;
 		this.lookForTerm();
@@ -31,6 +33,115 @@ javascripture.api.search = {
 			.map( this.cleanWord )
 			.filter( Boolean )
 			.join( ' ' );
+	},
+	// Take the phrases in quotation marks out of the words searched for.
+	parsePhrases: function ( words ) {
+		var self = this,
+			phrases = [];
+		var otherWords = ( words || '' ).replace(
+			/["“”„«»]([^"“”„«»]*)["“”„«»]/g,
+			function ( match, text ) {
+				// Chinese, Japanese, Thai, Lao, Khmer and Burmese don't put
+				// spaces between words, so there are no whole words to match.
+				var spaced =
+					! /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test(
+						text
+					);
+				var phrase = self.getPhraseText( text, spaced ).text;
+				if ( phrase.trim() ) {
+					phrases.push( { text: phrase, spaced: spaced } );
+				}
+				return ' ';
+			}
+		);
+		return { phrases: phrases, words: otherWords };
+	},
+	// The text as phrases are compared: lower case words with no punctuation,
+	// and one space around each (or none, for scripts without spaces).
+	// Positions gives where each character came from, if asked for.
+	getPhraseText: function ( text, spaced, withPositions ) {
+		var words = text
+			.toLowerCase()
+			.replace( /’/g, "'" )
+			.matchAll(
+				/[\p{L}\p{M}\p{N}\u200c\u200d]+(?:'[\p{L}\p{M}\p{N}\u200c\u200d]+)*/gu
+			);
+		var result = spaced ? ' ' : '',
+			positions = spaced ? [ 0 ] : [];
+		for ( var word of words ) {
+			result += word[ 0 ] + ( spaced ? ' ' : '' );
+			if ( withPositions ) {
+				for ( var i = 0; i < word[ 0 ].length; i++ ) {
+					positions.push( word.index + i );
+				}
+				if ( spaced ) {
+					positions.push( word.index + word[ 0 ].length );
+				}
+			}
+		}
+		return { text: result, positions: positions };
+	},
+	// Find the phrases in a verse. Returns, for each one found, its number,
+	// the position of the word it ends in, and the details of its words.
+	findPhrases: function ( verse ) {
+		var self = this;
+		if ( ! self.phrases.length || ! Array.isArray( verse ) ) {
+			return [];
+		}
+
+		// Join the verse's words, noting where each one ends.
+		var text = '',
+			ends = [];
+		verse.forEach( function ( word ) {
+			var wordText = typeof word === 'string' ? word : word && word[ 0 ];
+			// Hebrew prefixes are stored with a slash after them: ב/ראשית.
+			wordText = String( wordText || '' )
+				.toLowerCase()
+				.replace( /([\u0590-\u05ff])\/(?=[\u0590-\u05ff])/g, '$1' );
+			// ’s can be stored apart from the word it belongs to.
+			text += ( /^’\p{Ll}/u.test( wordText ) ? '' : ' ' ) + wordText;
+			ends.push( text.length );
+		} );
+
+		var found = [];
+		self.phrases.forEach( function ( phrase, number ) {
+			if (
+				! self
+					.getPhraseText( text, phrase.spaced )
+					.text.includes( phrase.text )
+			) {
+				return;
+			}
+			var verseText = self.getPhraseText( text, phrase.spaced, true );
+			// Leave out the spaces around the phrase.
+			var edge = phrase.spaced ? 1 : 0;
+			var index = verseText.text.indexOf( phrase.text );
+			var start = verseText.positions[ index + edge ];
+			var end =
+				verseText.positions[ index + phrase.text.length - 1 - edge ];
+			var first = ends.findIndex( function ( wordEnd ) {
+				return start < wordEnd;
+			} );
+			var last = ends.findIndex( function ( wordEnd ) {
+				return end < wordEnd;
+			} );
+			found.push( {
+				number: number,
+				last: last,
+				details: verse
+					.slice( first, last + 1 )
+					.map( self.getMatchDetail ),
+			} );
+		} );
+		return found;
+	},
+	getMatchDetail: function ( word ) {
+		var isString = typeof word === 'string';
+		return {
+			word: isString ? word : word[ 0 ],
+			strongsNumber: isString ? null : word[ 1 ],
+			morphology: isString ? null : word[ 2 ],
+		};
 	},
 	doesDataMatchTerm: function ( type, data, term ) {
 		var self = this;
@@ -132,7 +243,7 @@ javascripture.api.search = {
 		}
 
 		//work out how many terms there are
-		var termsLength = 0;
+		var termsLength = self.phrases.length;
 		for ( var typeKey in self.types ) {
 			var type = self.types[ typeKey ],
 				termString = parameters[ type ];
@@ -165,7 +276,9 @@ javascripture.api.search = {
 				}
 
 				if ( verse ) {
-					verse.forEach( function ( word ) {
+					var phrasesFound = self.findPhrases( verse );
+
+					verse.forEach( function ( word, wordNumber ) {
 						if (
 							parameters.range === 'word' &&
 							parameters.clusivity === 'exclusive'
@@ -175,6 +288,25 @@ javascripture.api.search = {
 						}
 
 						var matchesLength, termString;
+
+						phrasesFound.forEach( function ( phrase ) {
+							if ( phrase.last !== wordNumber ) {
+								return;
+							}
+							if ( parameters.clusivity === 'exclusive' ) {
+								// Words never contain a quotation mark here, so
+								// this can't be the same as one of them.
+								self.results.matches[ '"' + phrase.number ] =
+									phrase.details;
+							} else {
+								self.addReference(
+									bookName,
+									chapterNumber,
+									verseNumber,
+									phrase.details
+								);
+							}
+						} );
 
 						//now loop through types
 						self.types.forEach( function ( type, typeKey ) {
@@ -207,20 +339,8 @@ javascripture.api.search = {
 													term
 												)
 											) {
-												var matchDetail = {
-													word:
-														typeof word === 'string'
-															? word
-															: word[ 0 ],
-													strongsNumber:
-														typeof word === 'string'
-															? null
-															: word[ 1 ],
-													morphology:
-														typeof word === 'string'
-															? null
-															: word[ 2 ],
-												};
+												var matchDetail =
+													self.getMatchDetail( word );
 
 												if (
 													parameters.clusivity ===
@@ -259,12 +379,15 @@ javascripture.api.search = {
 								matchesLength > 0 &&
 								matchesLength >= termsLength
 							) {
-								// Collect all match details from the matches object
+								// Collect all match details from the matches object.
+								// Phrases have a list of them.
 								var allMatches = Object.keys(
 									self.results.matches
-								).map( function ( key ) {
-									return self.results.matches[ key ];
-								} );
+								).reduce( function ( all, key ) {
+									return all.concat(
+										self.results.matches[ key ]
+									);
+								}, [] );
 
 								self.addReference(
 									bookName,

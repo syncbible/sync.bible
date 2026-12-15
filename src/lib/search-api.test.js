@@ -124,3 +124,216 @@ test( 'search leaves the parameters it is given alone', () => {
 	context.javascripture.api.search.getReferences( parameters, data );
 	assert.equal( parameters.word, "Lamb's," );
 } );
+
+// Phrases, in quotation marks.
+
+const searchVerses = ( verses, parameters ) =>
+	Array.from(
+		context.javascripture.api.search.getReferences(
+			{
+				word: '',
+				lemma: '',
+				morph: '',
+				clusivity: 'exclusive',
+				range: 'verse',
+				strict: false,
+				...parameters,
+			},
+			{ Genesis: [ verses ] }
+		)
+	);
+
+// The verse numbers found.
+const findVerses = ( verses, parameters ) =>
+	searchVerses( verses, parameters ).map( ( { reference } ) =>
+		Number( reference.split( '.' )[ 2 ] )
+	);
+
+const phraseVerses = [
+	// 1: as in the KJV
+	[
+		[ 'In the beginning', 'H7225' ],
+		[ 'God', 'H430' ],
+		[ 'created', 'H1254' ],
+	],
+	// 2: as in the ESV
+	[ [ 'In the' ], [ 'beginning', 'H7225' ], [ ',' ], [ 'God', 'H430' ] ],
+	// 3: the same words in another order
+	[
+		[ 'the beginning', 'H7225' ],
+		[ 'in', 'H871' ],
+		[ 'God', 'H430' ],
+	],
+	// 4: with a word in between
+	[ [ 'in the' ], [ 'very' ], [ 'beginning', 'H7225' ] ],
+];
+
+test( 'a phrase finds words next to each other, in order', () => {
+	assert.deepEqual(
+		findVerses( phraseVerses, { word: '"in the beginning"' } ),
+		[ 1, 2 ]
+	);
+	// Without the quotation marks, the words can be anywhere in the verse.
+	assert.deepEqual(
+		findVerses( phraseVerses, { word: 'in the beginning' } ),
+		[ 1, 2, 3, 4 ]
+	);
+} );
+
+test( 'a phrase can use any style of quotation marks', () => {
+	for ( const word of [
+		'“in the beginning”',
+		'„in the beginning“',
+		'«in the beginning»',
+		'  " In  the beginning, " ',
+	] ) {
+		assert.deepEqual(
+			findVerses( phraseVerses, { word } ),
+			[ 1, 2 ],
+			word
+		);
+	}
+} );
+
+test( 'a phrase ignores punctuation in the text', () => {
+	assert.deepEqual(
+		findVerses( phraseVerses, { word: '"beginning God"' } ),
+		[ 1, 2 ]
+	);
+	assert.deepEqual(
+		findVerses( [ [ [ 'the earth—that' ], [ 'us-ward' ] ] ], {
+			word: '"earth that us-ward"',
+		} ),
+		[ 1 ]
+	);
+} );
+
+test( 'a phrase matches whole words, even when not strict', () => {
+	const verses = [ [ [ 'she gave her' ] ], [ [ 'he gave' ], [ 'her' ] ] ];
+	assert.deepEqual( findVerses( verses, { word: '"he gave"' } ), [ 2 ] );
+	assert.deepEqual( findVerses( verses, { word: '"gave he"' } ), [] );
+} );
+
+test( 'a phrase matches apostrophes however they are typed or stored', () => {
+	const verses = [
+		[ [ 'the LORD’s', 'H3068' ], [ 'passover' ] ],
+		[ [ 'the LORD', 'H3068' ], [ '’s passover' ] ],
+		[ [ 'the LORD', 'H3068' ], [ 'passover' ] ],
+	];
+	for ( const word of [
+		'"the lord\'s passover"',
+		'"the lord’s passover"',
+	] ) {
+		assert.deepEqual( findVerses( verses, { word } ), [ 1, 2 ], word );
+	}
+} );
+
+test( 'a phrase ignores the prefix breaks stored in Hebrew words', () => {
+	const verses = [
+		[
+			[ 'ב/ראשית', 'Hb/H7225' ],
+			[ 'ברא', 'H1254' ],
+			[ 'אלהים', 'H430' ],
+			[ 'ו/ה/ארץ', 'Hc/Hd/H776' ],
+		],
+	];
+	for ( const word of [ '"בראשית ברא"', '"אלהים והארץ"' ] ) {
+		assert.deepEqual( findVerses( verses, { word } ), [ 1 ], word );
+	}
+	// Elsewhere a slash separates words.
+	assert.deepEqual(
+		findVerses( [ [ [ 'nach/vor dem' ] ] ], { word: '"vor dem"' } ),
+		[ 1 ]
+	);
+} );
+
+test( 'a phrase stays within a verse, and lists it once', () => {
+	assert.deepEqual(
+		findVerses( [ [ [ 'holy holy' ] ], [ [ 'holy is he' ] ] ], {
+			word: '"holy holy holy"',
+		} ),
+		[]
+	);
+	for ( const clusivity of [ 'exclusive', 'inclusive' ] ) {
+		assert.deepEqual(
+			findVerses( [ [ [ 'and God said' ], [ 'so' ], [ 'God said' ] ] ], {
+				word: '"god said"',
+				clusivity,
+			} ),
+			[ 1 ],
+			clusivity
+		);
+	}
+} );
+
+test( 'a phrase combines with words, numbers and other phrases', () => {
+	const find = ( parameters ) => findVerses( phraseVerses, parameters );
+	const word = '"in the beginning"';
+	assert.deepEqual( find( { word: word + ' created' } ), [ 1 ] );
+	assert.deepEqual( find( { word: 'created ' + word } ), [ 1 ] );
+	assert.deepEqual( find( { word, lemma: 'H1254' } ), [ 1 ] );
+	assert.deepEqual( find( { word: word + ' "god created"' } ), [ 1 ] );
+	assert.deepEqual( find( { word: word + ' "created god"' } ), [] );
+	assert.deepEqual(
+		find( { word: word + ' very', clusivity: 'inclusive' } ),
+		[ 1, 2, 4 ]
+	);
+	// Words in different verses of the chapter.
+	assert.deepEqual( find( { word: word + ' very' } ), [] );
+	assert.equal(
+		find( { word: word + ' very', range: 'chapter' } ).length,
+		1
+	);
+} );
+
+test( 'a phrase reports the words it matched', () => {
+	const [ result ] = searchVerses( phraseVerses, {
+		word: '"the beginning god"',
+	} );
+	assert.deepEqual(
+		Array.from(
+			result.matchDetails,
+			( { strongsNumber } ) => strongsNumber
+		),
+		[ 'H7225', 'H430' ]
+	);
+} );
+
+test( 'a phrase works in scripts written without spaces', () => {
+	const verses = [
+		// Word by word, and a verse in one piece.
+		[
+			[ '太初', 'G746' ],
+			[ '有', 'G1510' ],
+			[ '道', 'G3056' ],
+			[ '，' ],
+			[ '道' ],
+		],
+		[ [ '太初有道，道与　神同在' ] ],
+		[ [ '道有太初' ] ],
+	];
+	assert.deepEqual( findVerses( verses, { word: '"太初有道"' } ), [ 1, 2 ] );
+	assert.deepEqual( findVerses( verses, { word: '"有道，道"' } ), [ 1, 2 ] );
+	assert.deepEqual(
+		findVerses( [ [ [ '初めに、ことばがあった。' ] ] ], {
+			word: '"ことばが"',
+		} ),
+		[ 1 ]
+	);
+	// Thai, with the zero-width spaces some Bibles have.
+	assert.deepEqual(
+		findVerses( [ [ [ 'ทรงเป็นอยู่​แล้ว' ] ] ], {
+			word: '"เป็นอยู่แล้ว"',
+		} ),
+		[ 1 ]
+	);
+} );
+
+test( 'empty and unfinished quotation marks are ignored', () => {
+	assert.deepEqual( findVerses( phraseVerses, { word: '""' } ), [] );
+	assert.deepEqual( findVerses( phraseVerses, { word: '"," very' } ), [ 4 ] );
+	assert.deepEqual(
+		findVerses( phraseVerses, { word: '"in the beginning' } ),
+		[ 1, 2, 3, 4 ]
+	);
+} );

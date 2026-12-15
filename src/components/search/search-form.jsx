@@ -142,10 +142,14 @@ const SearchForm = ( { isActive } ) => {
 						placeholder={ t( 'Word' ) }
 						onChange={ change }
 						value={ searchForm.word }
+						aria-describedby="search-hint"
 						ref={ textInput }
 					/>
 					{ pickerButton( 'word' ) }
 				</fieldset>
+				<p id="search-hint" className={ styles.hint }>
+					{ t( 'Use "quotation marks" to find an exact phrase.' ) }
+				</p>
 				{ searchAdvanced && (
 					<div style={ { overflow: 'hidden' } }>
 						<fieldset>

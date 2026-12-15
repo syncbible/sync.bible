@@ -7,14 +7,37 @@ import PropTypes from 'prop-types';
 import { goToReferenceAction } from '../../actions';
 import ReferenceText from '../reference-text';
 import styles from './styles.module.scss';
+import { getNextChapterNumber } from '../../lib/keyboard-navigation';
 
-const BookControl = ( { chapters, name } ) => {
+const BookControl = ( { chapters, name, active, onSetActiveBook } ) => {
 	const dispatch = useDispatch();
 	const [ chapter, setChapter ] = useState( 1 );
 	const [ touchChapter, setTouchChapter ] = useState( false );
 	const referenceSelector = useRef( null );
 	const handleGoToReference = () => {
 		dispatch( goToReferenceAction( { book: name, chapter, verse: 1 } ) );
+	};
+
+	// Left and right choose a chapter, like moving the mouse, and up and down
+	// another book.
+	const handleKeyDown = ( event ) => {
+		if ( event.altKey || event.ctrlKey || event.metaKey ) {
+			return;
+		}
+		const { currentTarget, key } = event;
+		const newChapter = getNextChapterNumber( chapter, chapters, key );
+		if ( newChapter ) {
+			setChapter( newChapter );
+		} else if ( key === 'ArrowUp' ) {
+			currentTarget.previousElementSibling?.focus();
+		} else if ( key === 'ArrowDown' ) {
+			currentTarget.nextElementSibling?.focus();
+		} else if ( key === 'Enter' || key === ' ' ) {
+			handleGoToReference();
+		} else {
+			return;
+		}
+		event.preventDefault();
 	};
 
 	const handleMouseMove = ( event ) => {
@@ -59,6 +82,14 @@ const BookControl = ( { chapters, name } ) => {
 			onTouchMove={ handleTouchMove }
 			onTouchEnd={ handleTouchEnd }
 			ref={ referenceSelector }
+			role="slider"
+			tabIndex={ active ? 0 : -1 }
+			aria-label={ name }
+			aria-valuemin={ 1 }
+			aria-valuemax={ chapters }
+			aria-valuenow={ chapter }
+			onFocus={ onSetActiveBook }
+			onKeyDown={ handleKeyDown }
 		>
 			<ReferenceText reference={ { book: name } } />{ ' ' }
 			<span onTouchEnd={ handleGoToReference } className="chapter-number">
@@ -72,6 +103,8 @@ const BookControl = ( { chapters, name } ) => {
 BookControl.propTypes = {
 	chapters: PropTypes.number.isRequired,
 	name: PropTypes.string.isRequired,
+	active: PropTypes.bool,
+	onSetActiveBook: PropTypes.func,
 };
 
 export default React.memo( BookControl );

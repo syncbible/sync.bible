@@ -11,6 +11,7 @@ import { getFamily, getLinkedWords } from '../../lib/word';
 import WordBlockLink from './word-block-link';
 import { useTranslate } from '../../lib/i18n';
 import { selectWord } from '../../actions';
+import activateOnKey from '../../lib/activate-on-key';
 import DocsAddOnSvg from '../svg/docs-add-on';
 import styles from './styles.module.scss';
 
@@ -59,6 +60,8 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 						title={ t( 'Add all' ) }
 						aria-label={ t( 'Add all' ) }
 						role="button"
+						tabIndex={ 0 }
+						onKeyDown={ activateOnKey( () => addAll( numbers ) ) }
 					>
 						<DocsAddOnSvg />
 					</a>

@@ -9,6 +9,7 @@ import SearchBlock from './search-block';
 import SearchStats from './search-stats';
 import Search from '../svg/search';
 import Stats from '../svg/stats';
+import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
 import { removeFromList, toggleListItemVisible } from '../../actions';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
@@ -117,12 +118,24 @@ const SearchResultItem = ( {
 				<a
 					className={ activeTab === 'search' ? styles.active : '' }
 					onClick={ () => setActiveTab( 'search' ) }
+					onKeyDown={ activateOnKey( () =>
+						setActiveTab( 'search' )
+					) }
+					role="button"
+					tabIndex={ 0 }
+					aria-label={ t( 'Search' ) }
+					aria-pressed={ activeTab === 'search' }
 				>
 					<Search />
 				</a>
 				<a
 					className={ activeTab === 'stats' ? styles.active : '' }
 					onClick={ () => setActiveTab( 'stats' ) }
+					onKeyDown={ activateOnKey( () => setActiveTab( 'stats' ) ) }
+					role="button"
+					tabIndex={ 0 }
+					aria-label={ t( 'Stats' ) }
+					aria-pressed={ activeTab === 'stats' }
 				>
 					<Stats />
 				</a>

@@ -207,7 +207,7 @@ const ReferenceComponent = ( props ) => {
 
 	if ( referenceHasEndVerse() || props.reference?.version === 'All' ) {
 		return (
-			<div className={ classname }>
+			<div className={ classname } data-text tabIndex={ 0 }>
 				<div
 					className={ styles.referenceInner }
 					key={ currentBook + currentBook }
@@ -227,17 +227,24 @@ const ReferenceComponent = ( props ) => {
 		<div
 			id={ 'referenceWindow' + props.index }
 			className={ classname }
+			data-text
+			tabIndex={ 0 }
 			key={ currentBook + '-' + currentChapter }
 			ref={ referenceWindow }
 			onScroll={ handleScroll }
 		>
 			{ references.references &&
-				references.references.map( ( referencesItem, key ) => {
+				references.references.map( ( referencesItem ) => {
 					const book = referencesItem.book;
 					const chapter = referencesItem.chapter;
 
 					return (
-						<div className={ styles.referenceInner } key={ key }>
+						// Keyed by chapter, so adding one before it doesn't move the
+						// focused word into another verse.
+						<div
+							className={ styles.referenceInner }
+							key={ book + chapter }
+						>
 							<Waypoint
 								onEnter={ ( event ) =>
 									handleWaypointEnter( event, book, chapter )

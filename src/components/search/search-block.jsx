@@ -11,6 +11,7 @@ import InlineResultsToggle from '../inline-results-toggle';
 import SortForm from '../sort-form';
 import bible from '../../data/bible.js';
 import { selectWord } from '../../actions';
+import activateOnKey from '../../lib/activate-on-key';
 import { getReferenceFromSearchResult } from '../../lib/reference';
 import { useTranslate, useTranslatePlural } from '../../lib/i18n';
 
@@ -143,6 +144,13 @@ const SearchBlock = ( props ) => {
 						onClick={ () => handleStrongsClick( strongsNumber ) }
 						onMouseOver={ () => highlight( strongsNumber ) }
 						onMouseOut={ unHighlight }
+						onFocus={ () => highlight( strongsNumber ) }
+						onBlur={ unHighlight }
+						onKeyDown={ activateOnKey( () =>
+							handleStrongsClick( strongsNumber )
+						) }
+						role="button"
+						tabIndex={ 0 }
 						className={ `${ strongsNumber } ${ styles.strongsLink }` }
 					>
 						{ strongsNumber } (

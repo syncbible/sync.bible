@@ -173,6 +173,18 @@ const HelpTray = () => {
 								<strong>{ t( 'Jump to chapter:' ) }</strong>{ ' ' }
 								{ t( 'type a number' ) }
 							</li>
+							<li>
+								<strong>{ t( 'Choose a book:' ) }</strong>{ ' ' }
+								{ t(
+									'press the down arrow while typing a reference'
+								) }
+							</li>
+							<li>
+								<strong>{ t( 'Choose a word:' ) }</strong>{ ' ' }
+								{ t(
+									'press Tab until you reach the text, then use the arrow keys and Enter'
+								) }
+							</li>
 						</ul>
 						<p>
 							{ t(

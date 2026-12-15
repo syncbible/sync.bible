@@ -14,6 +14,7 @@ import WordStatsTable from '../word-stats-table';
 import Shuffle from '../svg/shuffle';
 import Stats from '../svg/stats';
 import bible from '../../data/bible.js';
+import { getMapAddress } from '../../lib/cross-reference-map-address';
 import { calculateCommonWords } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import searchStyles from '../search/styles.module.scss';
@@ -32,6 +33,7 @@ export default function Single( { bookmark, index } ) {
 	const userInterface = useSelector( ( state ) => state.userInterface );
 	const [ activeTab, setActiveTab ] = useState( 'crossReferences' );
 	const [ sort, setSort ] = useState( 'significanceDesc' );
+	const columns = useSelector( ( state ) => state.reference );
 	const isVisible = userInterface[ bookmark.id ];
 
 	// Scroll into view when this bookmark becomes visible (newly added)
@@ -61,6 +63,21 @@ export default function Single( { bookmark, index } ) {
 					? t( 'Cross references:' )
 					: t( 'No cross references' ) }
 				<InlineResultsToggle />
+				{ bookmark.results.length > 0 && (
+					<div>
+						<a
+							className={ styles.mapLink }
+							href={ getMapAddress(
+								reference,
+								columns.map( ( { version } ) => version )
+							) }
+							target="_blank"
+							rel="noreferrer"
+						>
+							{ t( 'Cross reference map' ) }
+						</a>
+					</div>
+				) }
 				<div
 					dir={
 						bible.isRtlVersion( interfaceLanguage ) ? 'rtl' : 'ltr'

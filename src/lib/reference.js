@@ -75,6 +75,21 @@ export const getHashFromStateReference = ( stateReference ) => {
 		.join( '&' );
 };
 
+// The saved passage's address, for when the page's own address (its hash) has
+// no verse. Null if there's nothing to restore.
+export const getAddressToRestore = ( hash, savedReference ) => {
+	const hasVerse = hash !== '' && hash !== '#' && hash !== '#/';
+	if (
+		hasVerse ||
+		! savedReference.length ||
+		! savedReference.every( Boolean )
+	) {
+		return null;
+	}
+
+	return getHashFromStateReference( savedReference );
+};
+
 export const getHashAndUpdateWithIndex = (
 	stateReference,
 	newReference,

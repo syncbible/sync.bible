@@ -358,3 +358,73 @@ test( 'the phrase option searches for all the words as one phrase', () => {
 	assert.deepEqual( find( { lemma: 'H7225' } ), [ 1, 2, 3, 4 ] );
 	assert.deepEqual( find( { word: '' } ), [] );
 } );
+
+// Whole words, the default in the search form.
+
+const findStrict = ( texts, word ) =>
+	findVerses(
+		texts.map( ( text ) => [ [ text ] ] ),
+		{ word, strict: true }
+	);
+
+test( 'whole words can be next to apostrophes, hyphens and dashes', () => {
+	const french = [ 'l’Éternel, dit', "l'Éternel", 'éternelle', 'Éternel' ];
+	assert.deepEqual( findStrict( french, 'éternel' ), [ 1, 2, 4 ] );
+	assert.deepEqual( findStrict( french, "l'éternel" ), [ 1, 2 ] );
+
+	const lord = [
+		'the LORD’s',
+		'lords',
+		'my lords— the',
+		'lord—that',
+		'lorded',
+	];
+	assert.deepEqual( findStrict( lord, 'lord' ), [ 1, 4 ] );
+	assert.deepEqual( findStrict( lord, "lord's" ), [ 1 ] );
+
+	assert.deepEqual( findStrict( [ 'Saint-Esprit', 'esprits' ], 'esprit' ), [
+		1,
+	] );
+	assert.deepEqual( findStrict( [ 'כי־אלהים', 'אלהיםה' ], 'אלהים' ), [ 1 ] );
+} );
+
+test( 'whole words are found after a part of a word that matches', () => {
+	assert.deepEqual( findStrict( [ 'sons-son', 'sons-sons' ], 'son' ), [ 1 ] );
+} );
+
+test( 'accents are part of a whole word', () => {
+	// The accent is a character of its own here.
+	assert.deepEqual( findStrict( [ 'café', 'cafe' ], 'cafe' ), [ 2 ] );
+} );
+
+test( 'whole words match inside text written without spaces', () => {
+	assert.deepEqual( findStrict( [ '在起初天主創造了天地。' ], '天主' ), [
+		1,
+	] );
+	assert.deepEqual( findStrict( [ 'イスラエルのことばを' ], 'ことば' ), [
+		1,
+	] );
+	assert.deepEqual( findStrict( [ 'ในเริ่มแรกนั้นพระเจ้าทรง' ], 'พระเจ้า' ), [
+		1,
+	] );
+} );
+
+test( 'whole words only apply to words, not morphology', () => {
+	assert.deepEqual( search( { morph: 'HNcb', strict: true } ), [
+		V1,
+		V2,
+		V3,
+	] );
+	assert.deepEqual(
+		search( { word: 'eart', morph: 'HNcb', strict: true } ),
+		[]
+	);
+} );
+
+test( 'whole words match Korean words with particles attached', () => {
+	const korean = [ '태초에 하나님이 천지를', '하나님의 신은', '천지를' ];
+	assert.deepEqual( findStrict( korean, '하나님' ), [ 1, 2 ] );
+	// Korean has spaces, so phrases still match whole words.
+	assert.deepEqual( findStrict( korean, '"태초에 하나님이"' ), [ 1 ] );
+	assert.deepEqual( findStrict( korean, '"태초에하나님이"' ), [] );
+} );

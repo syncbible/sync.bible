@@ -1,5 +1,5 @@
 import bible from '../data/bible.js';
-import referenceArray from '../data/reference-array';
+import referenceArray from '../data/reference-array.js';
 
 export const getCrossReferencesArray = ( data, referencePosition ) => {
 	if (
@@ -29,7 +29,7 @@ function getReverseCrossRefs( data, referencePosition ) {
 	return reverseCrossRefs.map( ( crossRef ) => parseInt( crossRef ) );
 }
 
-function getReferencePosition( reference ) {
+export function getReferencePosition( reference ) {
 	const { book, chapter, verse } = reference;
 	const bookID = bible.getBookId( book ) - 1;
 	const shortBookCode =
@@ -44,7 +44,7 @@ export const getCrossReferences = ( data, reference ) => {
 		return [];
 	}
 	const referencePosition = getReferencePosition( reference );
-	if ( ! referencePosition ) {
+	if ( referencePosition < 0 ) {
 		return [];
 	}
 	const crossReferenceArray = getCrossReferencesArray(

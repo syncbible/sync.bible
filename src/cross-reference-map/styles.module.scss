@@ -1,0 +1,204 @@
+.page {
+	--old: #257de0;
+	--new: #f47230;
+	background: var(--background);
+	color: var(--color);
+	display: flex;
+	flex-direction: column;
+	font-size: 1rem;
+	font-weight: 300;
+	height: 100vh;
+	overflow: hidden;
+}
+
+@media ( prefers-color-scheme: dark ) {
+	.page {
+		--old: #338ced;
+		--new: #e76624;
+	}
+}
+
+// Like the word tree's.
+.header {
+	align-items: center;
+	background: var(--background-ui);
+	box-shadow: -10px 0 10px 0 var(--shadow);
+	display: flex;
+	flex-shrink: 0;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+	min-height: 60px;
+	padding: 8px 16px;
+}
+
+.home {
+	display: flex;
+
+	img {
+		height: 32px;
+		width: 32px;
+	}
+}
+
+.title {
+	font-size: 1.2em;
+	font-weight: 100;
+	letter-spacing: 0.02em;
+}
+
+.count {
+	color: var(--color-dimmed);
+	margin-left: auto;
+}
+
+.message {
+	padding: 16px;
+}
+
+.old {
+	--testament: var(--old);
+}
+
+.new {
+	--testament: var(--new);
+}
+
+.arcs {
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+}
+
+.book {
+	fill: var(--color-dimmed);
+	opacity: 0.35;
+
+	&.alternate {
+		opacity: 0.55;
+	}
+
+	&.ownBook {
+		fill: var(--color);
+		opacity: 1;
+	}
+}
+
+.label {
+	fill: var(--color-dimmed);
+	font-size: 13px;
+
+	path {
+		fill: none;
+		stroke: var(--color-dimmed);
+		stroke-opacity: 0.5;
+	}
+}
+
+.ownLabel {
+	fill: var(--color);
+	font-weight: bold;
+}
+
+.arc {
+	path {
+		fill: none;
+	}
+
+	// Easier to hover than the line itself.
+	.target {
+		pointer-events: stroke;
+		stroke: transparent;
+		stroke-width: 12;
+	}
+
+	.line {
+		pointer-events: none;
+		stroke: var(--testament);
+		stroke-opacity: 0.75;
+		stroke-width: 2;
+	}
+
+	circle {
+		fill: var(--testament);
+		stroke: var(--background);
+	}
+
+	&.faded {
+		.line {
+			stroke-opacity: 0.2;
+		}
+
+		circle {
+			opacity: 0.3;
+		}
+	}
+}
+
+.own {
+	fill: var(--color);
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-width: 2;
+}
+
+.name {
+	fill: var(--color);
+	font-size: 18px;
+	font-weight: bold;
+	paint-order: stroke;
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-linejoin: round;
+	stroke-width: 5px;
+}
+
+.lists {
+	background: var(--background-ui);
+	flex-shrink: 0;
+	font-size: 0.8em;
+	max-height: 32vh;
+	overflow: auto;
+	padding: 12px 16px;
+
+	section + section {
+		margin-top: 12px;
+	}
+
+	h2 {
+		align-items: center;
+		display: flex;
+		font-size: 1em;
+		gap: 6px;
+		margin-bottom: 4px;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		list-style: none;
+	}
+
+	a {
+		border-radius: 1em;
+		display: block;
+		padding: 2px 8px;
+		text-decoration: none;
+		white-space: nowrap;
+
+		&.active {
+			background: var(--hover);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+		}
+	}
+}
+
+.swatch {
+	background: var(--testament);
+	border-radius: 50%;
+	height: 10px;
+	width: 10px;
+}

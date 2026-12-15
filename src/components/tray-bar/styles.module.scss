@@ -3,6 +3,8 @@
 .trayBar {
 	background: var(--background-between);
 	height: 100vh;
+	// On phones, 100vh includes the space behind the browser's address bar.
+	height: 100dvh;
 	overflow-y: auto;
 	z-index: 20;
 }

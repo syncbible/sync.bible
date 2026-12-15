@@ -26,7 +26,6 @@ Text issues
 -   replace חׇpointing
 -   hover verse and highlight all words
 -   most similar verse
--   Ex 3:14 in ESV
 -   copy multiple verses / both versions
 -   select a color
 -   plus and minus broken
@@ -47,7 +46,6 @@ lower priority
 -   look at ipad keyboard overlapping the reference panel
 -   find most connected chapter
 -   move web worker inside react
--   luke 15:1 - drawing near in ESV
 -   speed
 -   word map
 -   native app

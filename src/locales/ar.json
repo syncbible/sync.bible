@@ -79,6 +79,7 @@
 	"verse": "آية",
 	"chapter": "أصحاح",
 	"Match whole word?": "مطابقة الكلمة كاملة؟",
+	"Match whole phrase?": "مطابقة العبارة كاملة؟",
 	"Reset": "إعادة تعيين",
 	"Hide advanced": "إخفاء الخيارات المتقدمة",
 	"Show advanced": "إظهار الخيارات المتقدمة",

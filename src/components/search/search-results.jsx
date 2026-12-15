@@ -71,8 +71,10 @@ const SearchResultItem = ( {
 		);
 	};
 
+	// Show a phrase in quotation marks, to tell it from a search for its words.
+	const { word, phrase } = searchTerm.data;
 	const header =
-		searchTerm.data.word +
+		( phrase && word ? `"${ word.replace( /["“”„«»]/g, '' ) }"` : word ) +
 		' ' +
 		searchTerm.data.lemma +
 		' ' +

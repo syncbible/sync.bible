@@ -75,6 +75,7 @@
 	"verse": "verset",
 	"chapter": "chapitre",
 	"Match whole word?": "Mot entier uniquement ?",
+	"Match whole phrase?": "Expression entière uniquement ?",
 	"Reset": "Réinitialiser",
 	"Hide advanced": "Masquer les options avancées",
 	"Show advanced": "Afficher les options avancées",

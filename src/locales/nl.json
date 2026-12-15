@@ -75,6 +75,7 @@
 	"verse": "vers",
 	"chapter": "hoofdstuk",
 	"Match whole word?": "Alleen hele woorden?",
+	"Match whole phrase?": "Alleen hele woordgroep?",
 	"Reset": "Herstellen",
 	"Hide advanced": "Geavanceerd verbergen",
 	"Show advanced": "Geavanceerd tonen",

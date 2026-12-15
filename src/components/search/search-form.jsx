@@ -222,6 +222,18 @@ const SearchForm = ( { isActive } ) => {
 								checked={ !! searchForm.strict }
 							/>
 						</fieldset>
+						<fieldset>
+							<label htmlFor="phrase">
+								{ t( 'Match whole phrase?' ) }
+							</label>{ ' ' }
+							<input
+								type="checkbox"
+								id="phrase"
+								name="phrase"
+								onChange={ toggle }
+								checked={ !! searchForm.phrase }
+							/>
+						</fieldset>
 					</div>
 				) }
 				<fieldset className={ styles.advanced }>

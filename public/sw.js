@@ -125,6 +125,21 @@ self.addEventListener( 'fetch', ( event ) => {
 		return;
 	}
 
+	// The dev server's cache keeps the same name, so it would go on serving old
+	// copies of the files in public/ after they're edited. Only use it offline.
+	if (
+		CACHE_VERSION === 'sync.bible.dev' &&
+		! isDataRequest( event.request.url )
+	) {
+		event.respondWith(
+			fetch( event.request ).catch( async () => {
+				const saved = await caches.match( event.request );
+				return saved || offlineResponse();
+			} )
+		);
+		return;
+	}
+
 	const targetCache = isDataRequest( event.request.url )
 		? DATA_CACHE_NAME
 		: CACHE_NAME;

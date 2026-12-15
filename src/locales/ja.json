@@ -72,6 +72,7 @@
 	"verse": "節",
 	"chapter": "章",
 	"Match whole word?": "単語全体で一致？",
+	"Match whole phrase?": "語句全体で一致？",
 	"Reset": "リセット",
 	"Hide advanced": "詳細設定を隠す",
 	"Show advanced": "詳細設定を表示",

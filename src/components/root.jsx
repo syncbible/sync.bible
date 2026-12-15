@@ -15,7 +15,7 @@ import styles from './root.module.scss';
 import { addVersion, fetchDataAsync, settingsChange } from '../actions';
 import { rootClasses } from './utils';
 import { selectAllSettings, selectReferenceData } from '../selectors';
-import { getReferenceFromHash } from '../lib/reference';
+import { getAddressToRestore, getReferenceFromHash } from '../lib/reference';
 import bible from '../data/bible';
 import { useLocale } from '../lib/i18n';
 
@@ -110,6 +110,19 @@ export default function Root() {
 	}, [ dispatch ] ); // Use the useEffect so this runs after the component mounts.
 
 	const reference = useSelector( selectReferenceData );
+	const pathname = useSelector(
+		( state ) => state.router.location?.pathname
+	);
+
+	// The saved passage is shown when the address has no verse, so put it in the
+	// address too. The heading and the page title are set from there.
+	useEffect( () => {
+		const address = getAddressToRestore( window.location.hash, reference );
+		if ( address ) {
+			dispatch( replace( address ) );
+		}
+	}, [ dispatch, pathname, reference ] );
+
 	const settings = useSelector( selectAllSettings );
 	const { darkMode, expandedSearchResults, fontFamily, fontSize } = settings;
 

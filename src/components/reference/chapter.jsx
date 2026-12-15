@@ -20,6 +20,7 @@ import {
 import copyToClipboardHelper from '../../lib/copy-to-clipboard-helper';
 import { DOCK_HEIGHT } from '../../constants/dimensions';
 import { getChapterText } from '../../lib/reference-text';
+import { animateScroll } from '../../lib/animate-scroll';
 
 // Pixels between the header and the verse scrolled to.
 const SCROLL_GAP = 8;
@@ -138,7 +139,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 	);
 	useEffect( () => {
 		if ( currentReference ) {
-			scrollToCurrentChapter();
+			return scrollToCurrentChapter();
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
@@ -164,29 +165,10 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 		if ( currrentChapter && referenceWindow ) {
 			// Subtract DOCK_HEIGHT to position verse at bottom of dock, and
 			// leave a small gap so the verse's buttons aren't under it.
-			const targetPosition =
-				currrentChapter.offsetTop - DOCK_HEIGHT - SCROLL_GAP;
-			const startPosition = referenceWindow.scrollTop;
-			const distance = targetPosition - startPosition;
-			const duration = 200; // milliseconds
-			let start = null;
-
-			const animation = ( currentTime ) => {
-				if ( start === null ) start = currentTime;
-				const timeElapsed = currentTime - start;
-				const progress = Math.min( timeElapsed / duration, 1 );
-
-				// Ease out quad for smoother deceleration
-				const ease = 1 - Math.pow( 1 - progress, 2 );
-
-				referenceWindow.scrollTop = startPosition + distance * ease;
-
-				if ( timeElapsed < duration ) {
-					requestAnimationFrame( animation );
-				}
-			};
-
-			requestAnimationFrame( animation );
+			return animateScroll(
+				referenceWindow,
+				() => currrentChapter.offsetTop - DOCK_HEIGHT - SCROLL_GAP
+			);
 		}
 	};
 

@@ -5,7 +5,7 @@ const initialState = {
 	version: 'KJV',
 	clusivity: 'exclusive',
 	range: 'verse',
-	strict: false,
+	strict: true,
 	phrase: false,
 };
 

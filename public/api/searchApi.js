@@ -41,6 +41,33 @@ javascripture.api.search = {
 			.filter( Boolean )
 			.join( ' ' );
 	},
+	// Chinese, Japanese, Thai, Lao, Khmer and Burmese don't put spaces between
+	// words, so there are no whole words to match.
+	hasSpacesBetweenWords: function ( text ) {
+		return ! /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test(
+			text
+		);
+	},
+	// Whether the text has the term with no letters, accents or numbers joined
+	// to either end: "lord" is in "lord's" and "l'éternel" has "éternel", but
+	// "lord" isn't in "lords".
+	hasWholeWord: function ( text, term ) {
+		var index = text.indexOf( term );
+		while ( index > -1 ) {
+			if (
+				! /[\p{L}\p{M}\p{N}\u200c\u200d]$/u.test(
+					text.slice( 0, index )
+				) &&
+				! /^[\p{L}\p{M}\p{N}\u200c\u200d]/u.test(
+					text.slice( index + term.length )
+				)
+			) {
+				return true;
+			}
+			index = text.indexOf( term, index + 1 );
+		}
+		return false;
+	},
 	// Take the phrases in quotation marks out of the words searched for.
 	parsePhrases: function ( words ) {
 		var self = this,
@@ -48,12 +75,7 @@ javascripture.api.search = {
 		var otherWords = ( words || '' ).replace(
 			/["“”„«»]([^"“”„«»]*)["“”„«»]/g,
 			function ( match, text ) {
-				// Chinese, Japanese, Thai, Lao, Khmer and Burmese don't put
-				// spaces between words, so there are no whole words to match.
-				var spaced =
-					! /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test(
-						text
-					);
+				var spaced = self.hasSpacesBetweenWords( text );
 				var phrase = self.getPhraseText( text, spaced ).text;
 				if ( phrase.trim() ) {
 					phrases.push( { text: phrase, spaced: spaced } );
@@ -183,18 +205,18 @@ javascripture.api.search = {
 		if (data.indexOf( ' ' + term) === 0 ) { //start of a string
 			return true;
 		}*/
-		//skip this for lemma
-		if ( type !== 'lemma' && ! self.parameters.strict ) {
+		if ( type === 'word' ) {
 			// Words are matched as they're typed, not as patterns.
-			if (
-				type === 'word'
-					? data.includes( term )
-					: data.search( term ) > -1
-			) {
-				return true;
-			}
+			// Korean joins particles to words: 하나님 (God) is usually 하나님이,
+			// 하나님의 and so on, so it's matched inside words too.
+			return self.parameters.strict &&
+				self.hasSpacesBetweenWords( term ) &&
+				! /\p{Script=Hangul}/u.test( term )
+				? self.hasWholeWord( data, term )
+				: data.includes( term );
 		}
-		return false;
+		//skip this for lemma
+		return type !== 'lemma' && data.search( term ) > -1;
 	},
 	resetMatches: function () {
 		this.results.matches = {};

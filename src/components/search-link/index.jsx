@@ -6,6 +6,8 @@ import PropTypes from 'prop-types';
 // Internal
 import { goToReferenceAction } from '../../actions';
 import ExpandedSearchResults from '../expanded-search-results';
+import activateOnKey from '../../lib/activate-on-key';
+import { getNextInList } from '../../lib/keyboard-navigation';
 import styles from './styles.module.scss';
 import ReferenceText from '../reference-text';
 import {
@@ -66,6 +68,29 @@ export default function SearchLink( {
 		window.updateAppComponent( 'highlightedWord', null );
 	};
 
+	const handleKeyDown = ( event ) => {
+		const { currentTarget, key } = event;
+		if ( event.altKey || event.ctrlKey || event.metaKey ) {
+			return;
+		}
+		activateOnKey( () => currentTarget.click() )( event );
+
+		const results = [
+			...currentTarget
+				.closest( 'li' )
+				.parentElement.querySelectorAll( '[data-result]' ),
+		];
+		const next = getNextInList(
+			results.indexOf( currentTarget ),
+			results.length,
+			key
+		);
+		if ( next !== null ) {
+			event.preventDefault();
+			results[ next ].focus();
+		}
+	};
+
 	const chapter = reference.chapter
 		? parseInt( reference.chapter, 10 )
 		: null;
@@ -89,6 +114,14 @@ export default function SearchLink( {
 				} }
 				onMouseOver={ highlightWords }
 				onMouseOut={ unHighlightWords }
+				onFocus={ highlightWords }
+				onBlur={ unHighlightWords }
+				onKeyDown={ handleKeyDown }
+				role="button"
+				// Tab goes to the first result, and the arrow keys to the rest, as
+				// there can be thousands.
+				tabIndex={ index === 0 ? 0 : -1 }
+				data-result
 			>
 				{ index + 1 }. { referenceToDisplay }
 				{ count && ' (' + count + ')' }

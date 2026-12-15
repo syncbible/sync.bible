@@ -16,6 +16,7 @@ import {
 } from '../../actions';
 import PickerSvg from '../svg/picker';
 import VersionSelect from '../version-select';
+import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
 
@@ -242,7 +243,13 @@ const SearchForm = ( { isActive } ) => {
 						value={ t( 'Reset' ) }
 						onClick={ reset }
 					/>
-					<a onClick={ showAdvanced }>
+					<a
+						onClick={ showAdvanced }
+						onKeyDown={ activateOnKey( showAdvanced ) }
+						role="button"
+						tabIndex={ 0 }
+						aria-expanded={ !! searchAdvanced }
+					>
 						{ searchAdvanced
 							? t( 'Hide advanced' )
 							: t( 'Show advanced' ) }

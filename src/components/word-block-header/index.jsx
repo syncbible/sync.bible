@@ -8,6 +8,8 @@ import AddSvg from '../svg/add';
 import MinusSvg from '../svg/minus';
 import CopyToClipboard from '../copy-to-clipboard';
 import ReferenceLink from '../reference-link';
+import activateOnKey from '../../lib/activate-on-key';
+import { useTranslate } from '../../lib/i18n';
 import styles from './styles.module.scss';
 
 /** Header component for word blocks with optional copy and remove actions */
@@ -20,10 +22,26 @@ export default function WordBlockHeader( {
 	onShowWordList,
 	showWordListTitle,
 	wordListMode,
+	onToggle,
+	open,
 } ) {
+	const t = useTranslate();
+
 	return (
 		<div className={ className }>
-			{ children }
+			{ onToggle ? (
+				// Clicks are handled by the whole header.
+				<span
+					role="button"
+					tabIndex={ 0 }
+					aria-expanded={ !! open }
+					onKeyDown={ activateOnKey( () => onToggle() ) }
+				>
+					{ children }
+				</span>
+			) : (
+				children
+			) }
 			<span className={ styles.buttons }>
 				{ reference && (
 					<ReferenceLink reference={ reference } isIcon={ true } />
@@ -35,6 +53,9 @@ export default function WordBlockHeader( {
 							event.stopPropagation();
 							onShowWordList();
 						} }
+						onKeyDown={ activateOnKey( () => onShowWordList() ) }
+						role="button"
+						tabIndex={ 0 }
 					>
 						{ wordListMode === 'add' && <AddSvg /> }
 						{ wordListMode === 'remove' && <MinusSvg /> }
@@ -48,6 +69,10 @@ export default function WordBlockHeader( {
 							event.stopPropagation();
 							onRemove();
 						} }
+						onKeyDown={ activateOnKey( () => onRemove() ) }
+						role="button"
+						tabIndex={ 0 }
+						aria-label={ t( 'Remove' ) }
 					>
 						<RemoveSvg />
 					</a>
@@ -66,4 +91,6 @@ WordBlockHeader.propTypes = {
 	onShowWordList: PropTypes.func,
 	showWordListTitle: PropTypes.string,
 	wordListMode: PropTypes.oneOf( [ 'replace', 'add', 'remove' ] ),
+	onToggle: PropTypes.func,
+	open: PropTypes.bool,
 };

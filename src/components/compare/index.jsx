@@ -22,6 +22,7 @@ import Connections from './connections';
 import WordStatsTable from '../word-stats-table';
 import LimitControl from '../limit-control';
 import { useTranslate } from '../../lib/i18n';
+import activateOnKey from '../../lib/activate-on-key';
 
 export default function Compare() {
 	const [ compareAllChapters, setCompareAllChapters ] = useState( false );
@@ -106,6 +107,11 @@ export default function Compare() {
 				</div>
 			</div>
 		);
+	};
+
+	const compareAll = () => {
+		dispatch( settingsChange( 'compareMode', true ) );
+		setCompareAllChapters( true );
 	};
 
 	const bookChange = ( event ) => {
@@ -310,10 +316,10 @@ export default function Compare() {
 			</div>
 			<a
 				className={ styles.compareAllLink }
-				onClick={ () => {
-					dispatch( settingsChange( 'compareMode', true ) );
-					setCompareAllChapters( true );
-				} }
+				onClick={ compareAll }
+				onKeyDown={ activateOnKey( compareAll ) }
+				role="button"
+				tabIndex={ 0 }
 			>
 				{ t( 'Compare all chapters' ) }
 			</a>

@@ -66,17 +66,19 @@ $verse-padding-end: 10px;
 }
 
 .heading {
+	// The buttons follow the title on its line, and wrap onto the next line
+	// together when there isn't room. They're hidden rather than removed until
+	// the title is hovered, so their space is always kept and the title doesn't
+	// change height when they appear.
 	.copy-hidden {
-		display: none;
-		position: relative;
+		visibility: hidden;
 	}
 
 	.title-buttons {
-		display: flex;
+		display: inline-flex;
 		gap: 5px;
-		inset-inline-start: 20px;
-		position: absolute;
-		top: 0;
+		margin-inline-start: 20px;
+		vertical-align: middle;
 
 		a:hover {
 			path:not( [fill='none'] ) {
@@ -88,7 +90,7 @@ $verse-padding-end: 10px;
 
 .heading:hover {
 	.copy-hidden {
-		display: inline;
+		visibility: visible;
 	}
 }
 

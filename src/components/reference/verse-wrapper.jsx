@@ -2,7 +2,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 
 // Internal
 import CopyToClipboard from '../copy-to-clipboard';
@@ -43,12 +43,10 @@ export default function VerseWrapper( {
 	lang,
 	columnIndex,
 } ) {
-	const darkMode = useSelector( ( state ) => state.settings.darkMode );
 	const dispatch = useDispatch();
 	const t = useTranslate();
 	const verseWrapperRef = useRef( null );
 	const reference = { book, chapter: chapter - 1, verse: verse - 1 };
-	const fill = darkMode ? '#eeeeee' : '#666';
 	// The verse buttons are only rendered for the verse under the pointer and
 	// the current verse, rather than for every verse on the page.
 	const [ isHovered, setIsHovered ] = useState( false );
@@ -101,16 +99,12 @@ export default function VerseWrapper( {
 				// and the other verse numbers.
 				<div className={ styles.verseActions }>
 					<AudioButton
-						fill={ fill }
 						book={ book }
 						chapter={ chapter }
 						verse={ verse }
 						version={ version }
 					/>
-					<CopyToClipboard
-						fill={ fill }
-						textToCopy={ verseWrapperRef }
-					/>
+					<CopyToClipboard textToCopy={ verseWrapperRef } />
 					<a
 						title={ t( 'Stats' ) }
 						aria-label={ t( 'Stats' ) }
@@ -121,7 +115,7 @@ export default function VerseWrapper( {
 							openTray( event, 'stats' )
 						) }
 					>
-						<StatsSvg fill={ fill } />
+						<StatsSvg />
 					</a>
 					<a
 						title={ t( 'Compare' ) }
@@ -133,7 +127,7 @@ export default function VerseWrapper( {
 							openTray( event, 'reference' )
 						) }
 					>
-						<CompareSvg fill={ fill } />
+						<CompareSvg />
 					</a>
 				</div>
 			) }

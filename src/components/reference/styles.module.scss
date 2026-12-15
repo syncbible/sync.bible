@@ -44,6 +44,24 @@ $verse-padding-end: 10px;
 	position: relative;
 }
 
+// The verse and chapter title buttons take their colour from the theme, dimmed
+// until they're hovered or focused.
+@mixin theme-icons {
+	a {
+		color: var(--color);
+		opacity: 0.6;
+
+		&:hover,
+		&:focus-visible {
+			opacity: 1;
+		}
+	}
+
+	svg {
+		fill: currentColor;
+	}
+}
+
 .headingSync, .heading {
 	cursor: pointer;
 	flex-basis: 0;
@@ -80,11 +98,7 @@ $verse-padding-end: 10px;
 		margin-inline-start: 20px;
 		vertical-align: middle;
 
-		a:hover {
-			path:not( [fill='none'] ) {
-				fill: var(--color)
-			}
-		}
+		@include theme-icons;
 	}
 }
 
@@ -190,15 +204,12 @@ $verse-padding-end: 10px;
 	width: $verse-actions-width;
 	z-index: 2;
 
-	// Darken on hover, like the chapter title's buttons and the listen button.
 	a {
 		cursor: pointer;
 		display: flex;
-
-		&:hover path:not( [fill='none'] ) {
-			fill: var(--color);
-		}
 	}
+
+	@include theme-icons;
 
 	svg {
 		height: 24px;
@@ -245,6 +256,7 @@ $verse-padding-end: 10px;
 	left: -3px;
 	z-index: -1;
 	svg {
+		fill: var(--bookmark);
 		width: 36px;
 		height: 36px;
 	}

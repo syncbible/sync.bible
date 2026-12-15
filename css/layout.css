@@ -8,6 +8,7 @@
   --color: #222222;
   --color-dimmed: #333333;
   --color-bright: #111111;
+  --bookmark: #666666;
 	--mid: rgb(210,210,210);;
   --shadow: rgb( 0, 0, 0, 0.15);
   --hover: rgba( 215, 245, 245, 1 );
@@ -25,6 +26,7 @@
     --color: #f2f2f2;
     --color-dimmed: #aaaaaa;
     --color-bright: #ffffff;
+    --bookmark: #eeeeee;
     --mid: #444;
     --shadow: rgb( 0, 0, 0, 0.15);
     --hover: rgba( 15, 45, 45 );
@@ -41,6 +43,7 @@
   --background-ui: rgb(25,25,25);
   --color: #f2f2f2;
   --color-dimmed: #aaaaaa;
+  --bookmark: #eeeeee;
   --mid: #444;
   --shadow: rgb( 0, 0, 0, 0.15);
   --hover: rgba( 15, 45, 45 );

@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux';
 // Internal
 import { goToReferenceAction } from '../../actions';
 import bible from '../../data/bible.js';
+import activateOnKey from '../../lib/activate-on-key';
 
 /** Link component for daily Bible readings */
 export default function DailyReadingLink( { book, chapter, verses } ) {
@@ -32,13 +33,18 @@ export default function DailyReadingLink( { book, chapter, verses } ) {
 		reference.verse = 1;
 	}
 
+	const goToReading = ( event ) => {
+		event.stopPropagation();
+		event.preventDefault();
+		dispatch( goToReferenceAction( reference ) );
+	};
+
 	return (
 		<a
-			onClick={ ( event ) => {
-				event.stopPropagation();
-				event.preventDefault();
-				dispatch( goToReferenceAction( reference ) );
-			} }
+			onClick={ goToReading }
+			onKeyDown={ activateOnKey( goToReading ) }
+			role="button"
+			tabIndex={ 0 }
 		>
 			{ referenceString }
 		</a>

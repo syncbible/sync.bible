@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { settingsChange } from '../../actions';
 import UnfoldLess from '../svg/unfold-less';
 import UnfoldMore from '../svg/unfold-more';
+import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
 import { useTranslate } from '../../lib/i18n';
 
@@ -29,6 +30,9 @@ export default function InlineResultsToggle() {
 			<a
 				className={ styles.foundInExtra }
 				onClick={ collapseSearchResults }
+				onKeyDown={ activateOnKey( collapseSearchResults ) }
+				role="button"
+				tabIndex={ 0 }
 				title={ t( 'Hide reference context' ) }
 			>
 				<UnfoldLess />
@@ -40,6 +44,9 @@ export default function InlineResultsToggle() {
 		<a
 			className={ styles.foundInExtra }
 			onClick={ expandSearchResults }
+			onKeyDown={ activateOnKey( expandSearchResults ) }
+			role="button"
+			tabIndex={ 0 }
 			title={ t( 'Show reference context' ) }
 		>
 			<UnfoldMore />

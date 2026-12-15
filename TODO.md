@@ -143,6 +143,7 @@ find strange translations
 history - which passges you look up more and less
 back button
 make it more like a game - but what are achievements
+show greek/hebrew word in word tree
 judges 11:14 - H05314 - should be something else - breath not soul
 
 How to get the length of a JSON object

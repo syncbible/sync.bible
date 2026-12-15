@@ -28,7 +28,7 @@
 		<div class="errors" id="errors">
 			<h1>Sorry :(</h1>
 			<br />
-			<p>If you can see this, something probably went wrong. <a href="#" onclick="clear()">Clear settings and start over</a>, <a href="https://ben.blog/contact/">Email me</a>.
+			<p>If you can see this, something probably went wrong. <a href="#" onclick="startOver(); return false;">Clear settings and start over</a>, <a href="https://ben.blog/contact/">Email me</a>.
 			<br />
 			<br />
 			<p>If this is broken, use <a href="https://javascripture.github.io/javascripture">javascripture</a> or <a href="https://syncbible.github.io/syncbible">the older syncbible</a>.</p>
@@ -41,7 +41,7 @@
 					<div class="content">
 						<p>sync.bible is a tool to help you understand the bible better.</p>
 						<p>Once the scripts have loaded, they will be cached, so the app will work offline.</p>
-						<p>Having problems? <a href="http://scruffian.wordpress.com/contact/">Email me</a>, <a href="#" onClick="clear()">clear settings and start over</a> or <a href="/help/index.html">get help</a></p>
+						<p>Having problems? <a href="http://scruffian.wordpress.com/contact/">Email me</a>, <a href="#" onclick="startOver(); return false;">clear settings and start over</a> or <a href="/help/index.html">get help</a></p>
 						<p>There are also old versions available in case this one is broken: <a href="https://javascripture.github.io/javascripture">javascripture</a> | <a href="https://syncbible.github.io/syncbible">syncbible-webkit</a></p>
 					</div>
 				</div>
@@ -60,7 +60,9 @@
 	var worker = new Worker('workers/worker.js');
 	var timer = new Date();
 
-	async function clear() {
+	// Used by the links above and the start screen. Don't call this "clear":
+	// in an onclick attribute that's the browser's own document.clear().
+	async function startOver() {
 		try {
 			// Clear localStorage
 			localStorage.clear();
@@ -68,8 +70,13 @@
 			// Clear sessionStorage
 			sessionStorage.clear();
 
-			// Delete IndexedDB
-			indexedDB.deleteDatabase('syncbible');
+			// Delete IndexedDB, and wait for it so the settings have gone before reloading
+			await new Promise((resolve, reject) => {
+				const request = indexedDB.deleteDatabase('syncbible');
+				request.onsuccess = resolve;
+				request.onerror = () => reject(request.error);
+				request.onblocked = resolve;
+			});
 
 			// Clear service worker caches
 			if ('serviceWorker' in navigator && 'caches' in window) {
@@ -79,10 +86,13 @@
 					await registration.unregister();
 				}
 
-				// Delete all caches
+				// Delete all caches, except books downloaded for offline
+				// listening (DOWNLOADS_CACHE in src/lib/audio/offline.js)
 				const cacheNames = await caches.keys();
 				await Promise.all(
-					cacheNames.map(cacheName => caches.delete(cacheName))
+					cacheNames
+						.filter(cacheName => cacheName !== 'sync.bible.audio.downloads')
+						.map(cacheName => caches.delete(cacheName))
 				);
 			}
 

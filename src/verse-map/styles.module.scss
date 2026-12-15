@@ -1,0 +1,120 @@
+// The page and header match the word tree's.
+.page {
+	background: var(--background);
+	color: var(--color);
+	display: flex;
+	flex-direction: column;
+	font-size: 1rem;
+	font-weight: 300;
+	height: 100vh;
+	overflow: hidden;
+}
+
+.header {
+	align-items: center;
+	background: var(--background-ui);
+	box-shadow: -10px 0 10px 0 var(--shadow);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 20px;
+	min-height: 60px;
+	padding: 8px 16px;
+	position: relative;
+	z-index: 1;
+}
+
+.home {
+	display: flex;
+	flex-shrink: 0;
+
+	img {
+		height: 32px;
+		width: 32px;
+	}
+}
+
+.title {
+	font-size: 1.2em;
+	font-weight: 100;
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+}
+
+.picker {
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+
+	select {
+		background: var(--background);
+		border: 1px solid var(--mid);
+		color: var(--color);
+		font: inherit;
+		min-width: 0;
+		padding: 4px 8px;
+	}
+}
+
+.message {
+	padding: 16px;
+}
+
+// Scrolls when the map is too big to be read at the size of the screen.
+.canvas {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+
+	svg {
+		display: block;
+		flex: 1 0 auto;
+		height: 100%;
+		width: 100%;
+	}
+}
+
+.edges line {
+	stroke-opacity: 0.6;
+	stroke-width: 1.5;
+}
+
+.verse,
+.label {
+	fill: var(--color);
+	paint-order: stroke;
+	stroke: var(--background);
+	stroke-linejoin: round;
+}
+
+.verse {
+	font-size: 20px;
+	stroke-width: 12px;
+}
+
+.label {
+	stroke-width: 4px;
+}
+
+.form {
+	font-size: 18px;
+}
+
+.number {
+	fill: var(--color-dimmed);
+	font-size: 12px;
+}
+
+.node {
+	cursor: pointer;
+
+	&:hover circle,
+	&:focus-visible circle {
+		stroke: var(--color);
+		stroke-width: 3;
+	}
+
+	&:focus-visible {
+		outline: none;
+	}
+}

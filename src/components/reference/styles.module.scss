@@ -4,6 +4,11 @@
 // Room for a 24px icon, with a little space either side.
 $verse-actions-width: 30px;
 
+// Space before each verse's icon gutter, and after its text, which keeps the
+// columns apart and off the edge of the screen.
+$verse-padding-start: 5px;
+$verse-padding-end: 10px;
+
 // The height of a line of verse text, so the verse number, its bookmark and
 // the verse buttons can be centred on the first line at any text size.
 // Registered so 1lh is worked out on the verse, where it's set, and passed
@@ -56,7 +61,7 @@ $verse-actions-width: 30px;
 // Chapter titles start where the verse text does, after the verse numbers and
 // the gutter for their icons.
 .chapter-title {
-	padding-inline-start: $column-padding * 1.5 + $verse-actions-width;
+	padding-inline-start: $verse-padding-start + $verse-actions-width + $column-padding;
 	text-align: start;
 }
 
@@ -101,9 +106,7 @@ $verse-actions-width: 30px;
 
 .verseWrapper {
 	--verse-line: 1lh;
-	// No end padding: the next column's gutter (its icons and verse numbers)
-	// already separates the columns.
-	padding-inline: ( $column-padding * 0.5 ) 0;
+	padding-inline: $verse-padding-start $verse-padding-end;
 	position: relative;
 	flex-basis: 0;
 	flex-grow: 1;
@@ -178,7 +181,7 @@ $verse-actions-width: 30px;
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	inset-inline-start: ( $column-padding * 0.5 );
+	inset-inline-start: $verse-padding-start;
 	position: absolute;
 	// Centres the first icon on the first line, like the verse number.
 	top: calc( var( --verse-line ) / 2 - 12px );

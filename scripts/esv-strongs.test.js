@@ -42,6 +42,7 @@ test( 'ESV words have the numbers of the Hebrew and Greek', { skip }, () => {
 		[ 'Exodus', 3, 14, 'I am', 'dvnNm H1961' ],
 		[ 'Numbers', 1, 28, 'clans', 'H4940' ],
 		[ 'Numbers', 1, 28, 'number', 'H4557' ],
+		[ 'Numbers', 1, 28, 'twenty', 'H6242' ],
 		[ 'Numbers', 1, 29, 'tribe', 'H4294' ],
 		[ 'Job', 41, 13, 'Who', 'H4310' ],
 		[ 'Psalms', 9, 16, 'Higgaion. Selah', 'H1902 H5542' ],

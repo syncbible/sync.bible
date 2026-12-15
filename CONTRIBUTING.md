@@ -163,3 +163,13 @@ III John
 Jude
 Revelation of John
 ```
+
+### Correcting a Bible
+
+Most Bibles are converted from other people's files with [sword-to-json](https://github.com/javascripture/sword-to-json), so regenerating one brings back any mistakes in its source. To keep a correction, add it to the Bible's file in `/scripts/data/corrections`, with the words as they are in the source (`from`) and as they should be (`to`). Then run this, and again each time that Bible is regenerated:
+
+```
+npm run correct-bibles
+```
+
+If the source has changed and a correction no longer fits, it tells you which one and leaves the Bible as it was.

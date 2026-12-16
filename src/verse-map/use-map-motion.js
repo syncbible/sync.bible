@@ -43,7 +43,11 @@ const copyLeavers = ( { nodes, lines, counts } ) =>
 				'data-node',
 				'data-line',
 				'data-count',
-			].forEach( ( name ) => copy.removeAttribute( name ) );
+			].forEach( ( name ) =>
+				[ copy, ...copy.querySelectorAll( `[${ name }]` ) ].forEach(
+					( part ) => part.removeAttribute( name )
+				)
+			);
 			return copy;
 		} );
 

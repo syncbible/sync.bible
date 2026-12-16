@@ -10,6 +10,11 @@ const SETTLED_MOVE = 0.4;
 // The least room between two nodes.
 const GAP = 6;
 
+// The most pairs of lines to compare when untangling, so that opening a node
+// doesn't take long on a big map.
+const MAX_COMPARISONS = 10000000;
+const UNTANGLING_PASSES = 4;
+
 // The room a node needs around it for what it's joined to.
 const getReach = ( { lines } ) => ( lines > 1 ? 22 * Math.sqrt( lines ) : 0 );
 
@@ -25,20 +30,21 @@ const getOverlap = ( a, b ) => ( {
 		GAP,
 } );
 
-const isOverlapping = ( a, b ) => {
-	const { x, y } = getOverlap( a, b );
-	return x > 0.01 && y > 0.01;
-};
+// Called too often to make an object each time, as getOverlap does.
+const isOverlapping = ( a, b ) =>
+	Math.abs( a.x - b.x ) < ( a.width + b.width ) / 2 + GAP - 0.01 &&
+	a.y + a.top < b.y + b.bottom + GAP - 0.01 &&
+	b.y + b.top < a.y + a.bottom + GAP - 0.01;
 
 // Push apart every two nodes that overlap, whichever way is shorter. The one
 // joined to less moves more. Returns whether there were any.
-const separate = ( items, fixedId ) => {
+const separate = ( items ) => {
 	let hasOverlaps = false;
 	for ( let i = 0; i < items.length; i++ ) {
 		const a = items[ i ];
 		for ( let j = i + 1; j < items.length; j++ ) {
 			const b = items[ j ];
-			if ( ! isOverlapping( a, b ) ) {
+			if ( ( a.isFixed && b.isFixed ) || ! isOverlapping( a, b ) ) {
 				continue;
 			}
 			hasOverlaps = true;
@@ -54,9 +60,9 @@ const separate = ( items, fixedId ) => {
 								( a.top + a.bottom ) / 2
 					  ) || 1;
 			let shareA = b.lines / ( a.lines + b.lines );
-			if ( a.id === fixedId ) {
+			if ( a.isFixed ) {
 				shareA = 0;
-			} else if ( b.id === fixedId ) {
+			} else if ( b.isFixed ) {
 				shareA = 1;
 			}
 			a[ axis ] -= direction * overlap[ axis ] * shareA;
@@ -68,16 +74,17 @@ const separate = ( items, fixedId ) => {
 
 // Move whatever still overlaps to the nearest free place, the busiest nodes
 // choosing first.
-const placeInTurn = ( items, fixedId ) => {
+const placeInTurn = ( items ) => {
 	const placed = [];
 	[ ...items ]
 		.sort(
 			( a, b ) =>
-				( b.id === fixedId ) - ( a.id === fixedId ) || b.lines - a.lines
+				Boolean( b.isFixed ) - Boolean( a.isFixed ) || b.lines - a.lines
 		)
 		.forEach( ( item ) => {
 			const { x, y } = item;
 			const isTaken = () =>
+				! item.isFixed &&
 				placed.some( ( other ) => isOverlapping( item, other ) );
 			// Around in a widening spiral.
 			for ( let step = 1; isTaken(); step++ ) {
@@ -89,20 +96,216 @@ const placeInTurn = ( items, fixedId ) => {
 		} );
 };
 
+// Which side of the line from a to b something is on.
+const getSide = ( a, b, c ) =>
+	( b.x - a.x ) * ( c.y - a.y ) - ( b.y - a.y ) * ( c.x - a.x );
+
+// Whether two lines cross, each a pair of nodes. Lines that meet at a node
+// don't.
+const isCrossing = ( link, other ) => {
+	const a = link[ 0 ];
+	const b = link[ 1 ];
+	const c = other[ 0 ];
+	const d = other[ 1 ];
+	return (
+		a !== c &&
+		a !== d &&
+		b !== c &&
+		b !== d &&
+		getSide( a, b, c ) > 0 !== getSide( a, b, d ) > 0 &&
+		getSide( c, d, a ) > 0 !== getSide( c, d, b ) > 0
+	);
+};
+
+/**
+ * @param {Array} nodes Each { id, x, y }.
+ * @param {Array} edges Pairs of ids.
+ * @return {number} How many times the lines between the nodes cross.
+ */
+export function countCrossings( nodes, edges ) {
+	const byId = new Map( nodes.map( ( node ) => [ node.id, node ] ) );
+	const links = edges.map( ( ends ) => ends.map( ( id ) => byId.get( id ) ) );
+	return links.reduce(
+		( total, link, index ) =>
+			total +
+			links
+				.slice( index + 1 )
+				.filter( ( other ) => isCrossing( link, other ) ).length,
+		0
+	);
+}
+
+// Places to try for a node: around what it's joined to, at a few distances.
+const getCandidates = ( item, joined ) => {
+	const centre = {
+		x: joined.reduce( ( sum, { x } ) => sum + x, 0 ) / joined.length,
+		y: joined.reduce( ( sum, { y } ) => sum + y, 0 ) / joined.length,
+	};
+	const length = getLineLength(
+		item,
+		joined.reduce( ( a, b ) => ( a.lines > b.lines ? a : b ) )
+	);
+	const distances =
+		joined.length > 1
+			? [ 0, 0.25, 0.5, 1, 1.5 ]
+			: [ 0.6, 0.8, 1, 1.25, 1.5 ];
+	return distances.flatMap( ( distance ) =>
+		Array.from( { length: distance ? 16 : 1 }, ( _, index ) => {
+			const angle = ( index / 16 ) * 2 * Math.PI;
+			return {
+				x: centre.x + distance * length * Math.cos( angle ),
+				y: centre.y + distance * length * Math.sin( angle ),
+			};
+		} )
+	);
+};
+
+// Move nodes whose lines cross others to wherever nearby they cross fewest,
+// taking along whatever is only joined to them.
+const untangle = ( items, links ) => {
+	let comparisons = 0;
+	const joinedTo = new Map( items.map( ( item ) => [ item, [] ] ) );
+	links.forEach( ( [ a, b ] ) => {
+		joinedTo.get( a ).push( b );
+		joinedTo.get( b ).push( a );
+	} );
+
+	for ( let pass = 0; pass < UNTANGLING_PASSES; pass++ ) {
+		let hasMoved = false;
+		for ( const item of items ) {
+			if ( item.isFixed ) {
+				continue;
+			}
+			const followers = joinedTo
+				.get( item )
+				.filter( ( { lines, isFixed } ) => lines === 1 && ! isFixed );
+			const group = [ item, ...followers ];
+			const inGroup = new Set( group );
+			const joined = joinedTo
+				.get( item )
+				.filter( ( other ) => ! inGroup.has( other ) );
+			if ( ! joined.length ) {
+				continue;
+			}
+			const groupLinks = links.filter(
+				( [ a, b ] ) => inGroup.has( a ) || inGroup.has( b )
+			);
+			const otherLinks = links.filter(
+				( [ a, b ] ) => ! inGroup.has( a ) && ! inGroup.has( b )
+			);
+			const others = items.filter( ( other ) => ! inGroup.has( other ) );
+			// Stops counting once there are too many.
+			const count = ( most ) => {
+				let crossings = 0;
+				for ( const link of groupLinks ) {
+					for ( const other of otherLinks ) {
+						if ( isCrossing( link, other ) ) {
+							crossings++;
+						}
+					}
+					comparisons += otherLinks.length;
+					if ( crossings >= most ) {
+						break;
+					}
+				}
+				return crossings;
+			};
+			const moveTo = ( { x, y } ) => {
+				const moveX = x - item.x;
+				const moveY = y - item.y;
+				group.forEach( ( member ) => {
+					member.x += moveX;
+					member.y += moveY;
+				} );
+			};
+
+			const start = { x: item.x, y: item.y };
+			let best = start;
+			let fewest = count( Infinity );
+			if ( ! fewest ) {
+				continue;
+			}
+			// The nearest that's as good as any is the one that's used.
+			const candidates = getCandidates( item, joined )
+				.map( ( place ) => ( {
+					...place,
+					distance: Math.hypot(
+						place.x - start.x,
+						place.y - start.y
+					),
+				} ) )
+				.sort( ( a, b ) => a.distance - b.distance );
+			for ( const place of candidates ) {
+				moveTo( place );
+				const crossings = count( fewest );
+				if (
+					crossings < fewest &&
+					! group.some( ( member ) =>
+						others.some( ( other ) =>
+							isOverlapping( member, other )
+						)
+					)
+				) {
+					fewest = crossings;
+					best = place;
+				}
+				if ( ! fewest ) {
+					break;
+				}
+			}
+			moveTo( best );
+			hasMoved = hasMoved || best !== start;
+			if ( comparisons > MAX_COMPARISONS ) {
+				return;
+			}
+		}
+		if ( ! hasMoved ) {
+			return;
+		}
+	}
+};
+
+// Every node pushes the others away, the busy ones harder. This is most of the
+// work, and is several times faster with the numbers in arrays of their own.
+const pushApart = ( items, cooling ) => {
+	const count = items.length;
+	const xs = Float64Array.from( items, ( { x } ) => x );
+	const ys = Float64Array.from( items, ( { y } ) => y );
+	const lines = Float64Array.from( items, ( item ) => item.lines );
+	const pushX = new Float64Array( count );
+	const pushY = new Float64Array( count );
+	for ( let a = 0; a < count; a++ ) {
+		for ( let b = a + 1; b < count; b++ ) {
+			const x = xs[ b ] - xs[ a ] || 0.1;
+			const y = ys[ b ] - ys[ a ] || 0.1;
+			const push =
+				( REPULSION * cooling ) / Math.max( x * x + y * y, 100 );
+			pushX[ a ] -= x * push * lines[ b ];
+			pushY[ a ] -= y * push * lines[ b ];
+			pushX[ b ] += x * push * lines[ a ];
+			pushY[ b ] += y * push * lines[ a ];
+		}
+	}
+	items.forEach( ( item, index ) => {
+		item.speedX += pushX[ index ];
+		item.speedY += pushY[ index ];
+	} );
+};
+
 /**
  * Find places for the nodes of a map, near the ones they're joined to and
- * without overlapping. It's always the same for the same nodes and places.
+ * without overlapping, and with as few lines crossing as it can manage. It's always the same for the same nodes and places.
  *
  * @param {Object} options
  * @param {Array}  options.nodes   Each { id, x, y, width, top, bottom,
- *                                 isSettled }: where to start from, the room it
- *                                 needs around that, and whether it was already
- *                                 on the map, in which case it moves less.
+ *                                 isSettled, isFixed }: where to start from, the
+ *                                 room it needs around that, whether it was
+ *                                 already on the map, in which case it moves
+ *                                 less, and whether it doesn't move at all.
  * @param {Array}  options.edges   Pairs of ids.
- * @param {string} options.fixedId The node that doesn't move.
  * @return {Map} Each id's { x, y }.
  */
-export function layoutMap( { nodes, edges, fixedId } ) {
+export function layoutMap( { nodes, edges } ) {
 	const items = nodes.map( ( node ) => ( {
 		...node,
 		lines: 0,
@@ -120,21 +323,7 @@ export function layoutMap( { nodes, edges, fixedId } ) {
 	for ( let round = 0; round < rounds; round++ ) {
 		const cooling = 1 - round / rounds;
 
-		// Every node pushes the others away, the busy ones harder.
-		for ( let i = 0; i < items.length; i++ ) {
-			const a = items[ i ];
-			for ( let j = i + 1; j < items.length; j++ ) {
-				const b = items[ j ];
-				const x = b.x - a.x || 0.1;
-				const y = b.y - a.y || 0.1;
-				const push =
-					( REPULSION * cooling ) / Math.max( x * x + y * y, 100 );
-				a.speedX -= x * push * b.lines;
-				a.speedY -= y * push * b.lines;
-				b.speedX += x * push * a.lines;
-				b.speedY += y * push * a.lines;
-			}
-		}
+		pushApart( items, cooling );
 
 		// Lines hold the nodes they join together.
 		links.forEach( ( [ a, b ] ) => {
@@ -155,7 +344,7 @@ export function layoutMap( { nodes, edges, fixedId } ) {
 		items.forEach( ( item ) => {
 			item.speedX *= DAMPING;
 			item.speedY *= DAMPING;
-			if ( item.id !== fixedId ) {
+			if ( ! item.isFixed ) {
 				const move = item.isSettled ? SETTLED_MOVE : 1;
 				item.x += item.speedX * move;
 				item.y += item.speedY * move;
@@ -163,15 +352,45 @@ export function layoutMap( { nodes, edges, fixedId } ) {
 		} );
 		// Only once they're about in place, so that they can pass each other.
 		if ( round > rounds / 2 ) {
-			separate( items, fixedId );
+			separate( items );
 		}
 	}
 
 	for ( let round = 0; round < TIDYING_ROUNDS; round++ ) {
-		if ( ! separate( items, fixedId ) ) {
+		if ( ! separate( items ) ) {
 			break;
 		}
 	}
-	placeInTurn( items, fixedId );
+	placeInTurn( items );
+	untangle( items, links );
 	return new Map( items.map( ( { id, x, y } ) => [ id, { x, y } ] ) );
+}
+
+/**
+ * Find what to take along when a node is dragged: the closed nodes that are
+ * only joined to it, unless they've been dragged somewhere themselves.
+ *
+ * @param {string} id        The node being dragged.
+ * @param {Object} map
+ * @param {Array}  map.nodes Each { id, isOpen, isPlaced }.
+ * @param {Array}  map.edges Each { ends }, a pair of ids.
+ * @return {string[]} Their ids.
+ */
+export function getFollowers( id, { nodes, edges } ) {
+	const joined = new Map( nodes.map( ( node ) => [ node.id, [] ] ) );
+	edges.forEach( ( { ends: [ a, b ] } ) => {
+		joined.get( a ).push( b );
+		joined.get( b ).push( a );
+	} );
+	return nodes
+		.filter( ( { id: other, isOpen, isPlaced } ) => {
+			const others = joined.get( other );
+			return (
+				! isOpen &&
+				! isPlaced &&
+				others.length === 1 &&
+				others[ 0 ] === id
+			);
+		} )
+		.map( ( node ) => node.id );
 }

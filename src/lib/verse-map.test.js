@@ -148,9 +148,8 @@ const A = 'Genesis.1.1';
 const B = 'Genesis.1.2';
 const C = 'Genesis.1.3';
 
-const getMap = ( root, opened, limit = 40 ) =>
+const getMap = ( opened, limit = 40 ) =>
 	getVerseMap( {
-		root,
 		opened: opened.map( ( id ) => ( { id, limit } ) ),
 		getVerse: ( { book, chapter, verse } ) =>
 			mapText[ book ][ chapter - 1 ][ verse - 1 ],
@@ -159,16 +158,15 @@ const getMap = ( root, opened, limit = 40 ) =>
 const ids = ( { nodes } ) => nodes.map( ( { id } ) => id ).sort();
 const lines = ( { edges } ) =>
 	edges.map( ( { word, verse } ) => `${ word } ${ verse }` ).sort();
-const rootA = { book: 'Genesis', chapter: 1, verse: 1 };
 
 test( 'getVerseMap starts with the verse joined to each of its words', () => {
-	const map = getMap( rootA, [] );
+	const map = getMap( [ A ] );
 	assert.deepEqual( ids( map ), [ A, 'H1', 'H2' ] );
 	assert.deepEqual( lines( map ), [ `H1 ${ A }`, `H2 ${ A }` ] );
 } );
 
 test( 'getVerseMap has one node for a verse used by two open words', () => {
-	const map = getMap( rootA, [ 'H1', 'H2' ] );
+	const map = getMap( [ A, 'H1', 'H2' ] );
 	assert.deepEqual( ids( map ), [ A, B, C, 'H1', 'H2' ] );
 	assert.deepEqual( lines( map ), [
 		`H1 ${ A }`,
@@ -180,7 +178,7 @@ test( 'getVerseMap has one node for a verse used by two open words', () => {
 } );
 
 test( 'getVerseMap has one node for a word in two open verses', () => {
-	const map = getMap( rootA, [ 'H1', B, C ] );
+	const map = getMap( [ A, 'H1', B, C ] );
 	// H2 is in both A and B, and the word with no number in both B and C.
 	assert.deepEqual( ids( map ), [ A, B, C, 'H1', 'H2', 'H3', 'בו' ].sort() );
 	assert.deepEqual(
@@ -199,39 +197,47 @@ test( 'getVerseMap has one node for a word in two open verses', () => {
 } );
 
 test( 'getVerseMap draws a line once when both of its ends are open', () => {
-	const all = lines( getMap( rootA, [ 'H1', 'H2', B, C, 'H3' ] ) );
+	const all = lines( getMap( [ A, 'H1', 'H2', B, C, 'H3' ] ) );
 	assert.equal( new Set( all ).size, all.length );
 } );
 
 test( 'getVerseMap says on the line how often the word is in the verse', () => {
-	const { edges } = getMap( rootA, [ 'H1' ] );
+	const { edges } = getMap( [ A, 'H1' ] );
 	assert.equal( edges.find( ( { verse } ) => verse === B ).count, 2 );
 } );
 
 test( "getVerseMap joins a word to a verse that's past its limit but already shown", () => {
 	// H1's first other verse is B, so C is only there because it's open.
-	const map = getMap( rootA, [ 'H1', C ], 1 );
+	const map = getMap( [ A, 'H1', C ], 1 );
 	assert.ok( lines( map ).includes( `H1 ${ C }` ) );
 	assert.equal( map.nodes.find( ( { id } ) => id === 'H1' ).left, 0 );
 } );
 
 test( "getVerseMap counts an open word's verses that aren't shown", () => {
-	const map = getMap( rootA, [ 'H1' ], 1 );
+	const map = getMap( [ A, 'H1' ], 1 );
 	assert.deepEqual( ids( map ), [ A, B, 'H1', 'H2' ] );
 	assert.equal( map.nodes.find( ( { id } ) => id === 'H1' ).left, 1 );
 } );
 
-test( 'getVerseMap leaves out open nodes that nothing joins to the verse', () => {
-	assert.deepEqual( ids( getMap( rootA, [ 'H9', 'Genesis.1.4' ] ) ), [
-		A,
-		'H1',
-		'H2',
-	] );
+test( 'getVerseMap keeps everything open, whether or not anything joins it', () => {
+	const map = getMap( [ A, 'H9' ] );
+	assert.deepEqual( ids( map ), [ A, 'Genesis.1.4', 'H1', 'H2', 'H9' ] );
+} );
+
+test( 'getVerseMap treats the verse it started from like any other', () => {
+	// With A closed, H1 is still open, and A is one of its verses.
+	const map = getMap( [ 'H1' ] );
+	assert.deepEqual( ids( map ), [ A, B, C, 'H1' ] );
+	assert.equal( map.nodes.find( ( { id } ) => id === A ).isOpen, false );
+} );
+
+test( 'getVerseMap is empty when nothing is open', () => {
+	assert.deepEqual( getMap( [] ), { nodes: [], edges: [] } );
 } );
 
 test( 'getVerseMap keeps an open word when the verse it came from closes', () => {
 	// H3 is only in B, which is still there for H1.
-	const map = getMap( rootA, [ 'H1', 'H3' ] );
+	const map = getMap( [ A, 'H1', 'H3' ] );
 	assert.deepEqual( map.nodes.find( ( { id } ) => id === 'H3' ).forms, [
 		'גד',
 	] );

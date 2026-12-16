@@ -24,7 +24,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const ease = ( t ) => ( t < 0.5 ? 4 * t ** 3 : 1 - ( 2 - 2 * t ) ** 3 / 2 );
 
 // Calls draw with 0 to 1 over the animation. Returns a function to stop it.
-const animate = ( draw ) => {
+export const animate = ( draw ) => {
 	if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) {
 		draw( 1 );
 		return () => {};

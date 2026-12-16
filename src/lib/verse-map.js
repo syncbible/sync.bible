@@ -90,13 +90,11 @@ export function getWordVerses( text, strongs ) {
 }
 
 /**
- * Work out what's on the map: the verse it starts from, and whatever the open
- * words and verses are joined to. There's only ever one node for each word and
+ * Work out what's on the map: the open words and verses, and whatever they're
+ * joined to. There's only ever one node for each word and
  * each verse, with a line to everything open that it's joined to.
  *
  * @param {Object}   options
- * @param {Object}   options.root      The verse to start from, which is always
- *                                     open: { book, chapter, verse }.
  * @param {Array}    options.opened    The open nodes, each { id, limit }. Limit
  *                                     is how many other verses to show for a
  *                                     word.
@@ -110,8 +108,7 @@ export function getWordVerses( text, strongs ) {
  *                  is { word, verse, count }, with the ids of its ends and how
  *                  often the word is in the verse.
  */
-export function getVerseMap( { root, opened, getVerse, getVerses } ) {
-	const rootId = getVerseId( root );
+export function getVerseMap( { opened, getVerse, getVerses } ) {
 	const nodes = new Map();
 	const edges = new Map();
 	const addNode = ( node ) => {
@@ -134,18 +131,19 @@ export function getVerseMap( { root, opened, getVerse, getVerses } ) {
 		);
 	};
 
-	openVerse( root );
+	const openIds = new Set( opened.map( ( { id } ) => id ) );
 	const openWords = [];
 	opened.forEach( ( { id, limit } ) => {
 		if ( STRONGS.test( id ) ) {
 			openWords.push( { id, limit, verses: getVerses( id ) } );
-		} else if ( id !== rootId ) {
+		} else {
 			openVerse( parseVerseId( id ) );
 		}
 	} );
 	openWords.forEach( ( { limit, verses } ) =>
 		verses
-			.filter( ( reference ) => getVerseId( reference ) !== rootId )
+			// Not counting the ones that are there anyway.
+			.filter( ( reference ) => ! openIds.has( getVerseId( reference ) ) )
 			.slice( 0, limit )
 			.forEach( ( { book, chapter, verse } ) => {
 				const reference = { book, chapter, verse };
@@ -171,36 +169,12 @@ export function getVerseMap( { root, opened, getVerse, getVerses } ) {
 		} );
 	} );
 
-	// Only what can be reached from the verse the map starts from.
-	const joined = new Map();
-	const join = ( from, to ) => {
-		if ( ! joined.has( from ) ) {
-			joined.set( from, [] );
-		}
-		joined.get( from ).push( to );
-	};
-	edges.forEach( ( { word, verse } ) => {
-		join( word, verse );
-		join( verse, word );
-	} );
-	const reached = new Set( [ rootId ] );
-	reached.forEach( ( id ) =>
-		( joined.get( id ) || [] ).forEach( ( other ) => reached.add( other ) )
-	);
-
 	openWords.forEach( ( { id, verses } ) => {
 		const node = nodes.get( id );
-		if ( node ) {
-			node.isOpen = true;
-			node.left = verses.filter(
-				( reference ) => ! reached.has( getVerseId( reference ) )
-			).length;
-		}
+		node.isOpen = true;
+		node.left = verses.filter(
+			( reference ) => ! nodes.has( getVerseId( reference ) )
+		).length;
 	} );
-	return {
-		nodes: [ ...nodes.values() ].filter( ( { id } ) => reached.has( id ) ),
-		edges: [ ...edges.values() ].filter( ( { word } ) =>
-			reached.has( word )
-		),
-	};
+	return { nodes: [ ...nodes.values() ], edges: [ ...edges.values() ] };
 }

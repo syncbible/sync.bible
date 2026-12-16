@@ -13,6 +13,8 @@ import stripPointing from '../lib/strip-pointing.js';
 import { getVerseId, getVerseMap, getWordVerses } from '../lib/verse-map.js';
 import { getStrongsColor } from '../components/strongs-color.js';
 import RemoveSvg from '../components/svg/remove';
+import { useMapMotion } from './use-map-motion.js';
+import { useNodeDrag } from './use-node-drag.js';
 import styles from './styles.module.scss';
 
 const { books, verses } = bible.Data;
@@ -35,7 +37,6 @@ const MIN_SCALE = 0.65;
 const VERSES_STEP = 40;
 const VERSE_LETTER_WIDTH = 7.5;
 const VERSE_RADIUS = 6;
-const ROOT_LETTER_WIDTH = 11;
 
 // Chapters with one more verse in the Hebrew and Greek text than in the list
 // of verses.
@@ -92,13 +93,6 @@ const layoutRing = ( words ) => {
 
 // The room a node and its label take up, around where the node is.
 const getRoom = ( { type, label, forms, isAbove } ) => {
-	if ( type === 'root' ) {
-		return {
-			width: label.length * ROOT_LETTER_WIDTH,
-			top: -16,
-			bottom: 16,
-		};
-	}
 	if ( type === 'word' ) {
 		return {
 			width: Math.max( 60, forms[ 0 ].length * LETTER_WIDTH ),
@@ -114,20 +108,20 @@ const getRoom = ( { type, label, forms, isAbove } ) => {
 };
 
 // The map's nodes and lines, with what to show for each.
-const getContents = ( { root, opened, getVerse, getVerses } ) => {
-	const map = getVerseMap( { root, opened, getVerse, getVerses } );
-	const rootId = getVerseId( root );
+const getContents = ( { opened, getVerse, getVerses } ) => {
+	const map = getVerseMap( { opened, getVerse, getVerses } );
 	const nodes = map.nodes.map( ( node ) => {
 		if ( ! node.reference ) {
 			return { ...node, type: 'word' };
 		}
 		return {
 			...node,
-			type: node.id === rootId ? 'root' : 'verse',
+			type: 'verse',
 			label: getReferenceText( node.reference ),
 		};
 	} );
 	const edges = map.edges.map( ( { word, verse, count } ) => ( {
+		id: `${ verse } ${ word }`,
 		ends: [ verse, word ],
 		word,
 		count,
@@ -153,7 +147,11 @@ const getContents = ( { root, opened, getVerse, getVerses } ) => {
 		}
 		if ( extra ) {
 			nodes.push( extra );
-			edges.push( { ends: [ id, extra.id ], word: id } );
+			edges.push( {
+				id: extra.id,
+				ends: [ id, extra.id ],
+				word: id,
+			} );
 		}
 	} );
 	return { nodes, edges };
@@ -167,14 +165,15 @@ const getContents = ( { root, opened, getVerse, getVerses } ) => {
  *                           about where they are. None for a new map.
  * @param {string=} from     The id of the node that was clicked, which new ones
  *                           spread out from.
- * @return {Array} The nodes, with { x, y, isAbove }, where isAbove is whether
- *                 the label goes above the node.
+ * @return {Array} The nodes, with { x, y, isAbove, isPlaced }, where isAbove is
+ *                 whether the label goes above the node, and isPlaced is
+ *                 whether it's been dragged there, and so stays there.
  */
 const placeNodes = ( { nodes, edges }, previous, from ) => {
 	if ( ! previous ) {
-		const [ root, ...words ] = nodes;
+		const [ verse, ...words ] = nodes;
 		return [
-			{ ...root, x: 0, y: 0, isAbove: false },
+			{ ...verse, x: 0, y: 0, isAbove: false },
 			...layoutRing( words ),
 		];
 	}
@@ -182,8 +181,16 @@ const placeNodes = ( { nodes, edges }, previous, from ) => {
 	const added = nodes.filter( ( { id } ) => ! places.has( id ) );
 	const keepPlaces = ( getPlace ) =>
 		nodes.map( ( node ) => {
-			const { x, y, isAbove } = getPlace( node );
-			return { ...node, x, y, isAbove };
+			const { x, y, isAbove, isPlaced, forms } = getPlace( node );
+			return {
+				...node,
+				x,
+				y,
+				isAbove,
+				isPlaced,
+				// So that a word's label doesn't change when a verse closes.
+				forms: forms || node.forms,
+			};
 		} );
 	if ( ! added.length ) {
 		return keepPlaces( ( { id } ) => places.get( id ) );
@@ -191,7 +198,13 @@ const placeNodes = ( { nodes, edges }, previous, from ) => {
 
 	// Away from the middle of the map, in a wider arc the more there are.
 	const centre = places.get( from );
-	const outwards = Math.atan2( centre.y, centre.x );
+	const getMean = ( axis ) =>
+		previous.reduce( ( sum, node ) => sum + node[ axis ], 0 ) /
+		previous.length;
+	const outwards = Math.atan2(
+		centre.y - getMean( 'y' ),
+		centre.x - getMean( 'x' )
+	);
 	const arc = Math.min( 1.5 * Math.PI, added.length * 0.25 );
 	// So that they're in order left to right, or down the page.
 	const direction = Math.sin( outwards ) > Math.cos( outwards ) ? -1 : 1;
@@ -208,6 +221,10 @@ const placeNodes = ( { nodes, edges }, previous, from ) => {
 		} );
 	} );
 	const placed = keepPlaces( ( { id } ) => places.get( id ) );
+	// So that the map as a whole stays put.
+	const anchor = nodes.find(
+		( { id, isOpen } ) => isOpen && id !== from
+	)?.id;
 	const settled = layoutMap( {
 		nodes: placed.map( ( node ) => ( {
 			id: node.id,
@@ -215,9 +232,9 @@ const placeNodes = ( { nodes, edges }, previous, from ) => {
 			y: node.y,
 			...getRoom( node ),
 			isSettled: ! places.get( node.id ).isNew && node.id !== from,
+			isFixed: node.isPlaced || node.id === anchor,
 		} ) ),
 		edges: edges.map( ( { ends } ) => ends ),
-		fixedId: nodes[ 0 ].id,
 	} );
 	return placed.map( ( node ) => ( { ...node, ...settled.get( node.id ) } ) );
 };
@@ -295,18 +312,6 @@ WordDrawing.propTypes = {
 const MapNode = ( { node, entry, nodeRef, onClick } ) => {
 	const { type, label, strongs, isOpen, isAbove, x, y } = node;
 	const transform = `translate(${ x },${ y })`;
-	if ( type === 'root' ) {
-		return (
-			<text
-				className={ styles.verse }
-				transform={ transform }
-				textAnchor="middle"
-				dominantBaseline="central"
-			>
-				{ label }
-			</text>
-		);
-	}
 	const drawing =
 		type === 'word' ? (
 			<WordDrawing node={ node } entry={ entry } />
@@ -324,11 +329,16 @@ const MapNode = ( { node, entry, nodeRef, onClick } ) => {
 		);
 	// There's no number to look up the verses of some words by.
 	if ( type === 'note' || ( type === 'word' && ! strongs ) ) {
-		return <g transform={ transform }>{ drawing }</g>;
+		return (
+			<g data-node={ node.id } transform={ transform }>
+				{ drawing }
+			</g>
+		);
 	}
 	return (
 		<g
 			ref={ nodeRef }
+			data-node={ node.id }
 			className={ styles.node }
 			role="button"
 			tabIndex={ 0 }
@@ -344,8 +354,8 @@ const MapNode = ( { node, entry, nodeRef, onClick } ) => {
 
 MapNode.propTypes = {
 	node: PropTypes.shape( {
-		type: PropTypes.oneOf( [ 'root', 'word', 'verse', 'more', 'note' ] )
-			.isRequired,
+		id: PropTypes.string.isRequired,
+		type: PropTypes.oneOf( [ 'word', 'verse', 'more', 'note' ] ).isRequired,
 		label: PropTypes.string,
 		strongs: PropTypes.string,
 		isOpen: PropTypes.bool,
@@ -419,10 +429,15 @@ export default function VerseMap() {
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
 	// What's been opened since the map was started, or null if nothing has:
-	// { opened, nodes, edges, latest }, where opened is as getVerseMap takes it
-	// and latest is the id of the node that was last opened.
+	// { opened, nodes, edges, from, latest }, where opened is as getVerseMap
+	// takes it, from is the id of the node that was clicked, and latest is the
+	// id of the node to scroll to.
 	const [ view, setView ] = useState( null );
+	// Whether everything has been closed, so that there's no verse.
+	const [ isCleared, setIsCleared ] = useState( false );
 	const latestRef = useRef( null );
+	const svgRef = useRef( null );
+	const leaversRef = useRef( null );
 
 	useEffect( () => {
 		Promise.all( [
@@ -439,6 +454,7 @@ export default function VerseMap() {
 		const onPopState = () => {
 			setReference( readUrl() );
 			setView( null );
+			setIsCleared( false );
 		};
 		window.addEventListener( 'popstate', onPopState );
 		return () => window.removeEventListener( 'popstate', onPopState );
@@ -448,6 +464,7 @@ export default function VerseMap() {
 		window.history.pushState( null, '', writeUrl( newReference ) );
 		setReference( newReference );
 		setView( null );
+		setIsCleared( false );
 	};
 
 	const { book = '', chapter = '', verse = '' } = reference || {};
@@ -475,13 +492,10 @@ export default function VerseMap() {
 		if ( ! source || ! reference ) {
 			return null;
 		}
-		const contents = getContents( {
-			root: reference,
-			opened: [],
-			...source,
-		} );
+		const opened = [ { id: getVerseId( reference ), limit: VERSES_STEP } ];
+		const contents = getContents( { opened, ...source } );
 		return {
-			opened: [],
+			opened,
 			nodes: placeNodes( contents ),
 			edges: contents.edges,
 			latest: null,
@@ -489,14 +503,43 @@ export default function VerseMap() {
 	}, [ source, reference ] );
 	const current = view || start;
 
+	const { beforeChange, drawNodes } = useMapMotion( {
+		svgRef,
+		leaversRef,
+		latestRef,
+		map: current,
+	} );
+	const changeView = ( newView ) => {
+		beforeChange();
+		setView( newView );
+	};
+
+	const dragProps = useNodeDrag( {
+		svgRef,
+		map: current,
+		drawNodes,
+		onDrop: ( places ) => {
+			const [ draggedId ] = places.keys();
+			changeView( {
+				...current,
+				nodes: current.nodes.map( ( node ) => ( {
+					...node,
+					...places.get( node.id ),
+					isPlaced: node.isPlaced || node.id === draggedId,
+				} ) ),
+				from: null,
+				latest: null,
+			} );
+		},
+	} );
+
 	const changeOpened = ( opened, from, latest ) => {
-		const contents = getContents( { root: reference, opened, ...source } );
-		const onMap = new Set( contents.nodes.map( ( { id } ) => id ) );
-		setView( {
-			// Closing a node can take others that were open off the map.
-			opened: opened.filter( ( { id } ) => onMap.has( id ) ),
+		const contents = getContents( { opened, ...source } );
+		changeView( {
+			opened,
 			nodes: placeNodes( contents, current.nodes, from ),
 			edges: contents.edges,
+			from,
 			latest,
 		} );
 	};
@@ -517,21 +560,21 @@ export default function VerseMap() {
 		const others = current.opened.filter( ( item ) => item.id !== id );
 		if ( ! isOpen ) {
 			changeOpened( [ ...others, { id, limit: VERSES_STEP } ], id, id );
-		} else if ( others.length ) {
-			changeOpened( others, id, null );
-		} else {
+		} else if ( ! others.length ) {
+			setReference( null );
 			setView( null );
+			setIsCleared( true );
+		} else if (
+			others.length === 1 &&
+			others[ 0 ].id === getVerseId( reference ) &&
+			! current.nodes.some( ( { isPlaced } ) => isPlaced )
+		) {
+			// Back to how it started.
+			changeView( null );
+		} else {
+			changeOpened( others, id, null );
 		}
 	};
-
-	// What was opened can be out of view when the map is too big for the
-	// screen.
-	useEffect( () => {
-		latestRef.current?.scrollIntoView( {
-			block: 'center',
-			inline: 'center',
-		} );
-	}, [ view ] );
 
 	const bounds = current && getBounds( current.nodes );
 	const places = new Map(
@@ -542,10 +585,12 @@ export default function VerseMap() {
 	if ( error ) {
 		message = error;
 	} else if ( ! reference ) {
-		message = "There's no such verse. Choose one above.";
+		message = isCleared
+			? 'Nothing is open. Choose a verse above.'
+			: "There's no such verse. Choose one above.";
 	} else if ( ! data ) {
 		message = 'Loading…';
-	} else if ( current.nodes.length === 1 ) {
+	} else if ( start.nodes.length === 1 ) {
 		message = `${ title } isn't in this Hebrew and Greek text.`;
 	}
 
@@ -615,7 +660,7 @@ export default function VerseMap() {
 								key={ id }
 								node={ places.get( id ) }
 								onShow={ () =>
-									setView( { ...current, latest: id } )
+									changeView( { ...current, latest: id } )
 								}
 								onRemove={ () =>
 									onClickNode( places.get( id ) )
@@ -635,6 +680,8 @@ export default function VerseMap() {
 			{ ! message && (
 				<div className={ styles.canvas }>
 					<svg
+						ref={ svgRef }
+						{ ...dragProps }
 						viewBox={ [
 							bounds.left,
 							bounds.top,
@@ -646,34 +693,43 @@ export default function VerseMap() {
 							minWidth: bounds.width * MIN_SCALE,
 						} }
 					>
+						<g
+							ref={ leaversRef }
+							className={ styles.leavers }
+							aria-hidden="true"
+						/>
 						<g className={ styles.edges }>
-							{ current.edges.map( ( { ends, word } ) => {
-								const [ from, to ] = ends.map( ( id ) =>
-									places.get( id )
-								);
-								return (
-									<line
-										key={ ends.join( ' ' ) }
-										x1={ from.x }
-										y1={ from.y }
-										x2={ to.x }
-										y2={ to.y }
-										stroke={ wordColor(
-											places.get( word ).strongs
-										) }
-									/>
-								);
-							} ) }
+							{ current.edges.map(
+								( { id: key, ends, word } ) => {
+									const [ from, to ] = ends.map( ( id ) =>
+										places.get( id )
+									);
+									return (
+										<line
+											key={ key }
+											data-line={ key }
+											x1={ from.x }
+											y1={ from.y }
+											x2={ to.x }
+											y2={ to.y }
+											stroke={ wordColor(
+												places.get( word ).strongs
+											) }
+										/>
+									);
+								}
+							) }
 						</g>
 						{ current.edges
 							.filter( ( { count } ) => count > 1 )
-							.map( ( { ends, count } ) => {
+							.map( ( { id: key, ends, count } ) => {
 								const [ from, to ] = ends.map( ( id ) =>
 									places.get( id )
 								);
 								return (
 									<text
-										key={ ends.join( ' ' ) }
+										key={ key }
+										data-count={ key }
 										className={ styles.count }
 										x={ ( from.x + to.x ) / 2 }
 										y={ ( from.y + to.y ) / 2 }

@@ -128,6 +128,12 @@
 	min-height: 0;
 	overflow: auto;
 
+	// Dragging a finger on a node moves it, and anywhere else scrolls.
+	[data-node] {
+		touch-action: none;
+		user-select: none;
+	}
+
 	svg {
 		display: block;
 		flex: 1 0 auto;
@@ -136,12 +142,17 @@
 	}
 }
 
+// What's fading out. The lines in it look the same as the others.
+.leavers {
+	pointer-events: none;
+}
+
+.leavers line,
 .edges line {
 	stroke-opacity: 0.6;
 	stroke-width: 1.5;
 }
 
-.verse,
 .label,
 .verseLabel,
 .count {
@@ -149,11 +160,6 @@
 	paint-order: stroke;
 	stroke: var(--background);
 	stroke-linejoin: round;
-}
-
-.verse {
-	font-size: 20px;
-	stroke-width: 12px;
 }
 
 .label {
@@ -194,7 +200,8 @@
 		stroke-width: 3;
 	}
 
-	&:focus-visible {
+	// The circle shows the focus instead.
+	&:focus {
 		outline: none;
 	}
 

@@ -179,26 +179,20 @@ const getCandidates = ( item, joined ) => {
 // taking along whatever is only joined to them.
 const untangle = ( items, links ) => {
 	let comparisons = 0;
-	const joinedTo = new Map( items.map( ( item ) => [ item, [] ] ) );
-	links.forEach( ( [ a, b ] ) => {
-		joinedTo.get( a ).push( b );
-		joinedTo.get( b ).push( a );
-	} );
-
 	for ( let pass = 0; pass < UNTANGLING_PASSES; pass++ ) {
 		let hasMoved = false;
 		for ( const item of items ) {
 			if ( item.isFixed ) {
 				continue;
 			}
-			const followers = joinedTo
-				.get( item )
-				.filter( ( { lines, isFixed } ) => lines === 1 && ! isFixed );
+			const followers = item.joined.filter(
+				( { lines, isFixed } ) => lines === 1 && ! isFixed
+			);
 			const group = [ item, ...followers ];
 			const inGroup = new Set( group );
-			const joined = joinedTo
-				.get( item )
-				.filter( ( other ) => ! inGroup.has( other ) );
+			const joined = item.joined.filter(
+				( other ) => ! inGroup.has( other )
+			);
 			if ( ! joined.length ) {
 				continue;
 			}
@@ -315,40 +309,39 @@ const pushApart = ( items, cooling ) => {
 };
 
 // Give the nodes that are joined, even by way of others, the same number.
-const numberIslands = ( items, links ) => {
-	const joinedTo = new Map( items.map( ( item ) => [ item, [] ] ) );
-	links.forEach( ( [ a, b ] ) => {
-		joinedTo.get( a ).push( b );
-		joinedTo.get( b ).push( a );
-	} );
+const numberIslands = ( items ) => {
 	items.forEach( ( first, number ) => {
 		const waiting = first.island === undefined ? [ first ] : [];
 		while ( waiting.length ) {
 			const item = waiting.pop();
 			if ( item.island === undefined ) {
 				item.island = number;
-				waiting.push( ...joinedTo.get( item ) );
+				waiting.push( ...item.joined );
 			}
 		}
 	} );
 };
 
-// The nodes with how many lines each has and how fast it's moving, and the lines
+// The nodes with what each is joined to and how fast it's moving, and the lines
 // as pairs of those.
 const prepare = ( { nodes, edges } ) => {
 	const items = nodes.map( ( node ) => ( {
 		...node,
-		lines: 0,
+		joined: [],
 		speedX: 0,
 		speedY: 0,
 	} ) );
 	const byId = new Map( items.map( ( item ) => [ item.id, item ] ) );
 	const links = edges.map( ( [ from, to ] ) => {
-		const ends = [ byId.get( from ), byId.get( to ) ];
-		ends.forEach( ( end ) => end.lines++ );
-		return ends;
+		const [ a, b ] = [ byId.get( from ), byId.get( to ) ];
+		a.joined.push( b );
+		b.joined.push( a );
+		return [ a, b ];
 	} );
-	numberIslands( items, links );
+	items.forEach( ( item ) => {
+		item.lines = item.joined.length;
+	} );
+	numberIslands( items );
 	return { items, byId, links };
 };
 
@@ -452,6 +445,7 @@ export function startLiveLayout( { nodes, edges, id, followers } ) {
 	const { items, byId, links } = prepare( { nodes, edges } );
 	const group = [ id, ...followers ].map( ( member ) => byId.get( member ) );
 	const [ dragged ] = group;
+	dragged.isFixed = true;
 	return ( { x, y }, amount ) => {
 		const moveX = x - dragged.x;
 		const moveY = y - dragged.y;

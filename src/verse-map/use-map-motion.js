@@ -4,23 +4,34 @@ import { useCallback, useLayoutEffect, useRef } from 'react';
 // Internal
 import { carryOver } from '../lib/map-motion.js';
 import { mixNumbers, planMove } from '../lib/word-tree-motion.js';
-import { animate } from '../word-tree/use-tree-motion.js';
+import { animate, elementsById } from '../word-tree/use-tree-motion.js';
 
 // Moving more nodes and lines than this is too slow to look smooth.
 const MAX_MOVING = 1500;
 
-const elementsBy = ( svg, attribute ) =>
-	new Map(
-		[ ...svg.querySelectorAll( `[${ attribute }]` ) ].map( ( element ) => [
-			element.getAttribute( attribute ),
-			element,
-		] )
-	);
+/**
+ * Put a line, and its count if it has one, between two places.
+ *
+ * @param {Element}  line
+ * @param {Element=} count
+ * @param {Object}   from  { x, y }
+ * @param {Object}   to    { x, y }
+ */
+export const placeLine = ( line, count, from, to ) => {
+	line.setAttribute( 'x1', from.x );
+	line.setAttribute( 'y1', from.y );
+	line.setAttribute( 'x2', to.x );
+	line.setAttribute( 'y2', to.y );
+	if ( count ) {
+		count.setAttribute( 'x', ( from.x + to.x ) / 2 );
+		count.setAttribute( 'y', ( from.y + to.y ) / 2 );
+	}
+};
 
 const getElements = ( svg ) => ( {
-	nodes: elementsBy( svg, 'data-node' ),
-	lines: elementsBy( svg, 'data-line' ),
-	counts: elementsBy( svg, 'data-count' ),
+	nodes: elementsById( svg, 'data-node' ),
+	lines: elementsById( svg, 'data-line' ),
+	counts: elementsById( svg, 'data-count' ),
 } );
 
 // Where the drawing is on screen, and its size.
@@ -65,7 +76,7 @@ const copyLeavers = ( { nodes, lines, counts } ) =>
  *                                     data-count.
  * @param {Object}  options.leaversRef An empty group to fade nodes out in.
  * @param {Object}  options.latestRef  The node to scroll to, if any.
- * @param {Object=} options.map        { nodes, edges, from }, where from is the
+ * @param {Object}  options.map        { nodes, edges, from }, where from is the
  *                                     id of the node that new ones come out of.
  * @return {Object} { beforeChange, drawNodes }. Call beforeChange just before
  *                  changing the map, to animate it from how it looks then.
@@ -82,7 +93,7 @@ export function useMapMotion( { svgRef, leaversRef, latestRef, map } ) {
 	const oldViewRef = useRef( null );
 
 	const beforeChange = useCallback( () => {
-		oldViewRef.current = svgRef.current && getScreenView( svgRef.current );
+		oldViewRef.current = getScreenView( svgRef.current );
 	}, [ svgRef ] );
 
 	const drawNodes = useCallback(
@@ -96,10 +107,6 @@ export function useMapMotion( { svgRef, leaversRef, latestRef, map } ) {
 		const oldElements = elementsRef.current;
 		oldViewRef.current = null;
 		stopRef.current();
-		if ( ! map || ! svg ) {
-			elementsRef.current = null;
-			return;
-		}
 		const elements = getElements( svg );
 		elementsRef.current = elements;
 
@@ -121,15 +128,10 @@ export function useMapMotion( { svgRef, leaversRef, latestRef, map } ) {
 			map.edges.forEach( ( { id, ends } ) => {
 				const [ from, to ] = ends.map( ( end ) => places.get( end ) );
 				const line = elements.lines.get( id );
-				line.setAttribute( 'x1', from.x );
-				line.setAttribute( 'y1', from.y );
-				line.setAttribute( 'x2', to.x );
-				line.setAttribute( 'y2', to.y );
-				fade( line, isNew( 'lines', id ) );
 				const count = elements.counts.get( id );
+				placeLine( line, count, from, to );
+				fade( line, isNew( 'lines', id ) );
 				if ( count ) {
-					count.setAttribute( 'x', ( from.x + to.x ) / 2 );
-					count.setAttribute( 'y', ( from.y + to.y ) / 2 );
 					fade( count, isNew( 'counts', id ) );
 				}
 			} );

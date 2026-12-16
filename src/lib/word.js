@@ -13,6 +13,12 @@ export const getFamily = ( strongsNumber, strongsObjectWithFamilies ) => {
 	}
 };
 
+/**
+ * @param {string} text
+ * @return {boolean} Whether it's a Strong's number, such as G2889.
+ */
+export const isStrongs = ( text ) => /^[HG]\d+$/.test( text );
+
 export function isValidWord( strongsNumber ) {
 	return (
 		strongsNumber !== 'added' &&

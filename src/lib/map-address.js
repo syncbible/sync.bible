@@ -1,6 +1,7 @@
 import bible from '../data/bible.js';
 import { getReferenceFromString } from './reference.js';
 import { getVerseId } from './verse-map.js';
+import { isStrongs } from './word.js';
 
 const { books, verses } = bible.Data;
 const DEFAULT_VERSE = 'Genesis.1.1';
@@ -16,7 +17,7 @@ const LONGER_CHAPTERS = { 'III John.1': 15, 'Revelation of John.12': 18 };
  * @param {string} book
  * @return {number[]} How many verses each of the book's chapters has.
  */
-export const getVerseCounts = ( book ) =>
+const getVerseCounts = ( book ) =>
 	( verses[ books.findIndex( ( [ name ] ) => name === book ) ] || [] ).map(
 		( count, index ) =>
 			LONGER_CHAPTERS[ `${ book }.${ index + 1 }` ] || count
@@ -89,7 +90,7 @@ export const writeOpened = ( opened, { is3d = false } = {} ) =>
 	`?open=${ opened
 		.map( ( { id, limit } ) =>
 			encodeURIComponent(
-				limit > VERSES_STEP && /^[HG]\d/.test( id )
+				limit > VERSES_STEP && isStrongs( id )
 					? `${ id }.${ limit }`
 					: id
 			).replaceAll( '%20', '+' )

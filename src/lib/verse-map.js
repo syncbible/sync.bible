@@ -76,3 +76,30 @@ export function getWordVerses( text, strongs ) {
 	} );
 	return found;
 }
+
+/**
+ * Share the room around the map between the words whose verses are showing,
+ * so that they don't overlap. Each word has the room up to halfway to the next
+ * one on either side.
+ *
+ * @param {number[]} angles Where each word is around the map, in radians.
+ * @return {Array} The room each word has { before, after } its angle.
+ */
+export function getFanSectors( angles ) {
+	const circle = 2 * Math.PI;
+	// How far around to the nearest other word, or all the way if none.
+	const getRoom = ( index, direction ) =>
+		Math.min(
+			circle,
+			...angles
+				.filter( ( _, otherIndex ) => otherIndex !== index )
+				.map( ( other ) => {
+					const turn = direction * ( other - angles[ index ] );
+					return ( ( turn % circle ) + circle ) % circle;
+				} )
+		) / 2;
+	return angles.map( ( _, index ) => ( {
+		before: getRoom( index, -1 ),
+		after: getRoom( index, 1 ),
+	} ) );
+}

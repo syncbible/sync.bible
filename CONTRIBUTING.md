@@ -93,7 +93,7 @@ For versions that also contain Strong's numbers the format is like this:
 }
 ```
 
-All the data is stored in the `/public/bibles` directory. Book names are all in English and are according to the OSIS standard:
+All the data is stored in the `/public/bibles` directory. See [docs/bibles.md](./docs/bibles.md) for how the files are made, and how to add a new one. Book names are all in English and are according to the OSIS standard:
 
 ```
 Genesis

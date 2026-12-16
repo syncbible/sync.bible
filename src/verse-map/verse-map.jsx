@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
 import {
+	FIRST_VERSES,
 	readIs3d,
 	readOpened,
-	VERSES_STEP,
 	writeOpened,
 } from '../lib/map-address.js';
 import { indexWords, searchMap } from '../lib/map-search.js';
-import { getWordVerses } from '../lib/verse-map.js';
+import { getMoreLimit, getWordVerses } from '../lib/verse-map.js';
 import { getVerseEnglish } from '../lib/verse-english.js';
 import { isStrongs } from '../lib/word.js';
 import AddBox from './add-box';
@@ -138,11 +138,18 @@ export default function VerseMap() {
 		return () => window.removeEventListener( 'popstate', onPopState );
 	} );
 
-	const onMore = ( { id } ) =>
+	const onMore = ( { id, left } ) =>
 		changeOpened(
 			current.opened.map( ( item ) =>
 				item.id === id
-					? { ...item, limit: item.limit + VERSES_STEP }
+					? {
+							...item,
+							limit: getMoreLimit( {
+								limit: item.limit,
+								left,
+								total: source.getVerses( id ).length,
+							} ),
+					  }
 					: item
 			),
 			id
@@ -153,7 +160,7 @@ export default function VerseMap() {
 		if ( isOpen ) {
 			changeOpened( others );
 		} else {
-			changeOpened( [ ...others, { id, limit: VERSES_STEP } ], id );
+			changeOpened( [ ...others, { id, limit: FIRST_VERSES } ], id );
 		}
 	};
 

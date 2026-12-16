@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 // Internal
 import activateOnKey from '../lib/activate-on-key.js';
 import stripPointing from '../lib/strip-pointing.js';
+import { MOST_ADDED } from '../lib/verse-map.js';
 import {
 	ENGLISH_HEIGHT,
 	MORE_HEIGHT,
@@ -90,7 +91,10 @@ const MoreButton = ( { node, onClick } ) => {
 	const top = isAbove
 		? -NODE_RADIUS - MORE_HEIGHT - 4
 		: NODE_RADIUS + 44 + ( english ? ENGLISH_HEIGHT : 0 );
-	const text = `Show more (${ left.toLocaleString() } left)`;
+	const text =
+		left > MOST_ADDED
+			? `Show ${ MOST_ADDED } of ${ left.toLocaleString() }`
+			: `Show all (${ left } left)`;
 	return (
 		<g
 			className={ styles.more }

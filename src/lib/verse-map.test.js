@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getVerseMap, getVerseNodes, getWordVerses } from './verse-map.js';
+import {
+	getVerseMap,
+	getVerseNodes,
+	getWordVerses,
+	getMoreLimit,
+	MOST_ADDED,
+} from './verse-map.js';
 
 test( 'getVerseNodes gives each word a node, in the order of the verse', () => {
 	const jesusWept = [
@@ -242,4 +248,24 @@ test( 'getVerseMap keeps an open word when the verse it came from closes', () =>
 		'גד',
 	] );
 	assert.ok( lines( map ).includes( `H3 ${ B }` ) );
+} );
+
+test( "getMoreLimit is for all of a word's verses", () => {
+	assert.equal( getMoreLimit( { limit: 40, left: 108, total: 148 } ), 148 );
+	assert.equal(
+		getMoreLimit( { limit: 40, left: MOST_ADDED, total: 40 + MOST_ADDED } ),
+		40 + MOST_ADDED
+	);
+} );
+
+test( 'getMoreLimit is still for all when some are there for another reason', () => {
+	// 10 that are past the limit are on the map already, so aren't left.
+	assert.equal( getMoreLimit( { limit: 40, left: 98, total: 148 } ), 148 );
+} );
+
+test( 'getMoreLimit adds some at a time when there are too many', () => {
+	assert.equal(
+		getMoreLimit( { limit: 40, left: 5479, total: 5519 } ),
+		40 + MOST_ADDED
+	);
 } );

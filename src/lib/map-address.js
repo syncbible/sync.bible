@@ -6,8 +6,8 @@ import { isStrongs } from './word.js';
 const { books, verses } = bible.Data;
 const DEFAULT_VERSE = 'Genesis.1.1';
 
-// How many of a word's verses to show at first, and to add each time.
-export const VERSES_STEP = 40;
+// How many of a word's verses to show at first.
+export const FIRST_VERSES = 40;
 
 // Chapters with one more verse in the Hebrew and Greek text than in the list
 // of verses.
@@ -33,12 +33,12 @@ const readItem = ( text ) => {
 	if ( word ) {
 		return {
 			id: word[ 1 ].toUpperCase(),
-			limit: Math.max( VERSES_STEP, Number( word[ 2 ] || 0 ) ),
+			limit: Math.max( FIRST_VERSES, Number( word[ 2 ] || 0 ) ),
 		};
 	}
 	const reference = getReferenceFromString( text );
 	return isVerse( reference )
-		? { id: getVerseId( reference ), limit: VERSES_STEP }
+		? { id: getVerseId( reference ), limit: FIRST_VERSES }
 		: null;
 };
 
@@ -90,7 +90,7 @@ export const writeOpened = ( opened, { is3d = false } = {} ) =>
 	`?open=${ opened
 		.map( ( { id, limit } ) =>
 			encodeURIComponent(
-				limit > VERSES_STEP && isStrongs( id )
+				limit > FIRST_VERSES && isStrongs( id )
 					? `${ id }.${ limit }`
 					: id
 			).replaceAll( '%20', '+' )

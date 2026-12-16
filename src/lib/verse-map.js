@@ -84,6 +84,26 @@ export function getWordVerses( text, strongs ) {
 	return found;
 }
 
+// The most verses to add at once, as laying out more takes too long.
+export const MOST_ADDED = 500;
+
+/**
+ * Work out how many of a word's verses to show when there are to be more: all of
+ * them, unless that's too many to add.
+ *
+ * @param {Object} options
+ * @param {number} options.limit How many the word shows now, as getVerseMap
+ *                               takes it.
+ * @param {number} options.left  How many of its verses aren't shown.
+ * @param {number} options.total How many verses it's in.
+ * @return {number} The new limit.
+ */
+export const getMoreLimit = ( { limit, left, total } ) =>
+	left <= MOST_ADDED
+		? // Not limit + left, as some can be there anyway and so not left.
+		  total
+		: limit + MOST_ADDED;
+
 /**
  * Work out what's on the map: the open words and verses, and whatever they're
  * joined to. There's only ever one node for each word and

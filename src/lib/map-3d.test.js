@@ -219,3 +219,10 @@ test( "layoutMap3d spreads a busy node's own all round it, even beside other bus
 	);
 	assert.ok( getLeastDistance( places ) > 50 );
 } );
+
+test( 'faceNode never tips over, even for a node straight above', () => {
+	const { x, y, z } = camera.centre;
+	const facing = faceNode( { x, y: y - 100, z }, camera );
+	assert.ok( Math.abs( facing.pitch ) < Math.PI / 2 );
+	assert.equal( facing.yaw, camera.yaw );
+} );

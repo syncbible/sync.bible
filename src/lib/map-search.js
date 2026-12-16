@@ -2,10 +2,10 @@ import bible from '../data/bible.js';
 import { isVerse } from './map-address.js';
 import { getReferenceText } from './reference.js';
 import stripPointing from './strip-pointing.js';
-import { COMPANIONS, trimSmallWords } from './verse-english.js';
+import { getTaggedNumbers, trimSmallWords } from './verse-english.js';
 import { getVerseId } from './verse-map.js';
+import { isStrongs } from './word.js';
 
-const NUMBER = /^[HG]\d+$/;
 const MAX_VERSES = 3;
 const MAX_WORDS = 8;
 
@@ -53,7 +53,7 @@ export function indexWords( { text, translation, dictionary, usualEnglish } ) {
 		words.forEach( ( [ form, lemma = '' ] ) =>
 			lemma
 				.split( '/' )
-				.filter( ( number ) => NUMBER.test( number ) )
+				.filter( isStrongs )
 				.forEach( ( number ) => {
 					inVerse.add( number );
 					addTo(
@@ -69,12 +69,9 @@ export function indexWords( { text, translation, dictionary, usualEnglish } ) {
 	} );
 	forEachVerse( translation, ( words ) =>
 		words.forEach( ( [ phrase, lemma ] ) => {
-			const numbers = ( lemma || '' )
-				.split( ' ' )
-				.filter(
-					( number ) =>
-						uses.has( number ) && ! COMPANIONS.includes( number )
-				);
+			const numbers = getTaggedNumbers( lemma ).filter( ( number ) =>
+				uses.has( number )
+			);
 			if ( numbers.length ) {
 				trimSmallWords( phrase )
 					.toLowerCase()
@@ -131,7 +128,7 @@ const lookUp = ( counts, key, isPart ) => {
 // be part of one.
 const findWords = ( query, { uses, written, english }, isPart ) => {
 	const strongs = query.toUpperCase();
-	if ( /^[HG]\d+$/.test( strongs ) ) {
+	if ( isStrongs( strongs ) ) {
 		return [ ...uses ]
 			.filter( ( [ number ] ) =>
 				isPart ? number.startsWith( strongs ) : number === strongs

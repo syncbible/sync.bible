@@ -1,3 +1,6 @@
+// External
+import clamp from 'lodash/clamp.js';
+
 // Lays out the verse map in three dimensions, and works out where that is on
 // screen. X goes right, y down and z towards the reader.
 
@@ -338,10 +341,7 @@ export function project( place, camera ) {
 export const turn = ( camera, x, y ) => ( {
 	...camera,
 	yaw: camera.yaw + x * TURN_SPEED,
-	pitch: Math.max(
-		-MAX_PITCH,
-		Math.min( MAX_PITCH, camera.pitch + y * TURN_SPEED )
-	),
+	pitch: clamp( camera.pitch + y * TURN_SPEED, -MAX_PITCH, MAX_PITCH ),
 } );
 
 /**
@@ -383,9 +383,6 @@ export function faceNode( place, camera ) {
 	return {
 		...camera,
 		yaw: yaw + full * Math.round( ( camera.yaw - yaw ) / full ),
-		pitch: Math.max(
-			-MAX_PITCH,
-			Math.min( MAX_PITCH, Math.atan2( -y, flat ) )
-		),
+		pitch: clamp( Math.atan2( -y, flat ), -MAX_PITCH, MAX_PITCH ),
 	};
 }

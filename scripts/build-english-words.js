@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { pathToFileURL } from 'url';
 
-import { COMPANIONS, trimSmallWords } from '../src/lib/verse-english.js';
+import { getTaggedNumbers, trimSmallWords } from '../src/lib/verse-english.js';
 
 // Longer than this and it's a paraphrase, or has untagged words in it.
 const MAX_WORDS = 3;
@@ -96,12 +96,7 @@ export function getEnglishWords( books, dictionary = {} ) {
 		.flat( 2 )
 		.forEach( ( verse ) =>
 			( verse || [] ).forEach( ( [ text, lemma ] ) => {
-				const numbers = ( lemma || '' )
-					.split( ' ' )
-					.filter( ( number ) => /^[HG]\d+$/.test( number ) );
-				const own = numbers.filter(
-					( number ) => ! COMPANIONS.includes( number )
-				);
+				const own = getTaggedNumbers( lemma );
 				const wording = trimSmallWords( text );
 				// With more than one, there's no telling which is which.
 				if (

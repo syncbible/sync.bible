@@ -1,3 +1,5 @@
+import { isStrongs } from './word.js';
+
 // Often part of the wording of the words next to them.
 const SMALL_WORDS = new Set(
 	`a an the and but or nor for so if then when that which who whom whose what
@@ -13,7 +15,19 @@ const SMALL_WORDS = new Set(
 );
 
 // These are tagged along with the words they go with.
-export const COMPANIONS = [ 'G3588', 'H853' ];
+const COMPANIONS = [ 'G3588', 'H853' ];
+
+/**
+ * @param {string=} lemma What part of a verse is tagged with in a Bible like the
+ *                        KJV.
+ * @return {string[]} The Strong's numbers of the words that it translates.
+ */
+export const getTaggedNumbers = ( lemma ) =>
+	( lemma || '' )
+		.split( ' ' )
+		.filter(
+			( number ) => isStrongs( number ) && ! COMPANIONS.includes( number )
+		);
 
 const isSmall = ( word ) => SMALL_WORDS.has( word.toLowerCase() );
 
@@ -51,13 +65,7 @@ export function getVerseEnglish( verse ) {
 	const found = new Map();
 	let isStart = true;
 	( verse || [] ).forEach( ( [ text, lemma ] ) => {
-		const numbers = ( lemma || '' )
-			.split( ' ' )
-			.filter(
-				( number ) =>
-					/^[HG]\d+$/.test( number ) &&
-					! COMPANIONS.includes( number )
-			);
+		const numbers = getTaggedNumbers( lemma );
 		const wording = trimSmallWords( text );
 		// "For" is only written that way at the start, but "God" always is.
 		const [ first ] = wording.split( ' ' );

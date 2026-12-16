@@ -1,4 +1,5 @@
 // External
+import clamp from 'lodash/clamp.js';
 import PropTypes from 'prop-types';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
@@ -14,7 +15,11 @@ import {
 } from '../lib/map-3d.js';
 import { getFollowers } from '../lib/map-layout.js';
 import { mixNumbers } from '../lib/word-tree-motion.js';
-import { animate } from '../word-tree/use-tree-motion.js';
+import { animate, elementsById } from '../word-tree/use-tree-motion.js';
+import { startLiveDrag, THRESHOLD } from './live-drag.js';
+import MapLines from './map-lines';
+import { getRoom } from './node-looks.js';
+import { placeLine } from './use-map-motion.js';
 import styles from './styles.module.scss';
 
 // A little to one side, so that it doesn't look flat.
@@ -35,14 +40,6 @@ const MAX_NODE_SCALE = 1.3;
 // How faint things are at the back.
 const FAINTEST = 0.2;
 
-// How far the pointer moves, in pixels, before it's a drag and not a click.
-const THRESHOLD = 5;
-// As in the flat map: how freely the other nodes move during a drag, how much of
-// that is left after each frame that the pointer hasn't moved, and when to stop.
-const FREEDOM = 0.3;
-const SLOWING = 0.95;
-const LEAST_FREEDOM = 0.01;
-
 const KEY_TURNS = {
 	ArrowLeft: [ -KEY_TURN, 0 ],
 	ArrowRight: [ KEY_TURN, 0 ],
@@ -51,19 +48,15 @@ const KEY_TURNS = {
 };
 const KEY_ZOOMS = { '+': KEY_ZOOM, '=': KEY_ZOOM, '-': 1 / KEY_ZOOM };
 
-const limit = ( value, least, most ) =>
-	Math.max( least, Math.min( most, value ) );
-
 const getVisibility = ( depth ) =>
-	FAINTEST + ( 1 - FAINTEST ) * limit( ( depth + 1 ) / 1.6, 0, 1 );
+	FAINTEST + ( 1 - FAINTEST ) * clamp( ( depth + 1 ) / 1.6, 0, 1 );
 
-const elementsBy = ( element, attribute ) =>
-	new Map(
-		[ ...element.querySelectorAll( `[${ attribute }]` ) ].map( ( item ) => [
-			item.getAttribute( attribute ),
-			item,
-		] )
-	);
+const getNumbers = ( { yaw, pitch, zoom, radius } ) => [
+	yaw,
+	pitch,
+	zoom,
+	radius,
+];
 
 const mixPlaces = ( a, b, amount ) => {
 	const [ x, y, z ] = mixNumbers(
@@ -84,22 +77,19 @@ const mixPlaces = ( a, b, amount ) => {
  * @param {Object}   props
  * @param {Object}   props.map        { nodes, edges, from, latest }. The nodes'
  *                                    places are for the flat map.
- * @param {Function} props.getRoom    Gets a node's { width, top, bottom }.
- * @param {Function} props.getColour  Gets a line's colour.
  * @param {Function} props.renderNode Renders a node, in the middle of its
  *                                    drawing.
  */
-export default function Map3d( { map, getRoom, getColour, renderNode } ) {
+export default function Map3d( { map, renderNode } ) {
 	const canvasRef = useRef( null );
-	// What's on screen: { places, camera, elements, newIds, amount }, where
-	// newIds are fading in and amount is how far they've got.
+	// What's on screen: { nodes, places, camera, elements, newIds,
+	// amount }, where nodes are the map's, newIds are fading in and amount is how far they've got.
 	const shownRef = useRef( null );
 	// Where it's going to be, which is the same once nothing's moving.
 	const endRef = useRef( null );
 	const stopRef = useRef( () => {} );
 	// The last node dragged, which stays where it was put.
 	const placedRef = useRef( null );
-	const oldNodesRef = useRef( null );
 	const pointersRef = useRef( new Map() );
 	const dragRef = useRef( null );
 	const ignoreClickRef = useRef( false );
@@ -113,7 +103,7 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 			const point = project( place, camera );
 			points.set( id, point );
 			const { style } = elements.nodes.get( id );
-			const scale = limit( point.scale, MIN_NODE_SCALE, MAX_NODE_SCALE );
+			const scale = clamp( point.scale, MIN_NODE_SCALE, MAX_NODE_SCALE );
 			style.transform = `translate(${ point.x }px,${ point.y }px) scale(${ scale })`;
 			style.zIndex = Math.round( 1000 * ( point.depth + 5 ) );
 			style.opacity = getVisibility( point.depth ) * getFade( id );
@@ -124,15 +114,10 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 				getVisibility( ( from.depth + to.depth ) / 2 ) *
 				getFade( ...ends );
 			const line = elements.lines.get( id );
-			line.setAttribute( 'x1', from.x );
-			line.setAttribute( 'y1', from.y );
-			line.setAttribute( 'x2', to.x );
-			line.setAttribute( 'y2', to.y );
-			line.style.opacity = opacity;
 			const count = elements.counts.get( id );
+			placeLine( line, count, from, to );
+			line.style.opacity = opacity;
 			if ( count ) {
-				count.setAttribute( 'x', ( from.x + to.x ) / 2 );
-				count.setAttribute( 'y', ( from.y + to.y ) / 2 );
 				count.style.opacity = opacity;
 			}
 		} );
@@ -150,7 +135,6 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 	// Go straight to where things are gliding to.
 	const finish = () => {
 		stopRef.current();
-		stopRef.current = () => {};
 		Object.assign( shownRef.current, endRef.current, { amount: 1 } );
 	};
 
@@ -159,12 +143,11 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 		const start = { ...shownRef.current };
 		endRef.current = end;
 		stopRef.current = animate( ( amount ) => {
-			const mix = ( key ) =>
-				mixNumbers(
-					[ start.camera[ key ] ],
-					[ end.camera[ key ] ],
-					amount
-				)[ 0 ];
+			const [ yaw, pitch, zoom, radius ] = mixNumbers(
+				getNumbers( start.camera ),
+				getNumbers( end.camera ),
+				amount
+			);
 			Object.assign( shownRef.current, {
 				amount,
 				places: new Map(
@@ -175,10 +158,10 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 				),
 				camera: {
 					...shownRef.current.camera,
-					yaw: mix( 'yaw' ),
-					pitch: mix( 'pitch' ),
-					zoom: mix( 'zoom' ),
-					radius: mix( 'radius' ),
+					yaw,
+					pitch,
+					zoom,
+					radius,
 					centre: mixPlaces(
 						start.camera.centre,
 						end.camera.centre,
@@ -207,18 +190,17 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 		const old = shownRef.current;
 		const { nodes, from, latest } = map;
 		dragRef.current = null;
-		const isSame = oldNodesRef.current === nodes;
-		oldNodesRef.current = nodes;
+		const isSame = old?.nodes === nodes;
 
 		const before = old ? endRef.current.places : new Map();
-		const places = isSame && old ? before : arrange( before );
+		const places = isSame ? before : arrange( before );
 		const size = {
 			width: canvas.clientWidth,
 			height: canvas.clientHeight,
 		};
 		let camera = {
 			...( old ? endRef.current.camera : START ),
-			...( isSame && old ? {} : getFrame( places ) ),
+			...( isSame ? {} : getFrame( places ) ),
 			...size,
 		};
 		const target = places.get( latest );
@@ -248,14 +230,15 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 			nodes.map( ( node ) => [ node.id, getStart( node ) ] )
 		);
 		shownRef.current = {
+			nodes,
 			places: starts,
 			camera: old
 				? { ...old.camera, ...size }
 				: { ...camera, ...getFrame( starts ), yaw: 0, pitch: 0 },
 			elements: {
-				nodes: elementsBy( canvas, 'data-drawing' ),
-				lines: elementsBy( canvas, 'data-line' ),
-				counts: elementsBy( canvas, 'data-count' ),
+				nodes: elementsById( canvas, 'data-drawing' ),
+				lines: elementsById( canvas, 'data-line' ),
+				counts: elementsById( canvas, 'data-count' ),
 			},
 			newIds: new Set(
 				old
@@ -272,7 +255,7 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 		// as well.
 		return () => {
 			stopRef.current();
-			window.cancelAnimationFrame( dragRef.current?.frame );
+			dragRef.current?.live?.stop();
 		};
 		// Only when the map changes.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -309,48 +292,33 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 	const zoomBy = ( amount ) =>
 		changeCamera( ( camera ) => ( {
 			...camera,
-			zoom: limit( camera.zoom * amount, MIN_ZOOM, MAX_ZOOM ),
+			zoom: clamp( camera.zoom * amount, MIN_ZOOM, MAX_ZOOM ),
 		} ) );
-
-	const moveOn = ( drag ) => {
-		shownRef.current.places = drag.layout( drag.target, drag.freedom );
-		drag.freedom *= SLOWING;
-	};
-
-	const runFrame = () => {
-		const drag = dragRef.current;
-		moveOn( drag );
-		draw();
-		drag.frame =
-			drag.freedom > LEAST_FREEDOM
-				? window.requestAnimationFrame( runFrame )
-				: null;
-	};
 
 	const startDrag = ( drag ) => {
 		finish();
 		const { places } = shownRef.current;
-		drag.isMoving = true;
 		drag.target = places.get( drag.id );
-		drag.freedom = 0;
-		// With less motion, the rest only move once it's dropped.
-		drag.isStill = window.matchMedia(
-			'(prefers-reduced-motion: reduce)'
-		).matches;
-		drag.layout = startLiveLayout3d( {
-			nodes: map.nodes.map( ( { id } ) => ( {
-				id,
-				...places.get( id ),
-			} ) ),
-			edges: getEdges(),
-			id: drag.id,
-			followers: getFollowers( drag.id, map ),
-		} );
+		drag.live = startLiveDrag(
+			startLiveLayout3d( {
+				nodes: map.nodes.map( ( { id } ) => ( {
+					id,
+					...places.get( id ),
+				} ) ),
+				edges: getEdges(),
+				id: drag.id,
+				followers: getFollowers( drag.id, map ),
+			} ),
+			( newPlaces ) => {
+				shownRef.current.places = newPlaces;
+				draw();
+			}
+		);
 	};
 
 	const endDrag = ( drag ) => {
-		window.cancelAnimationFrame( drag.frame );
 		placedRef.current = drag.id;
+		shownRef.current.places = drag.live.finish();
 		// Nothing new to fade in.
 		shownRef.current.newIds = new Set();
 		const places = arrange( shownRef.current.places );
@@ -389,7 +357,7 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 				startY: event.clientY,
 				isMoving: false,
 			};
-		} else if ( dragRef.current && ! dragRef.current.layout ) {
+		} else if ( dragRef.current && ! dragRef.current.live ) {
 			// A second finger makes it a pinch, unless a node's being moved.
 			dragRef.current = null;
 			ignoreClickRef.current = true;
@@ -432,13 +400,7 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 			return;
 		}
 		drag.target = moveInView( drag.target, x, y, shownRef.current.camera );
-		if ( drag.isStill ) {
-			moveOn( drag );
-			draw();
-			return;
-		}
-		drag.freedom = FREEDOM;
-		drag.frame = drag.frame || window.requestAnimationFrame( runFrame );
+		drag.live.moveTo( drag.target );
 	};
 
 	const onPointerEnd = ( event ) => {
@@ -452,7 +414,6 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 			// The click that ends a drag doesn't open or close the node.
 			ignoreClickRef.current = true;
 			if ( drag.id ) {
-				moveOn( drag );
 				endDrag( drag );
 			}
 		}
@@ -497,28 +458,7 @@ export default function Map3d( { map, getRoom, getColour, renderNode } ) {
 			onKeyDown={ onKeyDown }
 		>
 			<svg className={ styles.globeLines }>
-				<g className={ styles.edges }>
-					{ map.edges.map( ( edge ) => (
-						<line
-							key={ edge.id }
-							data-line={ edge.id }
-							stroke={ getColour( edge ) }
-						/>
-					) ) }
-				</g>
-				{ map.edges
-					.filter( ( { count } ) => count > 1 )
-					.map( ( { id, count } ) => (
-						<text
-							key={ id }
-							data-count={ id }
-							className={ styles.count }
-							textAnchor="middle"
-							dominantBaseline="central"
-						>
-							×{ count }
-						</text>
-					) ) }
+				<MapLines edges={ map.edges } />
 			</svg>
 			{ map.nodes.map( ( flatNode ) => {
 				// Labels all go below, as there's no above when it's turned.
@@ -559,7 +499,5 @@ Map3d.propTypes = {
 		from: PropTypes.string,
 		latest: PropTypes.string,
 	} ).isRequired,
-	getRoom: PropTypes.func.isRequired,
-	getColour: PropTypes.func.isRequired,
 	renderNode: PropTypes.func.isRequired,
 };

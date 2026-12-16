@@ -17,6 +17,12 @@ export const getFamily = ( strongsNumber, strongsObjectWithFamilies ) => {
 // and quotations of other scripture (in the REV).
 export const WORD_LABELS = [ 'added', 'quote' ];
 
+/**
+ * @param {string} text
+ * @return {boolean} Whether it's a Strong's number, such as G2889.
+ */
+export const isStrongs = ( text ) => /^[HG]\d+$/.test( text );
+
 export function isValidWord( strongsNumber ) {
 	return (
 		! WORD_LABELS.includes( strongsNumber ) &&

@@ -43,7 +43,7 @@ export const animate = ( draw ) => {
 	return () => window.cancelAnimationFrame( frame );
 };
 
-const elementsById = ( svg, attribute ) =>
+export const elementsById = ( svg, attribute ) =>
 	new Map(
 		[ ...svg.querySelectorAll( `[${ attribute }]` ) ].map( ( element ) => [
 			element.getAttribute( attribute ),

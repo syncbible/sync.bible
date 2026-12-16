@@ -1,6 +1,6 @@
 import bible from '../data/bible.js';
-
-const STRONGS = /^[HG]\d+$/;
+import { getReferenceFromString } from './reference.js';
+import { isStrongs } from './word.js';
 
 // Slashes divide a word from its prefixes and endings.
 const getParts = ( lemma = '' ) => lemma.split( '/' );
@@ -11,11 +11,6 @@ const getParts = ( lemma = '' ) => lemma.split( '/' );
  */
 export const getVerseId = ( { book, chapter, verse } ) =>
 	`${ book }.${ chapter }.${ verse }`;
-
-const parseVerseId = ( id ) => {
-	const [ book, chapter, verse ] = id.split( '.' );
-	return { book, chapter: Number( chapter ), verse: Number( verse ) };
-};
 
 /**
  * Work out the nodes to show for a verse: one for each different word, in the
@@ -48,7 +43,7 @@ export function getVerseNodes( verse = [] ) {
 	verse.forEach( ( [ text, lemma ] ) => {
 		const form = text.replaceAll( '/', '' );
 		const numbers = getParts( lemma ).filter( ( part ) =>
-			STRONGS.test( part )
+			isStrongs( part )
 		);
 		if ( numbers.length ) {
 			numbers.forEach( ( number ) => add( number, number, form ) );
@@ -134,10 +129,10 @@ export function getVerseMap( { opened, getVerse, getVerses } ) {
 	const openIds = new Set( opened.map( ( { id } ) => id ) );
 	const openWords = [];
 	opened.forEach( ( { id, limit } ) => {
-		if ( STRONGS.test( id ) ) {
+		if ( isStrongs( id ) ) {
 			openWords.push( { id, limit, verses: getVerses( id ) } );
 		} else {
-			openVerse( parseVerseId( id ) );
+			openVerse( getReferenceFromString( id ) );
 		}
 	} );
 	openWords.forEach( ( { limit, verses } ) =>

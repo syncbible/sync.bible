@@ -235,6 +235,12 @@ $verse-padding-end: 10px;
 	margin: 0 auto;
 }
 
+// Verses a Bible leaves out have no height, so their numbers would be drawn on
+// top of each other.
+.verseWrapper:has( > .verse:empty ) .verseNumber {
+	visibility: hidden;
+}
+
 .verseNumber {
 	cursor: pointer;
 	display: inline-block;

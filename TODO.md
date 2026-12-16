@@ -3,7 +3,6 @@
 -   i don't think ps 22:16 has the word lion in it even though the strongs numbers have it
 -   harmony broken?
 -   John 16:32 -> 1 Kings 22:17
--   fix SweFolk1998 and VietNVB and GerOffBist
 -   redo dead sea scrolls text?
 -   show the whole range for cross references
 -   make it clear that we need original for several features, so when we dont have it show that we need it and add explain

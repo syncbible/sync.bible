@@ -9577,13 +9577,13 @@ bible.Data.supportedVersions = {
 		code: 'CBC',
 		name: 'ဤဘာသာပြန်ကျမ်းကိုကက်သလစ်ဆရာတော်များရုံးချုပ်ရှိ သမမ္မာ ကျမ်းစာတမန်တော်လုပ်ငန်းကော်မစ်ရှင်မှပံ့ပိုးပေးပါသည်။',
 		language: 'my',
-		tongue: 'my',
+		tongue: 'bm',
 	},
 	BurJudson: {
 		code: 'JBB',
 		name: '1835 Judson Burmese Bible',
 		language: 'my',
-		tongue: 'my',
+		tongue: 'bm',
 	},
 	NorBroed: {
 		code: 'NBR',

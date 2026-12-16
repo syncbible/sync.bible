@@ -6,7 +6,7 @@ import PropTypes from 'prop-types';
 
 // Internal
 import { activateSearchSelect, selectWord, updateData } from '../../actions';
-import { getFamily } from '../../lib/word';
+import { getFamily, WORD_LABELS } from '../../lib/word';
 import morphology from '../../lib/morphology';
 
 const WordSingleComponent = ( props ) => {
@@ -108,8 +108,11 @@ const WordSingleComponent = ( props ) => {
 	// Memoize expensive className computation
 	const className = useMemo( () => {
 		// Do this first for speed.
-		if ( lemma === 'added' ) {
-			return classnames( 'single', lemma );
+		if (
+			lemmaArray.length > 0 &&
+			lemmaArray.every( ( label ) => WORD_LABELS.includes( label ) )
+		) {
+			return classnames( 'single', lemmaArray );
 		}
 
 		let family = null;
@@ -121,7 +124,7 @@ const WordSingleComponent = ( props ) => {
 		}
 
 		return classnames( 'single', lemmaArray, family );
-	}, [ lemma, lemmaArray, strongsObjectWithFamilies ] );
+	}, [ lemmaArray, strongsObjectWithFamilies ] );
 
 	const handleClick = useCallback(
 		( event ) => {

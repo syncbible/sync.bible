@@ -16,7 +16,12 @@ verse record is read on its own.
   speakers in the Song of Songs, and notes like "End of Original Text of Mark".
 - Habakkuk 3:19's closing note to the music director is part of the text, so
   it ends that verse.
-- Footnotes, footnote markers, formatting codes and HTML are removed.
+- Each verse is a list of words, like the versions with Strong's numbers, so
+  that the REV's markings are kept: words the translators added (in italics in
+  the REV) are labelled `added`, as in the ASV, and the New Testament's
+  quotations of the Old Testament (in bold in the REV) are labelled `quote`.
+  Runs of words with the same label are kept together, as one entry.
+- Footnotes, footnote markers and formatting codes are removed.
 """
 import html
 import json
@@ -42,6 +47,10 @@ BOOKS = {
 	'3 John': 'III John', 'Revelation': 'Revelation of John',
 }
 
+# Punctuation the app puts straight after the word before, without a space
+# (see needsSpaceBefore in src/lib/punctuation.js).
+ATTACHES = re.compile( r'[,.;:!?)\]”…]|’(?![A-Z])' )
+
 # Verses that KJV numbering joins to the verse before.
 JOIN_TO_PREVIOUS = { ( '3 John', 1, 15 ) }
 
@@ -54,12 +63,67 @@ def unescape_json( text ):
 
 
 def clean( text ):
+	"""Plain text, without footnote markers, codes or HTML."""
+	return ' '.join( text for text, _ in segments( text ) )
+
+
+def segments( text ):
+	"""The text as ( words, label ) pairs, label being None, 'added', 'quote'
+	or 'added quote'."""
 	text = re.sub( r'\[fn\]', '', text )
 	text = re.sub( r'\[/?[a-z]+\]', ' ', text )  # [hp], [br], [pg], [bq] ...
 	text = text.replace( '~', '' )  # marks Mark 16:9-20, which keeps its [[ ]]
-	text = re.sub( r'<[^>]+>', '', text )  # <em> (added words), <strong>
-	text = html.unescape( text )
-	return re.sub( r'\s+', ' ', text ).strip()
+	pieces = []
+	added = quote = False
+	for part in re.split( r'(</?(?:em|strong)>)', text ):
+		if part in ( '<em>', '</em>' ):
+			added = part == '<em>'
+		elif part in ( '<strong>', '</strong>' ):
+			quote = part == '<strong>'
+		elif part:
+			label = ' '.join(
+				name for name, on in ( ( 'added', added ), ( 'quote', quote ) )
+				if on
+			) or None
+			part = re.sub( r'<[^>]+>', '', html.unescape( part ) )
+			part = re.sub( r'\s+', ' ', part )
+			# A space between two labels belongs to neither.
+			if pieces and pieces[ -1 ][ 1 ] == label:
+				pieces[ -1 ][ 0 ] += part
+			else:
+				pieces.append( [ part, label ] )
+	result = []
+	for i, ( part, label ) in enumerate( pieces ):
+		if not part.strip():
+			continue
+		joined = (
+			result
+			and not part[ 0 ].isspace()
+			and not pieces[ i - 1 ][ 0 ][ -1:].isspace()
+		)
+		if joined and not ATTACHES.match( part ):
+			# A label that starts or ends inside a word, or next to a hyphen
+			# or dash, where the app would put a space: give the whole word
+			# the label before, rather than split it.
+			word = re.match( r'\S+', part ).group()
+			result[ -1 ][ 0 ] += word
+			part = part[ len( word ): ]
+			if not part.strip():
+				continue
+		if result and result[ -1 ][ 1 ] == label:
+			# The same label again, after a footnote marker or a stray tag.
+			space = ' ' if joined is False or part[ 0 ].isspace() else ''
+			result[ -1 ][ 0 ] += space + part.strip()
+			continue
+		result.append( [ part.strip(), label ] )
+	return [ ( part, label ) for part, label in result ]
+
+
+def words( text ):
+	return [
+		[ part, label ] if label else [ part ]
+		for part, label in segments( text )
+	]
 
 
 def psalm_superscription( text ):
@@ -79,24 +143,25 @@ def convert( source ):
 		chapter, verse = int( chapter ), int( verse )
 		if chapter == 0:
 			continue
-		text = clean( unescape_json( text ) )
+		verse_words = words( unescape_json( text ) )
 		superscript = unescape_json( superscript )
 		if book == 'Psalms' and verse == 1 and superscript:
 			title = psalm_superscription( superscript )
-			text = ( title + ' ' + text ).strip()
+			if title:
+				verse_words.insert( 0, [ title ] )
 		if ( book, chapter, verse ) == ( 'Habakkuk', 3, 19 ):
-			text = text + ' ' + clean( superscript )
+			verse_words.append( [ clean( superscript ) ] )
 
 		chapters = books.setdefault( BOOKS.get( book, book ), [] )
 		while len( chapters ) < chapter:
 			chapters.append( [] )
 		verses = chapters[ chapter - 1 ]
 		if ( book, chapter, verse ) in JOIN_TO_PREVIOUS:
-			verses[ -1 ] = verses[ -1 ] + ' ' + text
+			verses[ -1 ] = verses[ -1 ] + verse_words
 			continue
 		if len( verses ) != verse - 1:
 			raise ValueError( f'Unexpected verse {book} {chapter}:{verse}' )
-		verses.append( text )
+		verses.append( verse_words )
 	return books
 
 

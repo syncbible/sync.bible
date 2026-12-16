@@ -122,6 +122,40 @@ p.results {
 	}
 }
 
+.views {
+	display: flex;
+	flex-shrink: 0;
+	margin-left: auto;
+
+	button {
+		background: var(--background);
+		border: 1px solid var(--mid);
+		color: var(--color);
+		cursor: pointer;
+		font: inherit;
+		padding: 4px 10px;
+
+		&:first-child {
+			border-radius: 1em 0 0 1em;
+			border-right: 0;
+		}
+
+		&:last-child {
+			border-radius: 0 1em 1em 0;
+		}
+
+		&[aria-pressed="true"] {
+			background: var(--color);
+			color: var(--background);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+			outline-offset: 1px;
+		}
+	}
+}
+
 // The same as the word tree's. A word's has its own colour.
 .pill {
 	align-items: center;
@@ -187,6 +221,48 @@ p.results {
 		flex: 1 0 auto;
 		height: 100%;
 		width: 100%;
+	}
+}
+
+// Turned by dragging it, rather than scrolled.
+.globe {
+	cursor: grab;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	position: relative;
+	touch-action: none;
+	user-select: none;
+	// Keep the nodes' layers below the header and its search results.
+	z-index: 0;
+
+	&:active {
+		cursor: grabbing;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--mid);
+		outline-offset: -2px;
+	}
+}
+
+.globeLines {
+	height: 100%;
+	left: 0;
+	pointer-events: none;
+	position: absolute;
+	top: 0;
+	width: 100%;
+}
+
+// Only the node can be clicked, not the gaps around it.
+.globeNode {
+	overflow: visible;
+	pointer-events: none;
+	position: absolute;
+
+	[data-node] {
+		pointer-events: auto;
 	}
 }
 

@@ -72,10 +72,20 @@ export function readOpened( search ) {
 }
 
 /**
- * @param {Array} opened What's open, as getVerseMap takes it.
- * @return {string} The end of the page's address, which readOpened reads.
+ * @param {string} search The end of the page's address.
+ * @return {boolean} Whether it's for the map in 3D.
  */
-export const writeOpened = ( opened ) =>
+export const readIs3d = ( search ) =>
+	new URLSearchParams( search ).get( 'view' ) === '3d';
+
+/**
+ * @param {Array}    opened         What's open, as getVerseMap takes it.
+ * @param {Object=}  options
+ * @param {boolean=} options.is3d   Whether the map is in 3D.
+ * @return {string} The end of the page's address, which readOpened and readIs3d
+ *                  read.
+ */
+export const writeOpened = ( opened, { is3d = false } = {} ) =>
 	`?open=${ opened
 		.map( ( { id, limit } ) =>
 			encodeURIComponent(
@@ -84,4 +94,4 @@ export const writeOpened = ( opened ) =>
 					: id
 			).replaceAll( '%20', '+' )
 		)
-		.join( ',' ) }`;
+		.join( ',' ) }${ is3d ? '&view=3d' : '' }`;

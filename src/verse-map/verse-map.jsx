@@ -6,7 +6,12 @@ import tinycolor from 'tinycolor2';
 
 // Internal
 import activateOnKey from '../lib/activate-on-key.js';
-import { readOpened, VERSES_STEP, writeOpened } from '../lib/map-address.js';
+import {
+	readIs3d,
+	readOpened,
+	VERSES_STEP,
+	writeOpened,
+} from '../lib/map-address.js';
 import { layoutMap, startLiveLayout } from '../lib/map-layout.js';
 import { indexWords, searchMap } from '../lib/map-search.js';
 import { getReferenceText } from '../lib/reference.js';
@@ -16,6 +21,7 @@ import { getVerseEnglish, shortenWordings } from '../lib/verse-english.js';
 import { getStrongsColor } from '../components/strongs-color.js';
 import RemoveSvg from '../components/svg/remove';
 import AddBox from './add-box';
+import Map3d from './map-3d';
 import { useMapMotion } from './use-map-motion.js';
 import { useNodeDrag } from './use-node-drag.js';
 import styles from './styles.module.scss';
@@ -646,6 +652,9 @@ export default function VerseMap() {
 	const [ address, setAddress ] = useState( () =>
 		readOpened( window.location.search )
 	);
+	const [ is3d, setIs3d ] = useState( () =>
+		readIs3d( window.location.search )
+	);
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
 	// The map since it was changed, or null if it hasn't been: { opened, nodes,
@@ -758,13 +767,26 @@ export default function VerseMap() {
 
 	// Each change can be undone with Back.
 	const changeOpened = ( opened, latest = null ) => {
-		window.history.pushState( null, '', writeOpened( opened ) );
+		window.history.pushState( null, '', writeOpened( opened, { is3d } ) );
 		changeView( { ...changeMap( opened, current, source ), latest } );
+	};
+
+	const changeIs3d = ( value ) => {
+		if ( value === is3d ) {
+			return;
+		}
+		window.history.pushState(
+			null,
+			'',
+			writeOpened( current.opened, { is3d: value } )
+		);
+		setIs3d( value );
 	};
 
 	useEffect( () => {
 		const onPopState = () => {
 			const newAddress = readOpened( window.location.search );
+			setIs3d( readIs3d( window.location.search ) );
 			if ( ! source ) {
 				setAddress( newAddress );
 				return;
@@ -849,6 +871,17 @@ export default function VerseMap() {
 				: 'Nothing is open. Add a verse or word above.';
 	}
 
+	const renderNode = ( node, nodeRef = null ) => (
+		<MapNode
+			key={ node.id }
+			node={ node }
+			entry={ data.dictionary[ node.strongs ] }
+			nodeRef={ nodeRef }
+			onClick={ () => onClickNode( node ) }
+			onMore={ () => onMore( node ) }
+		/>
+	);
+
 	return (
 		<div className={ styles.page }>
 			<header className={ styles.header }>
@@ -879,6 +912,23 @@ export default function VerseMap() {
 						) ) }
 					</ul>
 				) }
+				<div
+					className={ styles.views }
+					role="group"
+					aria-label="How to show the map"
+				>
+					{ [ '2D', '3D' ].map( ( name ) => (
+						<button
+							key={ name }
+							type="button"
+							aria-pressed={ ( name === '3D' ) === is3d }
+							disabled={ ! current }
+							onClick={ () => changeIs3d( name === '3D' ) }
+						>
+							{ name }
+						</button>
+					) ) }
+				</div>
 			</header>
 
 			{ message && (
@@ -887,7 +937,18 @@ export default function VerseMap() {
 				</p>
 			) }
 
-			{ ! message && (
+			{ ! message && is3d && (
+				<Map3d
+					map={ current }
+					getRoom={ getRoom }
+					getColour={ ( { word } ) =>
+						wordColor( places.get( word ).strongs )
+					}
+					renderNode={ renderNode }
+				/>
+			) }
+
+			{ ! message && ! is3d && (
 				<div className={ styles.canvas }>
 					<svg
 						ref={ svgRef }
@@ -950,20 +1011,12 @@ export default function VerseMap() {
 									</text>
 								);
 							} ) }
-						{ current.nodes.map( ( node ) => (
-							<MapNode
-								key={ node.id }
-								node={ node }
-								entry={ data.dictionary[ node.strongs ] }
-								nodeRef={
-									node.id === current.latest
-										? latestRef
-										: null
-								}
-								onClick={ () => onClickNode( node ) }
-								onMore={ () => onMore( node ) }
-							/>
-						) ) }
+						{ current.nodes.map( ( node ) =>
+							renderNode(
+								node,
+								node.id === current.latest ? latestRef : null
+							)
+						) }
 					</svg>
 				</div>
 			) }

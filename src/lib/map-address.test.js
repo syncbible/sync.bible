@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { readOpened, writeOpened } from './map-address.js';
+import { readIs3d, readOpened, writeOpened } from './map-address.js';
 
 const ids = ( search ) => readOpened( search ).opened.map( ( { id } ) => id );
 
@@ -57,4 +57,16 @@ test( "knows the verses that are only in the Hebrew and Greek text's chapters", 
 		'III John.1.15',
 		'Revelation of John.12.18',
 	] );
+} );
+
+test( 'the address says whether the map is in 3D', () => {
+	const opened = [ { id: 'John.3.16', limit: 40 } ];
+	assert.equal(
+		writeOpened( opened, { is3d: true } ),
+		'?open=John.3.16&view=3d'
+	);
+	assert.equal( writeOpened( opened ), '?open=John.3.16' );
+	assert.equal( readIs3d( '?open=John.3.16&view=3d' ), true );
+	assert.equal( readIs3d( '?open=John.3.16' ), false );
+	assert.deepEqual( ids( '?open=John.3.16&view=3d' ), [ 'John.3.16' ] );
 } );

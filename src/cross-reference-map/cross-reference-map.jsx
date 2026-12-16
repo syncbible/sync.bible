@@ -1,36 +1,62 @@
 // External
 import classnames from 'classnames';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
 import {
+	getAllLinks,
 	getBookSpans,
 	getLinks,
 	getPassageAddress,
 	getVerseName,
 	readMapAddress,
 } from '../lib/cross-reference-map.js';
+import { getMapSearch } from '../lib/cross-reference-map-address.js';
 import { getReferencePosition } from '../lib/cross-references.js';
+import AllArcs from './all-arcs.jsx';
 import Arcs from './arcs.jsx';
 import styles from './styles.module.scss';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
 
+// Every link in the Bible, by which testaments it's in.
+const groupLinks = ( links ) => [
+	{
+		title: 'Within the Old Testament',
+		className: styles.old,
+		color: '--old',
+		links: links.filter( ( { to } ) => to < NEW_TESTAMENT ),
+	},
+	{
+		title: 'Within the New Testament',
+		className: styles.new,
+		color: '--new',
+		links: links.filter( ( { from } ) => from >= NEW_TESTAMENT ),
+	},
+	{
+		title: 'Between the testaments',
+		className: styles.between,
+		color: '--between',
+		links: links.filter(
+			( { from, to } ) => from < NEW_TESTAMENT && to >= NEW_TESTAMENT
+		),
+	},
+];
+
 export default function CrossReferenceMap() {
-	const [ { reference, versions } ] = useState( () =>
-		readMapAddress( window.location.search )
+	const [ search, setSearch ] = useState( window.location.search );
+	const { reference, versions, isAll } = useMemo(
+		() => readMapAddress( search ),
+		[ search ]
 	);
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
 	// The link that's hovered or focused, in the arcs or the list.
 	const [ active, setActive ] = useState( null );
+	const verseRef = useRef();
 	const name = reference && getVerseName( reference );
 
 	useEffect( () => {
-		if ( ! name ) {
-			return;
-		}
-		document.title = `${ name } · Cross reference map · sync.bible`;
 		fetch( '../data/crossReferences.json' )
 			.then( ( response ) => {
 				if ( ! response.ok ) {
@@ -40,24 +66,73 @@ export default function CrossReferenceMap() {
 			} )
 			.then( setData )
 			.catch( () => setError( "Couldn't load the cross references" ) );
-	}, [ name ] );
+	}, [] );
+
+	useEffect( () => {
+		document.title = [
+			isAll ? 'The whole Bible' : name,
+			'Cross reference map',
+			'sync.bible',
+		]
+			.filter( Boolean )
+			.join( ' · ' );
+	}, [ isAll, name ] );
+
+	// Back and forward.
+	useEffect( () => {
+		const onPopState = () => {
+			setActive( null );
+			setSearch( window.location.search );
+		};
+		window.addEventListener( 'popstate', onPopState );
+		return () => window.removeEventListener( 'popstate', onPopState );
+	}, [] );
+
+	const go = ( newSearch ) => {
+		window.history.pushState( null, '', newSearch );
+		setActive( null );
+		setSearch( newSearch );
+	};
+
+	const onGo = ( event ) => {
+		// Leave opening in a new tab or window to the browser.
+		if (
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		) {
+			return;
+		}
+		event.preventDefault();
+		go( event.currentTarget.getAttribute( 'href' ) );
+		// The link that was clicked goes, so don't lose the keyboard's place.
+		verseRef.current.focus();
+	};
 
 	const links = useMemo(
-		() => data && getLinks( reference, data ),
-		[ data, reference ]
+		() => data && reference && ! isAll && getLinks( reference, data ),
+		[ data, reference, isAll ]
 	);
+	const groups = useMemo(
+		() => data && isAll && groupLinks( getAllLinks( data ) ),
+		[ data, isAll ]
+	);
+	const count = groups
+		? groups.reduce( ( total, group ) => total + group.links.length, 0 )
+		: links?.length;
 
 	const getMessage = () => {
-		if ( ! reference ) {
+		if ( ! reference && ! isAll ) {
 			return 'Choose a verse number in sync.bible, then Cross reference map, to see where it’s linked to.';
 		}
 		if ( error ) {
 			return error;
 		}
-		if ( ! links ) {
+		if ( ! data ) {
 			return 'Loading…';
 		}
-		return links.length ? null : 'No cross references';
+		return count ? null : 'No cross references';
 	};
 	const message = getMessage();
 
@@ -72,10 +147,7 @@ export default function CrossReferenceMap() {
 					{ listed.map( ( link ) => (
 						<li key={ link.id }>
 							<a
-								href={ getPassageAddress(
-									link.reference,
-									versions
-								) }
+								href={ getMapSearch( link.reference, versions ) }
 								className={ classnames(
 									active === link.id && styles.active
 								) }
@@ -83,6 +155,7 @@ export default function CrossReferenceMap() {
 								onPointerLeave={ () => setActive( null ) }
 								onFocus={ () => setActive( link.id ) }
 								onBlur={ () => setActive( null ) }
+								onClick={ onGo }
 							>
 								{ getVerseName( link.reference ) }
 							</a>
@@ -99,15 +172,32 @@ export default function CrossReferenceMap() {
 					<img src="../syncbible.svg" alt="sync.bible" />
 				</a>
 				<h1 className={ styles.title }>Cross reference map</h1>
-				{ reference && (
-					<a href={ getPassageAddress( reference, versions ) }>
+				{ isAll && <span>The whole Bible</span> }
+				{ reference && ! isAll && (
+					<a
+						ref={ verseRef }
+						className={ styles.verse }
+						href={ getPassageAddress( reference, versions ) }
+						title="Open in sync.bible"
+					>
 						{ name }
 					</a>
 				) }
-				{ links?.length > 0 && (
+				{ ( reference || ! isAll ) && (
+					<button
+						type="button"
+						className={ styles.button }
+						onClick={ () =>
+							go( getMapSearch( reference, versions, ! isAll ) )
+						}
+					>
+						{ isAll ? `Show ${ name }` : 'Show all' }
+					</button>
+				) }
+				{ count > 0 && (
 					<span className={ styles.count }>
-						{ links.length }{ ' ' }
-						{ links.length === 1 ? 'reference' : 'references' }
+						{ count.toLocaleString( 'en' ) }{ ' ' }
+						{ count === 1 ? 'reference' : 'references' }
 					</span>
 				) }
 			</header>
@@ -120,9 +210,10 @@ export default function CrossReferenceMap() {
 						versions={ versions }
 						active={ active }
 						setActive={ setActive }
+						onGo={ onGo }
 					/>
 					{ /* Also the key to the arcs' colours. */ }
-					<div className={ styles.lists }>
+					<div key={ search } className={ styles.lists }>
 						{ renderList(
 							'Old Testament',
 							styles.old,
@@ -138,6 +229,23 @@ export default function CrossReferenceMap() {
 							)
 						) }
 					</div>
+				</>
+			) }
+			{ groups && (
+				<>
+					<AllArcs groups={ groups } />
+					<ul className={ styles.key }>
+						{ groups.map( ( group ) => (
+							<li
+								key={ group.color }
+								className={ group.className }
+							>
+								<span className={ styles.swatch } />
+								{ group.title } (
+								{ group.links.length.toLocaleString( 'en' ) })
+							</li>
+						) ) }
+					</ul>
 				</>
 			) }
 		</div>

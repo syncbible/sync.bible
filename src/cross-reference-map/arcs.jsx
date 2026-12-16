@@ -1,26 +1,17 @@
 // External
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 
 // Internal
-import {
-	chooseLabels,
-	getBookSpans,
-	getPassageAddress,
-	getVerseName,
-	VERSE_COUNT,
-} from '../lib/cross-reference-map.js';
+import { getVerseName } from '../lib/cross-reference-map.js';
+import { getMapSearch } from '../lib/cross-reference-map-address.js';
+import Books from './books.jsx';
+import { BOOKS, getScale, useSize } from './layout.js';
 import styles from './styles.module.scss';
 
-const BOOKS = getBookSpans();
-const MARGIN = 16;
 // Room above the arcs for the name of the one that's hovered.
 const TOP = 32;
-// Room below the books for their names, which are on their side.
-const LABEL_SPACE = 170;
-const LABEL_GAP = 16;
-const BAND_HEIGHT = 10;
 // So that links within a chapter still stand up from the line.
 const MIN_RISE = 14;
 // Half the widest name, to keep it within the page.
@@ -33,27 +24,17 @@ export default function Arcs( {
 	versions,
 	active,
 	setActive,
+	onGo,
 } ) {
 	const svgRef = useRef();
-	const [ size, setSize ] = useState( null );
-
-	useLayoutEffect( () => {
-		const svg = svgRef.current;
-		const measure = () =>
-			setSize( { width: svg.clientWidth, height: svg.clientHeight } );
-		measure();
-		const observer = new ResizeObserver( measure );
-		observer.observe( svg );
-		return () => observer.disconnect();
-	}, [] );
+	const size = useSize( svgRef );
 
 	const layout = useMemo( () => {
 		if ( ! size ) {
 			return null;
 		}
-		const width = Math.max( size.width - MARGIN * 2, 0 );
-		const line = Math.max( size.height - LABEL_SPACE, TOP + MIN_RISE );
-		const toX = ( place ) => MARGIN + ( place / VERSE_COUNT ) * width;
+		const scale = getScale( size, TOP + MIN_RISE );
+		const { line, toX } = scale;
 		const from = toX( position + 0.5 );
 		const furthest = Math.max(
 			...links.map( ( link ) => Math.abs( link.position - position ) )
@@ -76,30 +57,12 @@ export default function Arcs( {
 			};
 		} );
 
-		const books = BOOKS.map( ( span ) => ( {
-			...span,
-			x: toX( span.start ),
-			width: toX( span.end ) - toX( span.start ),
-			count: links.filter(
-				( link ) =>
-					link.position >= span.start && link.position < span.end
-			).length,
-			isOwn: position >= span.start && position < span.end,
-		} ) );
-		const labels = chooseLabels(
-			books
-				.filter( ( { count, isOwn } ) => count || isOwn )
-				.map( ( book ) => ( {
-					...book,
-					x: book.x + book.width / 2 - MARGIN,
-					// The verse's own book always has a label.
-					count: book.isOwn ? Infinity : book.count,
-					links: book.count,
-				} ) ),
-			width,
-			LABEL_GAP
-		);
-		return { arcs, books, labels, line, from };
+		return {
+			arcs,
+			scale,
+			from,
+			positions: links.map( ( link ) => link.position ),
+		};
 	}, [ size, links, position ] );
 
 	const activeArc = layout?.arcs.find( ( { id } ) => id === active );
@@ -108,7 +71,7 @@ export default function Arcs( {
 	const renderArc = ( arc ) => (
 		<a
 			key={ arc.id }
-			href={ getPassageAddress( arc.reference, versions ) }
+			href={ getMapSearch( arc.reference, versions ) }
 			className={ classnames(
 				styles.arc,
 				arc.isNew ? styles.new : styles.old,
@@ -128,12 +91,14 @@ export default function Arcs( {
 				if ( active !== arc.id ) {
 					event.preventDefault();
 					setActive( arc.id );
+				} else {
+					onGo( event );
 				}
 			} }
 		>
 			<path className={ styles.target } d={ arc.path } />
 			<path className={ styles.line } d={ arc.path } />
-			<circle cx={ arc.to } cy={ layout.line } r={ 4 } />
+			<circle cx={ arc.to } cy={ layout.scale.line } r={ 4 } />
 		</a>
 	);
 
@@ -141,56 +106,17 @@ export default function Arcs( {
 		<svg ref={ svgRef } className={ styles.arcs } aria-hidden="true">
 			{ layout && (
 				<>
-					{ layout.books.map( ( book, index ) => (
-						<rect
-							key={ book.book }
-							className={ classnames(
-								styles.book,
-								index % 2 && styles.alternate,
-								book.isOwn && styles.ownBook
-							) }
-							x={ book.x }
-							y={ layout.line }
-							width={ book.width }
-							height={ BAND_HEIGHT }
-						>
-							<title>{ book.book }</title>
-						</rect>
-					) ) }
-					{ layout.labels.map( ( label ) => {
-						const x = label.labelX + MARGIN;
-						const top = layout.line + BAND_HEIGHT;
-						return (
-							<g
-								key={ label.book }
-								className={ classnames(
-									styles.label,
-									label.isOwn && styles.ownLabel
-								) }
-							>
-								<path
-									d={ `M${ label.x + MARGIN },${
-										top + 2
-									} L${ x },${ top + 18 }` }
-								/>
-								<text
-									transform={ `translate(${ x },${
-										top + 22
-									}) rotate(-90)` }
-									textAnchor="end"
-									dominantBaseline="central"
-								>
-									{ label.book }
-									{ label.links > 0 && ` (${ label.links })` }
-								</text>
-							</g>
-						);
-					} ) }
+					<Books
+						scale={ layout.scale }
+						width={ size.width }
+						positions={ layout.positions }
+						own={ position }
+					/>
 					{ layout.arcs.map( renderArc ) }
 					<circle
 						className={ styles.own }
 						cx={ layout.from }
-						cy={ layout.line }
+						cy={ layout.scale.line }
 						r={ 6 }
 					/>
 					{ activeArc && (
@@ -221,4 +147,6 @@ Arcs.propTypes = {
 	versions: PropTypes.arrayOf( PropTypes.string ).isRequired,
 	active: PropTypes.string,
 	setActive: PropTypes.func.isRequired,
+	// Called with the click on a link to another verse's map.
+	onGo: PropTypes.func.isRequired,
 };

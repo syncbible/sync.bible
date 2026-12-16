@@ -81,7 +81,8 @@
 
 .verse,
 .label,
-.fanLabel {
+.verseLabel,
+.count {
 	fill: var(--color);
 	paint-order: stroke;
 	stroke: var(--background);
@@ -97,7 +98,17 @@
 	stroke-width: 4px;
 }
 
-.fanLabel {
+.verseNode {
+	fill: var(--color-dimmed);
+}
+
+.count {
+	fill: var(--color-dimmed);
+	font-size: 12px;
+	stroke-width: 4px;
+}
+
+.verseLabel {
 	font-size: 14px;
 	stroke-width: 4px;
 }
@@ -123,5 +134,10 @@
 
 	&:focus-visible {
 		outline: none;
+	}
+
+	// A verse's node is the same colour as the edge that shows it's open.
+	&[aria-expanded="true"] .verseNode {
+		fill: var(--background);
 	}
 }

@@ -91,6 +91,12 @@ body {
   font-style: italic;
 }
 
+/* Quotations of other scripture, as marked in the REV. */
+.root .quote,
+.quote {
+  font-weight: bold;
+}
+
 /* spin the loading logo*/
 .loading-logo {
     -webkit-animation:spin 4s linear infinite;

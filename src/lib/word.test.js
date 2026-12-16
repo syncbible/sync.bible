@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getLinkedWords } from './word.js';
+import { getLinkedWords, isValidWord } from './word.js';
 
 const families = {
 	G1: { compare: [ 'G25' ] },
@@ -44,4 +44,10 @@ test( 'getLinkedWords gives an empty list when there are none', () => {
 
 test( 'getLinkedWords gives an empty list before the data has loaded', () => {
 	assert.deepEqual( getLinkedWords( 'G25', undefined, 'compare' ), [] );
+} );
+
+test( 'isValidWord leaves out labels, so tapping them opens nothing', () => {
+	assert.equal( isValidWord( 'added' ), false );
+	assert.equal( isValidWord( 'quote' ), false );
+	assert.equal( isValidWord( 'H430' ), true );
 } );

@@ -9031,6 +9031,12 @@ bible.Data.supportedVersions = {
 		language: 'es',
 		tongue: 'es',
 	},
+	SpaRV1909: {
+		code: 'RV9',
+		name: 'La Santa Biblia Reina-Valera (1909) - older copy',
+		language: 'es',
+		tongue: 'es',
+	},
 	SpaRV1865: {
 		code: 'RV',
 		name: 'La Santa Biblia Reina-Valera (1865) con arreglos ortográficos',
@@ -10617,6 +10623,12 @@ bible.Data.supportedVersions = {
 		tongue: 'et',
 		name: 'Gamo - Ooratha Caaqo Maxaafa Gamoththo',
 	},
+	gmv2011eb: {
+		code: 'GME',
+		language: 'gmv',
+		tongue: 'et',
+		name: 'Gamo - ኦራꬃ ጫቆ ማፃፋ ጋሞꬆ',
+	},
 	gmvggm2017eb: {
 		code: 'GGM',
 		language: 'gmv',
@@ -10851,7 +10863,7 @@ bible.Data.supportedVersions = {
 	grcbyz1904eb: {
 		code: 'GRC',
 		language: 'grc',
-		tongue: 'gr',
+		tongue: 'grc',
 		name: 'Ελληνικά (Ancient Greek) - Η Καινή Διαθήκη',
 	},
 	grcrp2018eb: {
@@ -12518,7 +12530,6 @@ bible.Data.supportedVersions = {
 	},
 	spapddpt2022eb: {
 		code: 'SPA',
-		strongs: true,
 		language: 'es',
 		tongue: 'mx',
 		name: 'Español (Spanish - Palabra de Dios para ti',
@@ -15959,6 +15970,12 @@ bible.Data.supportedVersions = {
 		tongue: 'sn',
 		name: 'Wolof - Kàddug Yàlla',
 	},
+	wol2020KYGeb: {
+		code: 'KY2',
+		language: 'wol',
+		tongue: 'sn',
+		name: 'Wolof - Kàddug Yàlla gi (2020)',
+	},
 	wol2010eb: {
 		code: 'WOL',
 		language: 'wol',
@@ -16154,28 +16171,24 @@ bible.Data.supportedVersions = {
 	},
 	sparvg2010eb: {
 		code: 'RVG',
-		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia Reina Valera Gómez',
 	},
 	spablm2022eb: {
 		code: 'BLM',
-		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia libre para el mundo',
 	},
 	spavbl2018eb: {
 		code: 'VBL',
-		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Versión Biblia Libre',
 	},
 	spav1602peb: {
 		code: 'SBP',
-		strongs: true,
 		language: 'es',
 		tongue: 'es',
 		name: 'Español (Spanish) - Santa Biblia Valera 1602 Purificada',
@@ -16549,7 +16562,7 @@ bible.Data.supportedVersions = {
 	rmyvlakh2023eb: {
 		code: 'RMV',
 		language: 'rmy',
-		tongue: 'ua',
+		tongue: 'uk',
 		name: 'Romani - Библия пэ влахицко романи шыб',
 	},
 	rmylovari2021eb: {
@@ -16561,7 +16574,7 @@ bible.Data.supportedVersions = {
 	rmn2021eb: {
 		code: 'RMN',
 		language: 'rmn',
-		tongue: 'ua',
+		tongue: 'uk',
 		name: 'Romani (Romani, Balkan) - Библия опэр крымски романи чиб',
 	},
 	rmczrb2021eb: {
@@ -16573,7 +16586,7 @@ bible.Data.supportedVersions = {
 	rmyservi2021eb: {
 		code: 'RMS',
 		language: 'rmy',
-		tongue: 'ua',
+		tongue: 'uk',
 		name: 'Romani (Romani, Vlax) - Библия пы сэрвицко ромско чиб',
 	},
 	ukr1871eb: {
@@ -16597,7 +16610,7 @@ bible.Data.supportedVersions = {
 	ukronpu2022eb: {
 		code: 'UKO',
 		language: 'ukr',
-		tongue: 'ua',
+		tongue: 'uk',
 		name: 'Українська (Ukrainian) - Бібліка ® Відкрита Новий Переклад Українською',
 	},
 	engaoi2021eb: {
@@ -16839,12 +16852,6 @@ bible.Data.supportedVersions = {
 		language: 'en',
 		tongue: 'en',
 		name: 'English - World English Bible with Deuterocanon',
-	},
-	engwmb2025eb: {
-		code: 'WMB',
-		language: 'en',
-		tongue: 'en',
-		name: 'English - World Messianic Bible',
 	},
 	gwi2010eb: {
 		code: 'GWI',

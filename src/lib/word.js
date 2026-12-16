@@ -13,9 +13,13 @@ export const getFamily = ( strongsNumber, strongsObjectWithFamilies ) => {
 	}
 };
 
+// Labels on words that aren't Strong's numbers: words the translators added,
+// and quotations of other scripture (in the REV).
+export const WORD_LABELS = [ 'added', 'quote' ];
+
 export function isValidWord( strongsNumber ) {
 	return (
-		strongsNumber !== 'added' &&
+		! WORD_LABELS.includes( strongsNumber ) &&
 		strongsNumber !== 'divineName' &&
 		strongsNumber !== 'G3588'
 	);

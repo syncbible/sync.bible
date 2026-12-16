@@ -1,17 +1,15 @@
 // External
+import memoize from 'lodash/memoize.js';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
 import bible from '../data/bible.js';
 import activateOnKey from '../lib/activate-on-key.js';
+import { layoutMap } from '../lib/map-layout.js';
 import { getReferenceFromString, getReferenceText } from '../lib/reference.js';
 import stripPointing from '../lib/strip-pointing.js';
-import {
-	getFanSectors,
-	getVerseNodes,
-	getWordVerses,
-} from '../lib/verse-map.js';
+import { getVerseId, getVerseMap, getWordVerses } from '../lib/verse-map.js';
 import { getStrongsColor } from '../components/strongs-color.js';
 import styles from './styles.module.scss';
 
@@ -25,22 +23,17 @@ const LETTER_WIDTH = 10;
 const LABEL_GAP = 10;
 // Far enough out for the words to be clear of the verse at the centre.
 const MIN_RADIUS = 170;
-// Room outside the ring for the labels.
-const MARGIN = 100;
+// Room around the edge of the map.
+const MARGIN = 40;
 const NODE_RADIUS = 10;
 // The least a drawing is shrunk before it scrolls, so that it can be read.
 const MIN_SCALE = 0.65;
 
 // How many of a word's verses to show at first, and to add each time.
 const VERSES_STEP = 40;
-// From the ring to the first row of verses, clear of the words' labels.
-const FAN_GAP = 120;
-const MAX_FAN_ANGLE = ( 2 * Math.PI ) / 3;
-// Verses stay this far out from the word, clear of its neighbours' labels.
-const FAN_CLEARANCE = 60;
-const FAN_SPACING = 26;
-const FAN_LETTER_WIDTH = 8;
-const FAN_NODE_RADIUS = 5;
+const VERSE_LETTER_WIDTH = 7.5;
+const VERSE_RADIUS = 6;
+const ROOT_LETTER_WIDTH = 11;
 
 // Chapters with one more verse in the Hebrew and Greek text than in the list
 // of verses.
@@ -63,10 +56,8 @@ const readUrl = () => {
 	return verse >= 1 && verse <= count ? reference : null;
 };
 
-const writeUrl = ( { book, chapter, verse } ) =>
-	`?${ new URLSearchParams( {
-		verse: `${ book }.${ chapter }.${ verse }`,
-	} ) }`;
+const writeUrl = ( reference ) =>
+	`?${ new URLSearchParams( { verse: getVerseId( reference ) } ) }`;
 
 const fetchJson = async ( path ) => {
 	const response = await fetch( `../${ path }.json` );
@@ -80,129 +71,180 @@ const numbersTo = ( count = 0 ) =>
 	Array.from( { length: count }, ( _, index ) => index + 1 );
 
 // In a ring around the verse, clockwise from the top.
-const layoutRing = ( nodes ) => {
-	const gaps = nodes.map( ( { forms }, index ) => {
-		const next = nodes[ ( index + 1 ) % nodes.length ];
+const layoutRing = ( words ) => {
+	const gaps = words.map( ( { forms }, index ) => {
+		const next = words[ ( index + 1 ) % words.length ];
 		const letters = forms[ 0 ].length + next.forms[ 0 ].length;
 		return ( letters / 2 ) * LETTER_WIDTH + LABEL_GAP;
 	} );
 	const radius = Math.max(
 		MIN_RADIUS,
-		( nodes.length * Math.max( WORD_GAP, ...gaps ) ) / ( 2 * Math.PI )
+		( words.length * Math.max( WORD_GAP, ...gaps ) ) / ( 2 * Math.PI )
 	);
+	return words.map( ( word, index ) => {
+		const angle = ( index / words.length ) * 2 * Math.PI - Math.PI / 2;
+		const y = radius * Math.sin( angle );
+		return { ...word, x: radius * Math.cos( angle ), y, isAbove: y <= 0 };
+	} );
+};
+
+// The room a node and its label take up, around where the node is.
+const getRoom = ( { type, label, forms, isAbove } ) => {
+	if ( type === 'root' ) {
+		return {
+			width: label.length * ROOT_LETTER_WIDTH,
+			top: -16,
+			bottom: 16,
+		};
+	}
+	if ( type === 'word' ) {
+		return {
+			width: Math.max( 60, forms[ 0 ].length * LETTER_WIDTH ),
+			top: isAbove ? -52 : -12,
+			bottom: isAbove ? 12 : 52,
+		};
+	}
 	return {
-		radius,
-		placed: nodes.map( ( node, index ) => {
-			const angle = ( index / nodes.length ) * 2 * Math.PI - Math.PI / 2;
-			return {
-				...node,
-				x: radius * Math.cos( angle ),
-				y: radius * Math.sin( angle ),
-			};
-		} ),
+		width: label.length * VERSE_LETTER_WIDTH,
+		top: isAbove ? -26 : -8,
+		bottom: isAbove ? 8 : 26,
 	};
 };
 
-const getAngle = ( { x, y } ) => Math.atan2( y, x );
-
-// What to show for a word: its verses, and a button if there are more.
-const getFanItems = ( found, limit ) => {
-	const items = found.slice( 0, limit ).map( ( reference ) => ( {
-		label:
-			getReferenceText( reference ) +
-			( reference.count > 1 ? ` ×${ reference.count }` : '' ),
-		reference,
+// The map's nodes and lines, with what to show for each.
+const getContents = ( { root, opened, getVerse, getVerses } ) => {
+	const map = getVerseMap( { root, opened, getVerse, getVerses } );
+	const rootId = getVerseId( root );
+	const nodes = map.nodes.map( ( node ) => {
+		if ( ! node.reference ) {
+			return { ...node, type: 'word' };
+		}
+		return {
+			...node,
+			type: node.id === rootId ? 'root' : 'verse',
+			label: getReferenceText( node.reference ),
+		};
+	} );
+	const edges = map.edges.map( ( { word, verse, count } ) => ( {
+		ends: [ verse, word ],
+		word,
+		count,
 	} ) );
-	const left = found.length - items.length;
-	if ( left ) {
-		items.push( {
-			label: `Show more (${ left.toLocaleString() } left)`,
-			isMore: true,
-		} );
-	} else if ( ! items.length ) {
-		items.push( { label: 'Only in this verse' } );
-	}
-	return items;
+	map.nodes.forEach( ( { id, strongs, isOpen, left } ) => {
+		if ( ! strongs || ! isOpen ) {
+			return;
+		}
+		let extra = null;
+		if ( left ) {
+			extra = {
+				id: `${ id } more`,
+				type: 'more',
+				word: id,
+				label: `Show more (${ left.toLocaleString() } left)`,
+			};
+		} else if ( getVerses( id ).length === 1 ) {
+			extra = {
+				id: `${ id } note`,
+				type: 'note',
+				label: 'Only in this verse',
+			};
+		}
+		if ( extra ) {
+			nodes.push( extra );
+			edges.push( { ends: [ id, extra.id ], word: id } );
+		}
+	} );
+	return { nodes, edges };
 };
 
-// In rows fanning out from a word, away from the centre, in the room it has.
-const layoutFan = ( items, word, ringRadius, room ) => {
-	const middle = getAngle( word );
-	// So that the verses are read left to right, or down the page.
-	const direction = Math.sin( middle ) > Math.cos( middle ) ? -1 : 1;
-	const labelLength =
-		Math.max( ...items.map( ( { label } ) => label.length ) ) *
-			FAN_LETTER_WIDTH +
-		FAN_NODE_RADIUS * 2;
-	const placed = [];
-	let radius = ringRadius + FAN_GAP;
-	while ( placed.length < items.length ) {
-		const halfAngle = Math.min(
-			MAX_FAN_ANGLE / 2,
-			Math.acos( ( ringRadius + FAN_CLEARANCE ) / radius )
-		);
-		const start = middle - Math.min( halfAngle, room.before );
-		const end = middle + Math.min( halfAngle, room.after );
-		const row = items.slice(
-			placed.length,
-			placed.length +
-				Math.max(
-					1,
-					Math.floor( ( ( end - start ) * radius ) / FAN_SPACING )
-				)
-		);
-		// As near to being centred on the word as there's room for.
-		const halfRow = ( row.length * FAN_SPACING ) / radius / 2;
-		const rowMiddle = Math.max(
-			start + halfRow,
-			Math.min( end - halfRow, middle )
-		);
-		row.forEach( ( item, index ) => {
-			const angle =
-				rowMiddle +
-				( direction *
-					( index - ( row.length - 1 ) / 2 ) *
-					FAN_SPACING ) /
-					radius;
-			const cos = Math.cos( angle );
-			const sin = Math.sin( angle );
-			placed.push( {
-				...item,
-				angle: ( angle * 180 ) / Math.PI,
-				isFlipped: cos < -0.001,
-				x: radius * cos,
-				y: radius * sin,
-				endX: ( radius + labelLength ) * cos,
-				endY: ( radius + labelLength ) * sin,
-			} );
-		} );
-		radius += labelLength + FAN_SPACING;
+/**
+ * Find a place for everything on the map.
+ *
+ * @param {Object}  contents The nodes and edges from getContents.
+ * @param {Array=}  previous The nodes that were on the map before, which stay
+ *                           about where they are. None for a new map.
+ * @param {string=} from     The id of the node that was clicked, which new ones
+ *                           spread out from.
+ * @return {Array} The nodes, with { x, y, isAbove }, where isAbove is whether
+ *                 the label goes above the node.
+ */
+const placeNodes = ( { nodes, edges }, previous, from ) => {
+	if ( ! previous ) {
+		const [ root, ...words ] = nodes;
+		return [
+			{ ...root, x: 0, y: 0, isAbove: false },
+			...layoutRing( words ),
+		];
 	}
-	return placed;
+	const places = new Map( previous.map( ( node ) => [ node.id, node ] ) );
+	const added = nodes.filter( ( { id } ) => ! places.has( id ) );
+	const keepPlaces = ( getPlace ) =>
+		nodes.map( ( node ) => {
+			const { x, y, isAbove } = getPlace( node );
+			return { ...node, x, y, isAbove };
+		} );
+	if ( ! added.length ) {
+		return keepPlaces( ( { id } ) => places.get( id ) );
+	}
+
+	// Away from the middle of the map, in a wider arc the more there are.
+	const centre = places.get( from );
+	const outwards = Math.atan2( centre.y, centre.x );
+	const arc = Math.min( 1.5 * Math.PI, added.length * 0.25 );
+	// So that they're in order left to right, or down the page.
+	const direction = Math.sin( outwards ) > Math.cos( outwards ) ? -1 : 1;
+	added.forEach( ( { id }, index ) => {
+		const angle =
+			outwards +
+			direction * ( ( index + 0.5 ) / added.length - 0.5 ) * arc;
+		const distance = 120 + 8 * added.length * ( index % 2 ? 0.6 : 0.3 );
+		places.set( id, {
+			x: centre.x + distance * Math.cos( angle ),
+			y: centre.y + distance * Math.sin( angle ),
+			isAbove: Math.sin( angle ) < 0,
+			isNew: true,
+		} );
+	} );
+	const placed = keepPlaces( ( { id } ) => places.get( id ) );
+	const settled = layoutMap( {
+		nodes: placed.map( ( node ) => ( {
+			id: node.id,
+			x: node.x,
+			y: node.y,
+			...getRoom( node ),
+			isSettled: ! places.get( node.id ).isNew && node.id !== from,
+		} ) ),
+		edges: edges.map( ( { ends } ) => ends ),
+		fixedId: nodes[ 0 ].id,
+	} );
+	return placed.map( ( node ) => ( { ...node, ...settled.get( node.id ) } ) );
 };
 
-// The area to draw: the ring, and any verses fanning out of it.
-const getBounds = ( radius, fan ) => {
-	const edge = radius + MARGIN;
-	const xs = [ -edge, edge, ...fan.map( ( { endX } ) => endX ) ];
-	const ys = [ -edge, edge, ...fan.map( ( { endY } ) => endY ) ];
-	const left = Math.min( ...xs ) - FAN_SPACING;
-	const top = Math.min( ...ys ) - FAN_SPACING;
+// The area to draw.
+const getBounds = ( nodes ) => {
+	const boxes = nodes.map( ( node ) => ( {
+		...getRoom( node ),
+		x: node.x,
+		y: node.y,
+	} ) );
+	const left = Math.min( ...boxes.map( ( { x, width } ) => x - width / 2 ) );
+	const right = Math.max( ...boxes.map( ( { x, width } ) => x + width / 2 ) );
+	const top = Math.min( ...boxes.map( ( box ) => box.y + box.top ) );
+	const bottom = Math.max( ...boxes.map( ( box ) => box.y + box.bottom ) );
 	return {
-		left,
-		top,
-		width: Math.max( ...xs ) + FAN_SPACING - left,
-		height: Math.max( ...ys ) + FAN_SPACING - top,
+		left: left - MARGIN,
+		top: top - MARGIN,
+		width: right - left + 2 * MARGIN,
+		height: bottom - top + 2 * MARGIN,
 	};
 };
 
 const wordColor = ( strongs ) =>
 	getStrongsColor( strongs ? strongs.substring( 1 ) : '' );
 
-const Word = ( { node, entry, isOpen, onToggle } ) => {
-	const { strongs, forms, count, x, y } = node;
-	const isBelow = y > 0;
-	const drawing = (
+const WordDrawing = ( { node, entry } ) => {
+	const { strongs, forms, isAbove } = node;
+	return (
 		<>
 			<title>
 				{ [
@@ -217,46 +259,25 @@ const Word = ( { node, entry, isOpen, onToggle } ) => {
 			<circle r={ NODE_RADIUS } fill={ wordColor( strongs ) } />
 			<text
 				className={ styles.label }
-				// Outside the ring, clear of the word's line.
-				y={ isBelow ? NODE_RADIUS + 20 : -NODE_RADIUS - 24 }
+				y={ isAbove ? -NODE_RADIUS - 24 : NODE_RADIUS + 20 }
 				textAnchor="middle"
 			>
 				<tspan className={ styles.form } x={ 0 }>
 					{ stripPointing( forms[ 0 ] ) }
 				</tspan>
 				<tspan className={ styles.number } x={ 0 } dy="1.4em">
-					{ [ strongs, count > 1 && `×${ count }` ]
-						.filter( Boolean )
-						.join( ' ' ) }
+					{ strongs }
 				</tspan>
 			</text>
 		</>
 	);
-	const transform = `translate(${ x },${ y })`;
-	return strongs ? (
-		<g
-			className={ styles.node }
-			role="button"
-			tabIndex={ 0 }
-			aria-expanded={ isOpen }
-			transform={ transform }
-			onClick={ onToggle }
-			onKeyDown={ activateOnKey( onToggle ) }
-		>
-			{ drawing }
-		</g>
-	) : (
-		<g transform={ transform }>{ drawing }</g>
-	);
 };
 
-Word.propTypes = {
+WordDrawing.propTypes = {
 	node: PropTypes.shape( {
 		strongs: PropTypes.string,
 		forms: PropTypes.arrayOf( PropTypes.string ).isRequired,
-		count: PropTypes.number.isRequired,
-		x: PropTypes.number.isRequired,
-		y: PropTypes.number.isRequired,
+		isAbove: PropTypes.bool.isRequired,
 	} ).isRequired,
 	// The word in Strong's dictionary.
 	entry: PropTypes.shape( {
@@ -265,92 +286,85 @@ Word.propTypes = {
 		xlit: PropTypes.string,
 		kjv_def: PropTypes.string,
 	} ),
-	// Whether the word's verses are showing.
-	isOpen: PropTypes.bool.isRequired,
-	onToggle: PropTypes.func.isRequired,
 };
 
-// A verse a word is used in, the button for more of them, or a note if there
-// are none.
-const FanItem = ( { item, color, onGoTo, onMore } ) => {
-	const { label, reference, isMore, angle, isFlipped, x, y } = item;
-	const drawing = (
-		<>
-			<circle r={ FAN_NODE_RADIUS } fill={ color } />
+// A word, a verse, the button for more of a word's verses, or a note that it
+// has none.
+const MapNode = ( { node, entry, nodeRef, onClick } ) => {
+	const { type, label, strongs, isOpen, isAbove, x, y } = node;
+	const transform = `translate(${ x },${ y })`;
+	if ( type === 'root' ) {
+		return (
 			<text
-				className={ styles.fanLabel }
-				x={ ( isFlipped ? -1 : 1 ) * FAN_NODE_RADIUS * 2 }
-				textAnchor={ isFlipped ? 'end' : 'start' }
+				className={ styles.verse }
+				transform={ transform }
+				textAnchor="middle"
 				dominantBaseline="central"
 			>
 				{ label }
 			</text>
-		</>
+		);
+	}
+	const drawing =
+		type === 'word' ? (
+			<WordDrawing node={ node } entry={ entry } />
+		) : (
+			<>
+				<circle className={ styles.verseNode } r={ VERSE_RADIUS } />
+				<text
+					className={ styles.verseLabel }
+					y={ isAbove ? -VERSE_RADIUS - 6 : VERSE_RADIUS + 15 }
+					textAnchor="middle"
+				>
+					{ label }
+				</text>
+			</>
+		);
+	// There's no number to look up the verses of some words by.
+	if ( type === 'note' || ( type === 'word' && ! strongs ) ) {
+		return <g transform={ transform }>{ drawing }</g>;
+	}
+	return (
+		<g
+			ref={ nodeRef }
+			className={ styles.node }
+			role="button"
+			tabIndex={ 0 }
+			aria-expanded={ type === 'more' ? undefined : isOpen }
+			transform={ transform }
+			onClick={ onClick }
+			onKeyDown={ activateOnKey( onClick ) }
+		>
+			{ drawing }
+		</g>
 	);
-	const transform = `translate(${ x },${ y }) rotate(${
-		isFlipped ? angle + 180 : angle
-	})`;
-	if ( reference ) {
-		return (
-			<a
-				className={ styles.node }
-				href={ writeUrl( reference ) }
-				transform={ transform }
-				onClick={ ( event ) => {
-					// Leave opening in a new tab or window to the browser.
-					if ( event.metaKey || event.ctrlKey || event.shiftKey ) {
-						return;
-					}
-					event.preventDefault();
-					onGoTo( reference );
-				} }
-			>
-				{ drawing }
-			</a>
-		);
-	}
-	if ( isMore ) {
-		return (
-			<g
-				className={ styles.node }
-				role="button"
-				tabIndex={ 0 }
-				transform={ transform }
-				onClick={ onMore }
-				onKeyDown={ activateOnKey( onMore ) }
-			>
-				{ drawing }
-			</g>
-		);
-	}
-	return <g transform={ transform }>{ drawing }</g>;
 };
 
-FanItem.propTypes = {
-	item: PropTypes.shape( {
-		label: PropTypes.string.isRequired,
-		reference: PropTypes.object,
-		isMore: PropTypes.bool,
-		angle: PropTypes.number.isRequired,
-		isFlipped: PropTypes.bool.isRequired,
+MapNode.propTypes = {
+	node: PropTypes.shape( {
+		type: PropTypes.oneOf( [ 'root', 'word', 'verse', 'more', 'note' ] )
+			.isRequired,
+		label: PropTypes.string,
+		strongs: PropTypes.string,
+		isOpen: PropTypes.bool,
+		isAbove: PropTypes.bool.isRequired,
 		x: PropTypes.number.isRequired,
 		y: PropTypes.number.isRequired,
 	} ).isRequired,
-	color: PropTypes.string,
-	onGoTo: PropTypes.func.isRequired,
-	onMore: PropTypes.func.isRequired,
+	entry: PropTypes.object,
+	nodeRef: PropTypes.object,
+	onClick: PropTypes.func.isRequired,
 };
 
 export default function VerseMap() {
 	const [ reference, setReference ] = useState( readUrl );
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
-	// The words whose verses are showing, each { strongs, verses, limit }, where
-	// limit is how many of them to show.
-	const [ openWords, setOpenWords ] = useState( [] );
-	// The last word to be opened or have more verses shown.
-	const [ latestWord, setLatestWord ] = useState( null );
-	const fanRef = useRef( null );
+	// What's been opened since the map was started, or null if nothing has:
+	// { opened, nodes, edges, latest }, where opened is as getVerseMap takes it
+	// and latest is the id of the node that was last opened.
+	const [ view, setView ] = useState( null );
+	const latestRef = useRef( null );
 
 	useEffect( () => {
 		Promise.all( [
@@ -366,7 +380,7 @@ export default function VerseMap() {
 	useEffect( () => {
 		const onPopState = () => {
 			setReference( readUrl() );
-			setOpenWords( [] );
+			setView( null );
 		};
 		window.addEventListener( 'popstate', onPopState );
 		return () => window.removeEventListener( 'popstate', onPopState );
@@ -375,38 +389,7 @@ export default function VerseMap() {
 	const goTo = ( newReference ) => {
 		window.history.pushState( null, '', writeUrl( newReference ) );
 		setReference( newReference );
-		setOpenWords( [] );
-	};
-
-	const toggleWord = ( strongs ) => {
-		if ( openWords.some( ( word ) => word.strongs === strongs ) ) {
-			setOpenWords(
-				openWords.filter( ( word ) => word.strongs !== strongs )
-			);
-			setLatestWord( null );
-			return;
-		}
-		// The verse at the centre is left out, as it's already on the map.
-		const verses = getWordVerses( data.text, strongs ).filter(
-			( found ) =>
-				getReferenceText( found ) !== getReferenceText( reference )
-		);
-		setOpenWords( [
-			...openWords,
-			{ strongs, verses, limit: VERSES_STEP },
-		] );
-		setLatestWord( strongs );
-	};
-
-	const showMore = ( strongs ) => {
-		setOpenWords(
-			openWords.map( ( word ) =>
-				word.strongs === strongs
-					? { ...word, limit: word.limit + VERSES_STEP }
-					: word
-			)
-		);
-		setLatestWord( strongs );
+		setView( null );
 	};
 
 	const { book = '', chapter = '', verse = '' } = reference || {};
@@ -417,53 +400,83 @@ export default function VerseMap() {
 		document.title = `${ title || 'Verse map' } · sync.bible`;
 	}, [ title ] );
 
-	const ring = useMemo( () => {
-		if ( ! data || ! reference ) {
+	const source = useMemo(
+		() =>
+			data && {
+				getVerse: ( { book: name, chapter: c, verse: v } ) =>
+					data.text[ name ]?.[ c - 1 ]?.[ v - 1 ],
+				getVerses: memoize( ( strongs ) =>
+					getWordVerses( data.text, strongs )
+				),
+			},
+		[ data ]
+	);
+
+	// The verse on its own, with its words around it.
+	const start = useMemo( () => {
+		if ( ! source || ! reference ) {
 			return null;
 		}
-		return layoutRing(
-			getVerseNodes(
-				data.text[ reference.book ]?.[ reference.chapter - 1 ]?.[
-					reference.verse - 1
-				]
-			)
-		);
-	}, [ data, reference ] );
+		const contents = getContents( {
+			root: reference,
+			opened: [],
+			...source,
+		} );
+		return {
+			opened: [],
+			nodes: placeNodes( contents ),
+			edges: contents.edges,
+			latest: null,
+		};
+	}, [ source, reference ] );
+	const current = view || start;
 
-	// The verses fanning out from each open word.
-	const fans = useMemo( () => {
-		if ( ! ring ) {
-			return [];
-		}
-		const words = openWords.map( ( { strongs } ) =>
-			ring.placed.find( ( node ) => node.strongs === strongs )
-		);
-		const sectors = getFanSectors( words.map( getAngle ) );
-		return openWords.map(
-			( { strongs, verses: found, limit }, index ) => ( {
-				strongs,
-				word: words[ index ],
-				items: layoutFan(
-					getFanItems( found, limit ),
-					words[ index ],
-					ring.radius,
-					sectors[ index ]
+	const changeOpened = ( opened, from, latest ) => {
+		const contents = getContents( { root: reference, opened, ...source } );
+		setView( {
+			opened,
+			nodes: placeNodes( contents, current.nodes, from ),
+			edges: contents.edges,
+			latest,
+		} );
+	};
+
+	const onClickNode = ( { id, type, word, isOpen } ) => {
+		if ( type === 'more' ) {
+			changeOpened(
+				current.opened.map( ( item ) =>
+					item.id === word
+						? { ...item, limit: item.limit + VERSES_STEP }
+						: item
 				),
-			} )
-		);
-	}, [ ring, openWords ] );
+				word,
+				word
+			);
+			return;
+		}
+		const others = current.opened.filter( ( item ) => item.id !== id );
+		if ( ! isOpen ) {
+			changeOpened( [ ...others, { id, limit: VERSES_STEP } ], id, id );
+		} else if ( others.length ) {
+			changeOpened( others, id, null );
+		} else {
+			setView( null );
+		}
+	};
 
-	// The verses can be out of view when the map is too big for the screen.
+	// What was opened can be out of view when the map is too big for the
+	// screen.
 	useEffect( () => {
-		fanRef.current?.scrollIntoView( { block: 'center', inline: 'center' } );
-	}, [ fans ] );
+		latestRef.current?.scrollIntoView( {
+			block: 'center',
+			inline: 'center',
+		} );
+	}, [ view ] );
 
-	const bounds =
-		ring &&
-		getBounds(
-			ring.radius,
-			fans.flatMap( ( { items } ) => items )
-		);
+	const bounds = current && getBounds( current.nodes );
+	const places = new Map(
+		current?.nodes.map( ( node ) => [ node.id, node ] )
+	);
 
 	let message = null;
 	if ( error ) {
@@ -472,7 +485,7 @@ export default function VerseMap() {
 		message = "There's no such verse. Choose one above.";
 	} else if ( ! data ) {
 		message = 'Loading…';
-	} else if ( ! ring.placed.length ) {
+	} else if ( current.nodes.length === 1 ) {
 		message = `${ title } isn't in this Hebrew and Greek text.`;
 	}
 
@@ -558,64 +571,55 @@ export default function VerseMap() {
 						} }
 					>
 						<g className={ styles.edges }>
-							{ ring.placed.map( ( { id, strongs, x, y } ) => (
-								<line
-									key={ id }
-									x2={ x }
-									y2={ y }
-									stroke={ wordColor( strongs ) }
-								/>
-							) ) }
-							{ fans.map( ( { strongs, word, items } ) =>
-								items.map( ( { label, x, y } ) => (
+							{ current.edges.map( ( { ends, word } ) => {
+								const [ from, to ] = ends.map( ( id ) =>
+									places.get( id )
+								);
+								return (
 									<line
-										key={ `${ strongs } ${ label }` }
-										x1={ word.x }
-										y1={ word.y }
-										x2={ x }
-										y2={ y }
-										stroke={ wordColor( strongs ) }
+										key={ ends.join( ' ' ) }
+										x1={ from.x }
+										y1={ from.y }
+										x2={ to.x }
+										y2={ to.y }
+										stroke={ wordColor(
+											places.get( word ).strongs
+										) }
 									/>
-								) )
-							) }
+								);
+							} ) }
 						</g>
-						<text
-							className={ styles.verse }
-							textAnchor="middle"
-							dominantBaseline="central"
-						>
-							{ title }
-						</text>
-						{ ring.placed.map( ( node ) => (
-							<Word
+						{ current.edges
+							.filter( ( { count } ) => count > 1 )
+							.map( ( { ends, count } ) => {
+								const [ from, to ] = ends.map( ( id ) =>
+									places.get( id )
+								);
+								return (
+									<text
+										key={ ends.join( ' ' ) }
+										className={ styles.count }
+										x={ ( from.x + to.x ) / 2 }
+										y={ ( from.y + to.y ) / 2 }
+										textAnchor="middle"
+										dominantBaseline="central"
+									>
+										×{ count }
+									</text>
+								);
+							} ) }
+						{ current.nodes.map( ( node ) => (
+							<MapNode
 								key={ node.id }
 								node={ node }
 								entry={ data.dictionary[ node.strongs ] }
-								isOpen={ openWords.some(
-									( { strongs } ) => strongs === node.strongs
-								) }
-								onToggle={ () => toggleWord( node.strongs ) }
+								nodeRef={
+									node.id === current.latest
+										? latestRef
+										: null
+								}
+								onClick={ () => onClickNode( node ) }
 							/>
-						) ) }
-						{ fans.map( ( { strongs, items } ) => (
-							<g
-								key={ strongs }
-								ref={ strongs === latestWord ? fanRef : null }
-							>
-								{ items.map( ( item ) => (
-									<FanItem
-										// The same for each batch, so that the button
-										// keeps the focus.
-										key={
-											item.isMore ? 'more' : item.label
-										}
-										item={ item }
-										color={ wordColor( strongs ) }
-										onGoTo={ goTo }
-										onMore={ () => showMore( strongs ) }
-									/>
-								) ) }
-							</g>
 						) ) }
 					</svg>
 				</div>

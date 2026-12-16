@@ -165,6 +165,7 @@ These can't be made again with the steps above.
 | `original` | The Hebrew is from [morphhb](https://github.com/openscriptures/morphhb) and the Greek is [Tischendorf's 8th edition](https://github.com/morphgnt/tischendorf), without points and accents. How they were combined isn't recorded. Seven Hebrew verses were put back by hand in #57. |
 | `accented` | The same texts, with points and accents. |
 | `BSB` | [bereanbible.com](https://bereanbible.com/). How it was converted isn't recorded. |
+| `REV` | The Revised English Version, used by permission of [Spirit & Truth Fellowship International](https://revbible.com/about). Converted from their JSON export by `scripts/rev-to-json.py`, which says how to get the export and what the conversion leaves out. |
 | `MHL` | Mark Morris's literal translation of the Hebrew, converted from text files by a script that isn't in this repository. |
 | `LC` | The Literal Consistent translation. It isn't a Bible in the usual format, but a list of how to translate each Hebrew and Greek word. |
 | `NMV_strongs`, `NMV_KJV_strongs` | The Persian New Millennium Version, with Strong's numbers matched to it from other Bibles. How these files were made isn't recorded. |

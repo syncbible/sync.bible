@@ -9,6 +9,11 @@ const VENDOR =
 // https://vitejs.dev/config/
 export default defineConfig( {
 	build: {
+		// Older phones: iOS 12 and Android Chrome 64 onwards. Anything older
+		// can't run the app's JavaScript modules at all. Newer syntax is
+		// rewritten for these; missing functions are added by src/polyfills.js.
+		target: [ 'es2017', 'safari12', 'chrome64', 'firefox68', 'edge79' ],
+		cssTarget: [ 'safari12', 'chrome64', 'firefox68', 'edge79' ],
 		rollupOptions: {
 			input: {
 				main: resolve( import.meta.dirname, 'index.html' ),

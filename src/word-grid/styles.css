@@ -96,5 +96,13 @@ body {
    just above the grid's background, so even the darkest Strong's colours
    stand out when lit. */
 #unlit {
-	background: color-mix(in srgb, var(--mid) 40%, var(--background-ui));
+	background: var(--mid);
+}
+
+/* Older browsers don't know color-mix(). Because it contains var(), they'd
+   drop the whole value rather than use the line above, so it's kept apart. */
+@supports (background: color-mix(in srgb, red 40%, blue)) {
+	#unlit {
+		background: color-mix(in srgb, var(--mid) 40%, var(--background-ui));
+	}
 }

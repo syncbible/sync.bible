@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getVerseNodes, getWordVerses } from './verse-map.js';
+import { getFanSectors, getVerseNodes, getWordVerses } from './verse-map.js';
 
 test( 'getVerseNodes gives each word a node, in the order of the verse', () => {
 	const jesusWept = [
@@ -119,4 +119,34 @@ test( 'getWordVerses finds words with a prefix', () => {
 
 test( 'getWordVerses is empty for a word that is never used', () => {
 	assert.deepEqual( getWordVerses( text, 'H9999' ), [] );
+} );
+
+const isClose = ( actual, expected ) =>
+	assert.ok(
+		Math.abs( actual - expected ) < 1e-9,
+		`${ actual } isn't ${ expected }`
+	);
+
+test( 'getFanSectors leaves a word on its own all the room around it', () => {
+	const [ sector ] = getFanSectors( [ 1 ] );
+	isClose( sector.before, Math.PI );
+	isClose( sector.after, Math.PI );
+} );
+
+test( 'getFanSectors shares the room between neighbouring words', () => {
+	const [ first, second ] = getFanSectors( [ 0, 0.4 ] );
+	isClose( first.after, 0.2 );
+	isClose( second.before, 0.2 );
+	// The rest of the way around is shared too.
+	isClose( first.before, Math.PI - 0.2 );
+	isClose( second.after, Math.PI - 0.2 );
+} );
+
+test( 'getFanSectors finds the nearest words whatever order they are in', () => {
+	const [ first, second, third ] = getFanSectors( [ 3, -1, 1 ] );
+	isClose( first.before, 1 );
+	isClose( third.after, 1 );
+	isClose( third.before, 1 );
+	isClose( second.after, 1 );
+	isClose( first.after, second.before );
 } );

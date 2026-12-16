@@ -7424,28 +7424,29 @@ bible.Data.bookNamesByLanguage.my = bible.Data.bookNamesByLanguage.en;
 // Restore the defined lists that a fallback above replaced with English.
 Object.assign( bible.Data.bookNamesByLanguage, definedBookNamesByLanguage );
 
+// Languages written from right to left. Where a Bible uses a different script
+// from the others in its language, give it its own `direction`.
 bible.Data.rtlLanguages = [
 	'he',
 	'hbo',
 	'fa',
 	'ar',
-	'az',
 	'azb',
 	'ckb',
 	'prs',
 	'ur',
 	'arq',
-	'thv',
 	'glk',
 	'pes',
 	'aii',
 	'arb',
-	'bqp',
 	'fuv',
 	'bcc',
 	'aeb',
 	'syr',
-	'ja',
+	'div',
+	'susa',
+	'uigara',
 ];
 bible.Data.supportedVersions = {
 	original: {
@@ -9901,12 +9902,14 @@ bible.Data.supportedVersions = {
 		name: 'Urdu Geo Version Devanagari Script (UGV)',
 		language: 'ur',
 		tongue: 'ur',
+		direction: 'ltr',
 	},
 	UrduGeoRoman: {
 		code: 'UGR',
 		name: 'Urdu Geo Version Latin Script (UGV)',
 		language: 'ur',
 		tongue: 'ur',
+		direction: 'ltr',
 	},
 	Viet: {
 		code: 'KTV',
@@ -11483,6 +11486,7 @@ bible.Data.supportedVersions = {
 		language: 'san',
 		tongue: 'in',
 		name: 'Saṃskṛtam - Sanskrit Bible (NT) in Urdu Script (سَتْیَویدَح۔)',
+		direction: 'rtl',
 	},
 	sanvel2018eb: {
 		code: 'VEL',
@@ -11591,6 +11595,7 @@ bible.Data.supportedVersions = {
 		language: 'ur',
 		tongue: 'in',
 		name: 'उर्दू (Urdu) - किताबे-मुक़द्दस',
+		direction: 'ltr',
 	},
 	malc2021eb: {
 		code: 'MAC',
@@ -11795,6 +11800,7 @@ bible.Data.supportedVersions = {
 		language: 'azb',
 		tongue: 'ir',
 		name: 'Azeri (Azerbaijani, South) - Azərbaycan dilində Müqəddəs Kitab',
+		direction: 'ltr',
 	},
 	glk2014eb: {
 		code: 'GLK',
@@ -13328,6 +13334,7 @@ bible.Data.supportedVersions = {
 		language: 'ur',
 		tongue: 'pk',
 		name: 'Urdu - Kitab-i Muqaddas',
+		direction: 'ltr',
 	},
 	urdgvu2019eb: {
 		code: 'GVU',
@@ -13340,6 +13347,7 @@ bible.Data.supportedVersions = {
 		language: 'ur',
 		tongue: 'pk',
 		name: 'اردو (Urdu) - इंडियन रिवाइज्ड वर्जन (IRV) उर्दू - 2019',
+		direction: 'ltr',
 	},
 	sab2008eb: {
 		code: 'SAA',
@@ -18119,6 +18127,11 @@ bible.getTranslatedBookName = function ( bookName, version ) {
 bible.isRtlVersion = function ( version, book ) {
 	if ( ! version || ! bible.Data.supportedVersions[ version ] ) {
 		return false;
+	}
+
+	var direction = bible.Data.supportedVersions[ version ].direction;
+	if ( direction ) {
+		return direction === 'rtl';
 	}
 
 	var versionLanguage = bible.Data.supportedVersions[ version ].language;

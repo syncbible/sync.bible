@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getVerseNodes } from './verse-map.js';
+import { getVerseNodes, getWordVerses } from './verse-map.js';
 
 test( 'getVerseNodes gives each word a node, in the order of the verse', () => {
 	const jesusWept = [
@@ -63,4 +63,60 @@ test( 'getVerseNodes gives a node for each number of a word with several', () =>
 test( "getVerseNodes gives none for a verse that isn't in the text", () => {
 	assert.deepEqual( getVerseNodes( [] ), [] );
 	assert.deepEqual( getVerseNodes( undefined ), [] );
+} );
+
+// Like original.json, whose books aren't in Bible order either.
+const text = {
+	Exodus: [ [ null, [ [ 'אב/יו', 'H1', 'HNcmsc' ] ] ] ],
+	Genesis: [
+		[
+			[
+				[ 'ב/ראשית', 'Hb/H7225', 'HR/Ncfsa' ],
+				[ 'ברא', 'H1254', 'HVqp3ms' ],
+			],
+			[],
+			[ [ 'אב', 'H1', 'HNcmsa' ] ],
+		],
+		[
+			[
+				[ 'אב', 'H1', 'HNcmsa' ],
+				[ 'ו/אב/י', 'Hc/H1', 'HC/Ncmsc' ],
+				[ 'אבד', 'H10', 'HNcmsa' ],
+			],
+		],
+	],
+	Matthew: [ [ [ [ 'βιβλος', 'G1', 'N-NSF' ], [ 'x' ] ] ] ],
+};
+
+test( 'getWordVerses finds every verse with the word, in Bible order', () => {
+	assert.deepEqual(
+		getWordVerses( text, 'H1' ).map(
+			( { book, chapter, verse } ) => `${ book }.${ chapter }.${ verse }`
+		),
+		[ 'Genesis.1.3', 'Genesis.2.1', 'Exodus.1.2' ]
+	);
+} );
+
+test( 'getWordVerses lists a verse once, with how often the word is in it', () => {
+	assert.deepEqual( getWordVerses( text, 'H1' )[ 1 ], {
+		book: 'Genesis',
+		chapter: 2,
+		verse: 1,
+		count: 2,
+	} );
+} );
+
+test( "getWordVerses doesn't match longer numbers or the other language", () => {
+	assert.equal( getWordVerses( text, 'H10' ).length, 1 );
+	assert.deepEqual( getWordVerses( text, 'G1' ), [
+		{ book: 'Matthew', chapter: 1, verse: 1, count: 1 },
+	] );
+} );
+
+test( 'getWordVerses finds words with a prefix', () => {
+	assert.equal( getWordVerses( text, 'H7225' ).length, 1 );
+} );
+
+test( 'getWordVerses is empty for a word that is never used', () => {
+	assert.deepEqual( getWordVerses( text, 'H9999' ), [] );
 } );

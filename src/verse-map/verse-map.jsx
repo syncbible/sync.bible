@@ -1,12 +1,13 @@
 // External
 import PropTypes from 'prop-types';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
 import bible from '../data/bible.js';
+import activateOnKey from '../lib/activate-on-key.js';
 import { getReferenceFromString, getReferenceText } from '../lib/reference.js';
 import stripPointing from '../lib/strip-pointing.js';
-import { getVerseNodes } from '../lib/verse-map.js';
+import { getVerseNodes, getWordVerses } from '../lib/verse-map.js';
 import { getStrongsColor } from '../components/strongs-color.js';
 import styles from './styles.module.scss';
 
@@ -26,8 +27,26 @@ const NODE_RADIUS = 10;
 // The least a drawing is shrunk before it scrolls, so that it can be read.
 const MIN_SCALE = 0.65;
 
+// How many of a word's verses to show at first, and to add each time.
+const VERSES_STEP = 40;
+// From the ring to the first row of verses, clear of the words' labels.
+const FAN_GAP = 120;
+const MAX_FAN_ANGLE = ( 2 * Math.PI ) / 3;
+// Verses stay this far out from the word, clear of its neighbours' labels.
+const FAN_CLEARANCE = 60;
+const FAN_SPACING = 26;
+const FAN_LETTER_WIDTH = 8;
+const FAN_NODE_RADIUS = 5;
+
+// Chapters with one more verse in the Hebrew and Greek text than in the list
+// of verses.
+const LONGER_CHAPTERS = { 'III John.1': 15, 'Revelation.12': 18 };
+
 const getVerseCounts = ( book ) =>
-	verses[ books.findIndex( ( [ name ] ) => name === book ) ] || [];
+	( verses[ books.findIndex( ( [ name ] ) => name === book ) ] || [] ).map(
+		( count, index ) =>
+			LONGER_CHAPTERS[ `${ book }.${ index + 1 }` ] || count
+	);
 
 // The verse in the address, or null if there's no such verse.
 const readUrl = () => {
@@ -68,7 +87,7 @@ const layoutRing = ( nodes ) => {
 		( nodes.length * Math.max( WORD_GAP, ...gaps ) ) / ( 2 * Math.PI )
 	);
 	return {
-		size: 2 * ( radius + MARGIN ),
+		radius,
 		placed: nodes.map( ( node, index ) => {
 			const angle = ( index / nodes.length ) * 2 * Math.PI - Math.PI / 2;
 			return {
@@ -80,10 +99,69 @@ const layoutRing = ( nodes ) => {
 	};
 };
 
+// In rows fanning out from a word, away from the centre.
+const layoutFan = ( items, word, ringRadius ) => {
+	const middle = Math.atan2( word.y, word.x );
+	// So that the verses are read left to right, or down the page.
+	const direction = Math.sin( middle ) > Math.cos( middle ) ? -1 : 1;
+	const labelLength =
+		Math.max( ...items.map( ( { label } ) => label.length ) ) *
+			FAN_LETTER_WIDTH +
+		FAN_NODE_RADIUS * 2;
+	const placed = [];
+	let radius = ringRadius + FAN_GAP;
+	while ( placed.length < items.length ) {
+		const fanAngle = Math.min(
+			MAX_FAN_ANGLE,
+			2 * Math.acos( ( ringRadius + FAN_CLEARANCE ) / radius )
+		);
+		const row = items.slice(
+			placed.length,
+			placed.length + Math.floor( ( fanAngle * radius ) / FAN_SPACING )
+		);
+		row.forEach( ( item, index ) => {
+			const angle =
+				middle +
+				( direction *
+					( index - ( row.length - 1 ) / 2 ) *
+					FAN_SPACING ) /
+					radius;
+			const cos = Math.cos( angle );
+			const sin = Math.sin( angle );
+			placed.push( {
+				...item,
+				angle: ( angle * 180 ) / Math.PI,
+				isFlipped: cos < -0.001,
+				x: radius * cos,
+				y: radius * sin,
+				endX: ( radius + labelLength ) * cos,
+				endY: ( radius + labelLength ) * sin,
+			} );
+		} );
+		radius += labelLength + FAN_SPACING;
+	}
+	return placed;
+};
+
+// The area to draw: the ring, and any verses fanning out of it.
+const getBounds = ( radius, fan ) => {
+	const edge = radius + MARGIN;
+	const xs = [ -edge, edge, ...fan.map( ( { endX } ) => endX ) ];
+	const ys = [ -edge, edge, ...fan.map( ( { endY } ) => endY ) ];
+	const left = Math.min( ...xs ) - FAN_SPACING;
+	const top = Math.min( ...ys ) - FAN_SPACING;
+	return {
+		left,
+		top,
+		width: Math.max( ...xs ) + FAN_SPACING - left,
+		height: Math.max( ...ys ) + FAN_SPACING - top,
+	};
+};
+
 const wordColor = ( strongs ) =>
 	getStrongsColor( strongs ? strongs.substring( 1 ) : '' );
 
-const Word = ( { node, entry } ) => {
+const Word = ( { node, entry, isOpen, onToggle } ) => {
 	const { strongs, forms, count, x, y } = node;
 	const isBelow = y > 0;
 	const drawing = (
@@ -118,13 +196,17 @@ const Word = ( { node, entry } ) => {
 	);
 	const transform = `translate(${ x },${ y })`;
 	return strongs ? (
-		<a
+		<g
 			className={ styles.node }
-			href={ `../wordtree/?strongs=${ strongs }` }
+			role="button"
+			tabIndex={ 0 }
+			aria-expanded={ isOpen }
 			transform={ transform }
+			onClick={ onToggle }
+			onKeyDown={ activateOnKey( onToggle ) }
 		>
 			{ drawing }
-		</a>
+		</g>
 	) : (
 		<g transform={ transform }>{ drawing }</g>
 	);
@@ -145,12 +227,90 @@ Word.propTypes = {
 		xlit: PropTypes.string,
 		kjv_def: PropTypes.string,
 	} ),
+	// Whether the word's verses are showing.
+	isOpen: PropTypes.bool.isRequired,
+	onToggle: PropTypes.func.isRequired,
+};
+
+// A verse a word is used in, the button for more of them, or a note if there
+// are none.
+const FanItem = ( { item, color, onGoTo, onMore } ) => {
+	const { label, reference, isMore, angle, isFlipped, x, y } = item;
+	const drawing = (
+		<>
+			<circle r={ FAN_NODE_RADIUS } fill={ color } />
+			<text
+				className={ styles.fanLabel }
+				x={ ( isFlipped ? -1 : 1 ) * FAN_NODE_RADIUS * 2 }
+				textAnchor={ isFlipped ? 'end' : 'start' }
+				dominantBaseline="central"
+			>
+				{ label }
+			</text>
+		</>
+	);
+	const transform = `translate(${ x },${ y }) rotate(${
+		isFlipped ? angle + 180 : angle
+	})`;
+	if ( reference ) {
+		return (
+			<a
+				className={ styles.node }
+				href={ writeUrl( reference ) }
+				transform={ transform }
+				onClick={ ( event ) => {
+					// Leave opening in a new tab or window to the browser.
+					if ( event.metaKey || event.ctrlKey || event.shiftKey ) {
+						return;
+					}
+					event.preventDefault();
+					onGoTo( reference );
+				} }
+			>
+				{ drawing }
+			</a>
+		);
+	}
+	if ( isMore ) {
+		return (
+			<g
+				className={ styles.node }
+				role="button"
+				tabIndex={ 0 }
+				transform={ transform }
+				onClick={ onMore }
+				onKeyDown={ activateOnKey( onMore ) }
+			>
+				{ drawing }
+			</g>
+		);
+	}
+	return <g transform={ transform }>{ drawing }</g>;
+};
+
+FanItem.propTypes = {
+	item: PropTypes.shape( {
+		label: PropTypes.string.isRequired,
+		reference: PropTypes.object,
+		isMore: PropTypes.bool,
+		angle: PropTypes.number.isRequired,
+		isFlipped: PropTypes.bool.isRequired,
+		x: PropTypes.number.isRequired,
+		y: PropTypes.number.isRequired,
+	} ).isRequired,
+	color: PropTypes.string,
+	onGoTo: PropTypes.func.isRequired,
+	onMore: PropTypes.func.isRequired,
 };
 
 export default function VerseMap() {
 	const [ reference, setReference ] = useState( readUrl );
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
+	// The word whose verses are showing, and how many of them.
+	const [ openWord, setOpenWord ] = useState( null );
+	const [ limit, setLimit ] = useState( VERSES_STEP );
+	const fanRef = useRef( null );
 
 	useEffect( () => {
 		Promise.all( [
@@ -164,7 +324,10 @@ export default function VerseMap() {
 	}, [] );
 
 	useEffect( () => {
-		const onPopState = () => setReference( readUrl() );
+		const onPopState = () => {
+			setReference( readUrl() );
+			setOpenWord( null );
+		};
 		window.addEventListener( 'popstate', onPopState );
 		return () => window.removeEventListener( 'popstate', onPopState );
 	}, [] );
@@ -172,6 +335,12 @@ export default function VerseMap() {
 	const goTo = ( newReference ) => {
 		window.history.pushState( null, '', writeUrl( newReference ) );
 		setReference( newReference );
+		setOpenWord( null );
+	};
+
+	const toggleWord = ( strongs ) => {
+		setOpenWord( strongs === openWord ? null : strongs );
+		setLimit( VERSES_STEP );
 	};
 
 	const { book = '', chapter = '', verse = '' } = reference || {};
@@ -194,6 +363,55 @@ export default function VerseMap() {
 			)
 		);
 	}, [ data, reference ] );
+
+	// The verse at the centre is left out, as it's already on the map.
+	const otherVerses = useMemo(
+		() =>
+			data && reference && openWord
+				? getWordVerses( data.text, openWord ).filter(
+						( found ) =>
+							getReferenceText( found ) !==
+							getReferenceText( reference )
+				  )
+				: [],
+		[ data, reference, openWord ]
+	);
+
+	const fan = useMemo( () => {
+		const word = ring?.placed.find(
+			( { strongs } ) => strongs && strongs === openWord
+		);
+		if ( ! word ) {
+			return [];
+		}
+		const items = otherVerses.slice( 0, limit ).map( ( found ) => ( {
+			label:
+				getReferenceText( found ) +
+				( found.count > 1 ? ` ×${ found.count }` : '' ),
+			reference: found,
+		} ) );
+		const left = otherVerses.length - items.length;
+		if ( left ) {
+			items.push( {
+				label: `Show more (${ left.toLocaleString() } left)`,
+				isMore: true,
+			} );
+		} else if ( ! items.length ) {
+			items.push( { label: 'Only in this verse' } );
+		}
+		return layoutFan( items, word, ring.radius ).map( ( item ) => ( {
+			...item,
+			fromX: word.x,
+			fromY: word.y,
+		} ) );
+	}, [ ring, openWord, otherVerses, limit ] );
+
+	// The verses can be out of view when the map is too big for the screen.
+	useEffect( () => {
+		fanRef.current?.scrollIntoView( { block: 'center', inline: 'center' } );
+	}, [ fan ] );
+
+	const bounds = ring && getBounds( ring.radius, fan );
 
 	let message = null;
 	if ( error ) {
@@ -277,14 +495,14 @@ export default function VerseMap() {
 				<div className={ styles.canvas }>
 					<svg
 						viewBox={ [
-							-ring.size / 2,
-							-ring.size / 2,
-							ring.size,
-							ring.size,
+							bounds.left,
+							bounds.top,
+							bounds.width,
+							bounds.height,
 						].join( ' ' ) }
 						style={ {
-							minHeight: ring.size * MIN_SCALE,
-							minWidth: ring.size * MIN_SCALE,
+							minHeight: bounds.height * MIN_SCALE,
+							minWidth: bounds.width * MIN_SCALE,
 						} }
 					>
 						<g className={ styles.edges }>
@@ -294,6 +512,16 @@ export default function VerseMap() {
 									x2={ x }
 									y2={ y }
 									stroke={ wordColor( strongs ) }
+								/>
+							) ) }
+							{ fan.map( ( { label, fromX, fromY, x, y } ) => (
+								<line
+									key={ label }
+									x1={ fromX }
+									y1={ fromY }
+									x2={ x }
+									y2={ y }
+									stroke={ wordColor( openWord ) }
 								/>
 							) ) }
 						</g>
@@ -309,8 +537,31 @@ export default function VerseMap() {
 								key={ node.id }
 								node={ node }
 								entry={ data.dictionary[ node.strongs ] }
+								isOpen={
+									!! openWord && node.strongs === openWord
+								}
+								onToggle={ () => toggleWord( node.strongs ) }
 							/>
 						) ) }
+						{ fan.length > 0 && (
+							<g ref={ fanRef }>
+								{ fan.map( ( item ) => (
+									<FanItem
+										// The same for each batch, so that the button
+										// keeps the focus.
+										key={
+											item.isMore ? 'more' : item.label
+										}
+										item={ item }
+										color={ wordColor( openWord ) }
+										onGoTo={ goTo }
+										onMore={ () =>
+											setLimit( limit + VERSES_STEP )
+										}
+									/>
+								) ) }
+							</g>
+						) }
 					</svg>
 				</div>
 			) }

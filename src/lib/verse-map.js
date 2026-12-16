@@ -1,4 +1,9 @@
+import bible from '../data/bible.js';
+
 const STRONGS = /^[HG]\d+$/;
+
+// Slashes divide a word from its prefixes and endings.
+const getParts = ( lemma = '' ) => lemma.split( '/' );
 
 /**
  * Work out the nodes to show for a verse: one for each different word, in the
@@ -28,12 +33,11 @@ export function getVerseNodes( verse = [] ) {
 		}
 	};
 
-	verse.forEach( ( [ text, lemma = '' ] ) => {
-		// Slashes divide a word from its prefixes and endings.
+	verse.forEach( ( [ text, lemma ] ) => {
 		const form = text.replaceAll( '/', '' );
-		const numbers = lemma
-			.split( '/' )
-			.filter( ( part ) => STRONGS.test( part ) );
+		const numbers = getParts( lemma ).filter( ( part ) =>
+			STRONGS.test( part )
+		);
 		if ( numbers.length ) {
 			numbers.forEach( ( number ) => add( number, number, form ) );
 		} else {
@@ -41,4 +45,34 @@ export function getVerseNodes( verse = [] ) {
 		}
 	} );
 	return [ ...nodes.values() ];
+}
+
+/**
+ * Find the verses a word is used in, in Bible order.
+ *
+ * @param {Object} text    The books from original.json.
+ * @param {string} strongs The word's Strong's number, such as H1254.
+ * @return {Array} { book, chapter, verse, count }, where count is how often
+ *                 the word is in the verse.
+ */
+export function getWordVerses( text, strongs ) {
+	const found = [];
+	bible.Data.books.forEach( ( [ book ] ) => {
+		text[ book ]?.forEach( ( verses, chapterIndex ) => {
+			verses.forEach( ( words, verseIndex ) => {
+				const count = ( words || [] ).filter( ( [ , lemma ] ) =>
+					getParts( lemma ).includes( strongs )
+				).length;
+				if ( count ) {
+					found.push( {
+						book,
+						chapter: chapterIndex + 1,
+						verse: verseIndex + 1,
+						count,
+					} );
+				}
+			} );
+		} );
+	} );
+	return found;
 }

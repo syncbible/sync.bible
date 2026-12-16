@@ -80,7 +80,8 @@
 }
 
 .verse,
-.label {
+.label,
+.fanLabel {
 	fill: var(--color);
 	paint-order: stroke;
 	stroke: var(--background);
@@ -93,6 +94,11 @@
 }
 
 .label {
+	stroke-width: 4px;
+}
+
+.fanLabel {
+	font-size: 14px;
 	stroke-width: 4px;
 }
 
@@ -109,7 +115,8 @@
 	cursor: pointer;
 
 	&:hover circle,
-	&:focus-visible circle {
+	&:focus-visible circle,
+	&[aria-expanded="true"] circle {
 		stroke: var(--color);
 		stroke-width: 3;
 	}

@@ -61,7 +61,6 @@ lower priority
 -   if a lang doesn't load in OT show a good message
 -   safari mobile - toolbar missing
 -   copy/paste verses
--   search doesn't work in safari
 -   add sorani
 
 -   for tisch

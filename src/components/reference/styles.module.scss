@@ -22,6 +22,7 @@ $verse-padding-end: 10px;
 
 .reference {
 	height: calc( 100vh - $dock-height );
+	height: calc( 100dvh - $dock-height );
 	margin-top: $dock-height;
 	overflow-x: hidden;
 	overflow-y: scroll;

@@ -2,10 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { getCrossReferences } from './cross-references.js';
-import { getMapAddress } from './cross-reference-map-address.js';
+import { getCrossReferences, getReferencePosition } from './cross-references.js';
+import { getMapAddress, getMapSearch } from './cross-reference-map-address.js';
 import {
 	chooseLabels,
+	getAllLinks,
 	getBookSpans,
 	getLinks,
 	getPassageAddress,
@@ -38,6 +39,17 @@ test( "a verse that doesn't exist has no cross references", () => {
 	assert.deepEqual(
 		getCrossReferences( { crossReferences }, verse( 'Genesis', 1, 99 ) ),
 		[]
+	);
+} );
+
+// The data has -1 where a verse it links to isn't in the list of verses.
+test( 'a link to a verse that is missing from the data is left out', () => {
+	const romans = verse( 'Romans', 1, 7 );
+	const results = getCrossReferences( { crossReferences }, romans );
+	assert.ok( results.length > 1 );
+	assert.deepEqual(
+		new Set( getLinks( romans, crossReferences ).map( ( { id } ) => id ) ),
+		new Set( results.map( ( { reference } ) => reference ) )
 	);
 } );
 
@@ -103,8 +115,64 @@ test( "a map's address is read back as it was written", () => {
 		const address = getMapAddress( reference, [ 'KJV', 'original' ] );
 		assert.deepEqual(
 			readMapAddress( address.slice( address.indexOf( '?' ) ) ),
-			{ reference, versions: [ 'KJV', 'original' ] }
+			{ reference, versions: [ 'KJV', 'original' ], isAll: false }
 		);
+	}
+} );
+
+test( 'the address for the whole Bible keeps the verse to go back to', () => {
+	const john = verse( 'John', 3, 16 );
+	assert.deepEqual( readMapAddress( getMapSearch( john, [ 'KJV' ], true ) ), {
+		reference: john,
+		versions: [ 'KJV' ],
+		isAll: true,
+	} );
+	assert.equal(
+		readMapAddress( getMapSearch( john, [ 'KJV' ] ) ).isAll,
+		false
+	);
+} );
+
+test( 'the whole Bible can be shown without a verse', () => {
+	assert.deepEqual( readMapAddress( getMapSearch( null, [ 'KJV' ], true ) ), {
+		reference: null,
+		versions: [ 'KJV' ],
+		isAll: true,
+	} );
+} );
+
+test( 'all the links have each pair of verses once, whichever way it goes', () => {
+	assert.deepEqual(
+		getAllLinks( [
+			// Itself, one that's missing, and a range from the same verse.
+			[ 2, '2-4', 0, -1 ],
+			[ 2 ],
+			[ 0, 1 ],
+		] ),
+		[
+			{ from: 0, to: 2 },
+			{ from: 1, to: 2 },
+		]
+	);
+} );
+
+test( "all the links include each of a verse's own", () => {
+	const all = new Set(
+		getAllLinks( crossReferences ).map(
+			( { from, to } ) => `${ from }-${ to }`
+		)
+	);
+	assert.ok( all.size > 300000 );
+	for ( const reference of [
+		verse( 'John', 3, 16 ),
+		verse( 'Genesis', 1, 1 ),
+		verse( 'Romans', 1, 7 ),
+	] ) {
+		const own = getReferencePosition( reference );
+		getLinks( reference, crossReferences ).forEach( ( { position } ) => {
+			const pair = [ own, position ].sort( ( a, b ) => a - b );
+			assert.ok( all.has( pair.join( '-' ) ), pair.join( '-' ) );
+		} );
 	}
 } );
 

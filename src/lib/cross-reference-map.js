@@ -58,6 +58,33 @@ export const getLinks = ( reference, crossReferences ) => {
 		.sort( ( a, b ) => a.position - b.position );
 };
 
+/**
+ * @param {Array} crossReferences The data in crossReferences.json.
+ * @return {Array} Each pair of linked verses in the Bible, once: { from, to },
+ *                 their positions, where from is the earlier.
+ */
+export const getAllLinks = ( crossReferences ) => {
+	const pairs = new Set();
+	crossReferences.forEach( ( linked, position ) =>
+		linked?.forEach( ( link ) => {
+			// The start, if it's a range like "2-4".
+			const other = parseInt( link );
+			if ( other >= 0 && other !== position ) {
+				pairs.add(
+					Math.min( position, other ) * VERSE_COUNT +
+						Math.max( position, other )
+				);
+			}
+		} )
+	);
+	return [ ...pairs ]
+		.sort( ( a, b ) => a - b )
+		.map( ( pair ) => ( {
+			from: Math.floor( pair / VERSE_COUNT ),
+			to: pair % VERSE_COUNT,
+		} ) );
+};
+
 const readVerse = ( text ) => {
 	const [ , book, chapter, verse ] =
 		/^(.+)\.(\d+)\.(\d+)$/.exec( text || '' ) || [];
@@ -74,8 +101,9 @@ const readVerse = ( text ) => {
 
 /**
  * @param {string} search The query string of the map's address.
- * @return {Object} { reference, versions }. The reference is null if it isn't
- *                  a verse in the Bible.
+ * @return {Object} { reference, versions, isAll }. The reference is null if it
+ *                  isn't a verse in the Bible. isAll is whether to show every
+ *                  link in the Bible.
  */
 export const readMapAddress = ( search ) => {
 	const params = new URLSearchParams( search );
@@ -87,6 +115,7 @@ export const readMapAddress = ( search ) => {
 	return {
 		reference: readVerse( params.get( 'verse' ) ),
 		versions: versions.length ? versions : [ DEFAULT_VERSION ],
+		isAll: params.get( 'all' ) === '1',
 	};
 };
 

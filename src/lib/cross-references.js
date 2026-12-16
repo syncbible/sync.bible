@@ -55,7 +55,10 @@ export const getCrossReferences = ( data, reference ) => {
 
 	// Combine both sets of cross refs and remove duplicates.
 	const combinedCrossRefs = crossReferenceArray.concat( reverseCrossRefs );
-	const uniqueCrossRefs = [ ...new Set( combinedCrossRefs ) ];
+	// The data has -1 for a verse that isn't in the list of verses.
+	const uniqueCrossRefs = [ ...new Set( combinedCrossRefs ) ].filter(
+		( crossRef ) => crossRef !== -1
+	);
 
 	return uniqueCrossRefs.map( ( referencePosition ) => {
 		let firstReferencePosition = referencePosition;

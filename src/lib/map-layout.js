@@ -2,9 +2,16 @@
 const getRounds = ( count ) =>
 	Math.round( Math.min( 300, Math.max( 100, 50000 / count ) ) );
 const TIDYING_ROUNDS = 100;
+// Fewer for each frame of a drag, and the furthest a node goes in one, so that
+// they glide rather than jump.
+const LIVE_TIDYING_ROUNDS = 6;
+const MAX_LIVE_MOVE = 12;
 // How much of its speed a node keeps from one round to the next.
 const DAMPING = 0.6;
 const REPULSION = 40;
+// How near nodes have to be to push each other when nothing joins them, even by
+// way of others. There'd be nothing to stop them going on for ever.
+const ISLAND_REACH = 200;
 // How much the nodes that were already there move, next to new ones.
 const SETTLED_MOVE = 0.4;
 // The least room between two nodes.
@@ -70,6 +77,14 @@ const separate = ( items ) => {
 		}
 	}
 	return hasOverlaps;
+};
+
+const tidy = ( items, rounds ) => {
+	for ( let round = 0; round < rounds; round++ ) {
+		if ( ! separate( items ) ) {
+			break;
+		}
+	}
 };
 
 // Move whatever still overlaps to the nearest free place, the busiest nodes
@@ -272,14 +287,21 @@ const pushApart = ( items, cooling ) => {
 	const xs = Float64Array.from( items, ( { x } ) => x );
 	const ys = Float64Array.from( items, ( { y } ) => y );
 	const lines = Float64Array.from( items, ( item ) => item.lines );
+	const islands = Int32Array.from( items, ( { island } ) => island );
 	const pushX = new Float64Array( count );
 	const pushY = new Float64Array( count );
 	for ( let a = 0; a < count; a++ ) {
 		for ( let b = a + 1; b < count; b++ ) {
 			const x = xs[ b ] - xs[ a ] || 0.1;
 			const y = ys[ b ] - ys[ a ] || 0.1;
-			const push =
-				( REPULSION * cooling ) / Math.max( x * x + y * y, 100 );
+			const squared = x * x + y * y;
+			if (
+				islands[ a ] !== islands[ b ] &&
+				squared > ISLAND_REACH * ISLAND_REACH
+			) {
+				continue;
+			}
+			const push = ( REPULSION * cooling ) / Math.max( squared, 100 );
 			pushX[ a ] -= x * push * lines[ b ];
 			pushY[ a ] -= y * push * lines[ b ];
 			pushX[ b ] += x * push * lines[ a ];
@@ -292,20 +314,28 @@ const pushApart = ( items, cooling ) => {
 	} );
 };
 
-/**
- * Find places for the nodes of a map, near the ones they're joined to and
- * without overlapping, and with as few lines crossing as it can manage. It's always the same for the same nodes and places.
- *
- * @param {Object} options
- * @param {Array}  options.nodes   Each { id, x, y, width, top, bottom,
- *                                 isSettled, isFixed }: where to start from, the
- *                                 room it needs around that, whether it was
- *                                 already on the map, in which case it moves
- *                                 less, and whether it doesn't move at all.
- * @param {Array}  options.edges   Pairs of ids.
- * @return {Map} Each id's { x, y }.
- */
-export function layoutMap( { nodes, edges } ) {
+// Give the nodes that are joined, even by way of others, the same number.
+const numberIslands = ( items, links ) => {
+	const joinedTo = new Map( items.map( ( item ) => [ item, [] ] ) );
+	links.forEach( ( [ a, b ] ) => {
+		joinedTo.get( a ).push( b );
+		joinedTo.get( b ).push( a );
+	} );
+	items.forEach( ( first, number ) => {
+		const waiting = first.island === undefined ? [ first ] : [];
+		while ( waiting.length ) {
+			const item = waiting.pop();
+			if ( item.island === undefined ) {
+				item.island = number;
+				waiting.push( ...joinedTo.get( item ) );
+			}
+		}
+	} );
+};
+
+// The nodes with how many lines each has and how fast it's moving, and the lines
+// as pairs of those.
+const prepare = ( { nodes, edges } ) => {
 	const items = nodes.map( ( node ) => ( {
 		...node,
 		lines: 0,
@@ -318,61 +348,132 @@ export function layoutMap( { nodes, edges } ) {
 		ends.forEach( ( end ) => end.lines++ );
 		return ends;
 	} );
+	numberIslands( items, links );
+	return { items, byId, links };
+};
 
-	const rounds = getRounds( items.length );
+const getPlaces = ( items ) =>
+	new Map( items.map( ( { id, x, y } ) => [ id, { x, y } ] ) );
+
+// Move every node a little, less the lower cooling is, and no further than
+// furthest.
+const moveNodes = ( items, links, cooling, furthest = Infinity ) => {
+	pushApart( items, cooling );
+
+	// Lines hold the nodes they join together.
+	links.forEach( ( [ a, b ] ) => {
+		const x = b.x + b.speedX - a.x - a.speedX || 0.1;
+		const y = b.y + b.speedY - a.y - a.speedY || 0.1;
+		const distance = Math.hypot( x, y );
+		const pull =
+			( ( distance - getLineLength( a, b ) ) / distance ) *
+			( cooling / Math.sqrt( Math.min( a.lines, b.lines ) ) );
+		// The one with fewer lines moves more.
+		const shareA = b.lines / ( a.lines + b.lines );
+		a.speedX += x * pull * shareA;
+		a.speedY += y * pull * shareA;
+		b.speedX -= x * pull * ( 1 - shareA );
+		b.speedY -= y * pull * ( 1 - shareA );
+	} );
+
+	items.forEach( ( item ) => {
+		item.speedX *= DAMPING;
+		item.speedY *= DAMPING;
+		if ( ! item.isFixed ) {
+			const speed = Math.hypot( item.speedX, item.speedY );
+			const move =
+				( item.isSettled ? SETTLED_MOVE : 1 ) *
+				Math.min( 1, furthest / ( speed || 1 ) );
+			item.x += item.speedX * move;
+			item.y += item.speedY * move;
+		}
+	} );
+};
+
+/**
+ * Find places for the nodes of a map, near the ones they're joined to and
+ * without overlapping, and with as few lines crossing as it can manage. It's
+ * always the same for the same nodes and places.
+ *
+ * @param {Object} options
+ * @param {Array}  options.nodes   Each { id, x, y, width, top, bottom,
+ *                                 isSettled, isFixed }: where to start from, the
+ *                                 room it needs around that, whether it was
+ *                                 already on the map, in which case it moves
+ *                                 less, and whether it doesn't move at all.
+ * @param {Array}  options.edges   Pairs of ids.
+ * @param {boolean=} options.isSpacedOut Whether they're spread out already, as
+ *                                 by startLiveLayout, so that it only has to see
+ *                                 to overlaps and crossings.
+ * @param {boolean=} options.isRough Whether to leave lines crossing, which is a
+ *                                 lot quicker, as there's more to add.
+ * @return {Map} Each id's { x, y }.
+ */
+export function layoutMap( {
+	nodes,
+	edges,
+	isSpacedOut = false,
+	isRough = false,
+} ) {
+	const { items, links } = prepare( { nodes, edges } );
+	const rounds = isSpacedOut ? 0 : getRounds( items.length );
 	for ( let round = 0; round < rounds; round++ ) {
 		const cooling = 1 - round / rounds;
 
-		pushApart( items, cooling );
-
-		// Lines hold the nodes they join together.
-		links.forEach( ( [ a, b ] ) => {
-			const x = b.x + b.speedX - a.x - a.speedX || 0.1;
-			const y = b.y + b.speedY - a.y - a.speedY || 0.1;
-			const distance = Math.hypot( x, y );
-			const pull =
-				( ( distance - getLineLength( a, b ) ) / distance ) *
-				( cooling / Math.sqrt( Math.min( a.lines, b.lines ) ) );
-			// The one with fewer lines moves more.
-			const shareA = b.lines / ( a.lines + b.lines );
-			a.speedX += x * pull * shareA;
-			a.speedY += y * pull * shareA;
-			b.speedX -= x * pull * ( 1 - shareA );
-			b.speedY -= y * pull * ( 1 - shareA );
-		} );
-
-		items.forEach( ( item ) => {
-			item.speedX *= DAMPING;
-			item.speedY *= DAMPING;
-			if ( ! item.isFixed ) {
-				const move = item.isSettled ? SETTLED_MOVE : 1;
-				item.x += item.speedX * move;
-				item.y += item.speedY * move;
-			}
-		} );
+		moveNodes( items, links, cooling );
 		// Only once they're about in place, so that they can pass each other.
 		if ( round > rounds / 2 ) {
 			separate( items );
 		}
 	}
 
-	for ( let round = 0; round < TIDYING_ROUNDS; round++ ) {
-		if ( ! separate( items ) ) {
-			break;
-		}
-	}
+	tidy( items, TIDYING_ROUNDS );
 	placeInTurn( items );
-	untangle( items, links );
-	return new Map( items.map( ( { id, x, y } ) => [ id, { x, y } ] ) );
+	if ( ! isRough ) {
+		untangle( items, links );
+	}
+	return getPlaces( items );
+}
+
+/**
+ * Lay out a map a little at a time, while one of its nodes is dragged. It's
+ * quick enough for every frame, but doesn't try to stop lines crossing.
+ *
+ * @param {Object}   options
+ * @param {Array}    options.nodes     As for layoutMap.
+ * @param {Array}    options.edges     Pairs of ids.
+ * @param {string}   options.id        The node being dragged, which is fixed.
+ * @param {string[]} options.followers What to take along with it.
+ * @return {Function} Call this for every frame with the dragged node's { x, y }
+ *                    and how freely the others move, from 0 for not at all to
+ *                    1. Returns each id's { x, y }.
+ */
+export function startLiveLayout( { nodes, edges, id, followers } ) {
+	const { items, byId, links } = prepare( { nodes, edges } );
+	const group = [ id, ...followers ].map( ( member ) => byId.get( member ) );
+	const [ dragged ] = group;
+	return ( { x, y }, amount ) => {
+		const moveX = x - dragged.x;
+		const moveY = y - dragged.y;
+		group.forEach( ( member ) => {
+			member.x += moveX;
+			member.y += moveY;
+		} );
+		if ( amount ) {
+			moveNodes( items, links, amount, MAX_LIVE_MOVE );
+			tidy( items, LIVE_TIDYING_ROUNDS );
+		}
+		return getPlaces( items );
+	};
 }
 
 /**
  * Find what to take along when a node is dragged: the closed nodes that are
- * only joined to it, unless they've been dragged somewhere themselves.
+ * only joined to it.
  *
  * @param {string} id        The node being dragged.
  * @param {Object} map
- * @param {Array}  map.nodes Each { id, isOpen, isPlaced }.
+ * @param {Array}  map.nodes Each { id, isOpen }.
  * @param {Array}  map.edges Each { ends }, a pair of ids.
  * @return {string[]} Their ids.
  */
@@ -383,14 +484,9 @@ export function getFollowers( id, { nodes, edges } ) {
 		joined.get( b ).push( a );
 	} );
 	return nodes
-		.filter( ( { id: other, isOpen, isPlaced } ) => {
+		.filter( ( { id: other, isOpen } ) => {
 			const others = joined.get( other );
-			return (
-				! isOpen &&
-				! isPlaced &&
-				others.length === 1 &&
-				others[ 0 ] === id
-			);
+			return ! isOpen && others.length === 1 && others[ 0 ] === id;
 		} )
 		.map( ( node ) => node.id );
 }

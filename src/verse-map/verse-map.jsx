@@ -5,25 +5,33 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import tinycolor from 'tinycolor2';
 
 // Internal
-import bible from '../data/bible.js';
 import activateOnKey from '../lib/activate-on-key.js';
-import { layoutMap } from '../lib/map-layout.js';
-import { getReferenceFromString, getReferenceText } from '../lib/reference.js';
+import { readOpened, VERSES_STEP, writeOpened } from '../lib/map-address.js';
+import { layoutMap, startLiveLayout } from '../lib/map-layout.js';
+import { indexWords, searchMap } from '../lib/map-search.js';
+import { getReferenceText } from '../lib/reference.js';
 import stripPointing from '../lib/strip-pointing.js';
-import { getVerseId, getVerseMap, getWordVerses } from '../lib/verse-map.js';
+import { getVerseMap, getWordVerses } from '../lib/verse-map.js';
+import { getVerseEnglish, shortenWordings } from '../lib/verse-english.js';
 import { getStrongsColor } from '../components/strongs-color.js';
 import RemoveSvg from '../components/svg/remove';
+import AddBox from './add-box';
 import { useMapMotion } from './use-map-motion.js';
 import { useNodeDrag } from './use-node-drag.js';
 import styles from './styles.module.scss';
-
-const { books, verses } = bible.Data;
-const DEFAULT_VERSE = 'Genesis.1.1';
 
 // The least room between neighbouring words along the ring.
 const WORD_GAP = 90;
 // About the width of a letter in a label, to make room for long words.
 const LETTER_WIDTH = 10;
+const ENGLISH_LETTER_WIDTH = 7.5;
+// What the line of English adds to a label.
+const ENGLISH_HEIGHT = 18;
+// The button under a word's label for more of its verses.
+const MORE_WIDTH = 136;
+const MORE_HEIGHT = 22;
+// What it adds to a label, with the gap above it.
+const MORE_ROOM = MORE_HEIGHT + 6;
 const LABEL_GAP = 10;
 // Far enough out for the words to be clear of the verse at the centre.
 const MIN_RADIUS = 170;
@@ -33,34 +41,8 @@ const NODE_RADIUS = 10;
 // The least a drawing is shrunk before it scrolls, so that it can be read.
 const MIN_SCALE = 0.65;
 
-// How many of a word's verses to show at first, and to add each time.
-const VERSES_STEP = 40;
 const VERSE_LETTER_WIDTH = 7.5;
 const VERSE_RADIUS = 6;
-
-// Chapters with one more verse in the Hebrew and Greek text than in the list
-// of verses.
-const LONGER_CHAPTERS = { 'III John.1': 15, 'Revelation.12': 18 };
-
-const getVerseCounts = ( book ) =>
-	( verses[ books.findIndex( ( [ name ] ) => name === book ) ] || [] ).map(
-		( count, index ) =>
-			LONGER_CHAPTERS[ `${ book }.${ index + 1 }` ] || count
-	);
-
-// The verse in the address, or null if there's no such verse.
-const readUrl = () => {
-	const text =
-		new URLSearchParams( window.location.search ).get( 'verse' ) ||
-		DEFAULT_VERSE;
-	const reference = getReferenceFromString( text );
-	const { book, chapter, verse } = reference;
-	const count = getVerseCounts( book )[ chapter - 1 ];
-	return verse >= 1 && verse <= count ? reference : null;
-};
-
-const writeUrl = ( reference ) =>
-	`?${ new URLSearchParams( { verse: getVerseId( reference ) } ) }`;
 
 const fetchJson = async ( path ) => {
 	const response = await fetch( `../${ path }.json` );
@@ -70,34 +52,44 @@ const fetchJson = async ( path ) => {
 	return response.json();
 };
 
-const numbersTo = ( count = 0 ) =>
-	Array.from( { length: count }, ( _, index ) => index + 1 );
+const getLabelWidth = ( { forms, english = '' } ) =>
+	Math.max(
+		forms[ 0 ].length * LETTER_WIDTH,
+		english.length * ENGLISH_LETTER_WIDTH
+	);
 
-// In a ring around the verse, clockwise from the top.
-const layoutRing = ( words ) => {
-	const gaps = words.map( ( { forms }, index ) => {
+// A verse on its own, with its words in a ring around it, clockwise from the top.
+const layoutRing = ( [ verse, ...words ] ) => {
+	const gaps = words.map( ( word, index ) => {
 		const next = words[ ( index + 1 ) % words.length ];
-		const letters = forms[ 0 ].length + next.forms[ 0 ].length;
-		return ( letters / 2 ) * LETTER_WIDTH + LABEL_GAP;
+		return (
+			( getRoom( word ).width + getRoom( next ).width ) / 2 + LABEL_GAP
+		);
 	} );
 	const radius = Math.max(
 		MIN_RADIUS,
 		( words.length * Math.max( WORD_GAP, ...gaps ) ) / ( 2 * Math.PI )
 	);
-	return words.map( ( word, index ) => {
+	const placed = words.map( ( word, index ) => {
 		const angle = ( index / words.length ) * 2 * Math.PI - Math.PI / 2;
 		const y = radius * Math.sin( angle );
 		return { ...word, x: radius * Math.cos( angle ), y, isAbove: y <= 0 };
 	} );
+	return [ { ...verse, x: 0, y: 0, isAbove: false }, ...placed ];
 };
 
 // The room a node and its label take up, around where the node is.
-const getRoom = ( { type, label, forms, isAbove } ) => {
+const getRoom = ( { type, label, forms, english, left, isAbove } ) => {
 	if ( type === 'word' ) {
+		const height =
+			52 + ( english ? ENGLISH_HEIGHT : 0 ) + ( left ? MORE_ROOM : 0 );
 		return {
-			width: Math.max( 60, forms[ 0 ].length * LETTER_WIDTH ),
-			top: isAbove ? -52 : -12,
-			bottom: isAbove ? 12 : 52,
+			width: Math.max(
+				left ? MORE_WIDTH : 60,
+				getLabelWidth( { forms, english } )
+			),
+			top: isAbove ? -height : -12,
+			bottom: isAbove ? 12 : height,
 		};
 	}
 	return {
@@ -107,12 +99,40 @@ const getRoom = ( { type, label, forms, isAbove } ) => {
 	};
 };
 
+// The English for a word: what it's translated as in the open verses, or what it
+// usually is if they don't say.
+const getWordEnglish = ( strongs, translations, usualEnglish ) => {
+	const wordings = [
+		...new Set(
+			translations.flatMap( ( words ) => words[ strongs ] || [] )
+		),
+	];
+	if ( ! wordings.length ) {
+		return { english: usualEnglish[ strongs ], isUsual: true };
+	}
+	return { english: shortenWordings( wordings ), wordings, isUsual: false };
+};
+
 // The map's nodes and lines, with what to show for each.
-const getContents = ( { opened, getVerse, getVerses } ) => {
+const getContents = ( {
+	opened,
+	getVerse,
+	getVerses,
+	getEnglish,
+	usualEnglish,
+} ) => {
 	const map = getVerseMap( { opened, getVerse, getVerses } );
+	// What words are translated as in the open verses.
+	const translations = map.nodes
+		.filter( ( { reference, isOpen } ) => reference && isOpen )
+		.map( ( { reference } ) => getEnglish( reference ) );
 	const nodes = map.nodes.map( ( node ) => {
 		if ( ! node.reference ) {
-			return { ...node, type: 'word' };
+			return {
+				...node,
+				type: 'word',
+				...getWordEnglish( node.strongs, translations, usualEnglish ),
+			};
 		}
 		return {
 			...node,
@@ -126,19 +146,20 @@ const getContents = ( { opened, getVerse, getVerses } ) => {
 		word,
 		count,
 	} ) );
-	map.nodes.forEach( ( { id, strongs, isOpen, left } ) => {
-		if ( ! strongs || ! isOpen ) {
+	map.nodes.forEach( ( { id, strongs, reference, isOpen } ) => {
+		if ( ! isOpen ) {
 			return;
 		}
 		let extra = null;
-		if ( left ) {
-			extra = {
-				id: `${ id } more`,
-				type: 'more',
-				word: id,
-				label: `Show more (${ left.toLocaleString() } left)`,
-			};
-		} else if ( getVerses( id ).length === 1 ) {
+		if ( reference ) {
+			if ( ! getVerse( reference )?.length ) {
+				extra = {
+					id: `${ id } note`,
+					type: 'note',
+					label: 'Not in this Hebrew and Greek text',
+				};
+			}
+		} else if ( strongs && getVerses( id ).length === 1 ) {
 			extra = {
 				id: `${ id } note`,
 				type: 'note',
@@ -157,31 +178,89 @@ const getContents = ( { opened, getVerse, getVerses } ) => {
 	return { nodes, edges };
 };
 
+// The nodes and lines as layoutMap takes them. GetFlags gives a node's isSettled
+// and isFixed.
+const getLayoutParts = ( nodes, edges, getFlags ) => ( {
+	nodes: nodes.map( ( node ) => ( {
+		id: node.id,
+		x: node.x,
+		y: node.y,
+		...getRoom( node ),
+		...getFlags( node ),
+	} ) ),
+	edges: edges.map( ( { ends } ) => ends ),
+} );
+
+// Lay out nodes that have places already. Options are layoutMap's others.
+const arrange = ( nodes, edges, getFlags, options ) => {
+	const arranged = layoutMap( {
+		...getLayoutParts( nodes, edges, getFlags ),
+		...options,
+	} );
+	return nodes.map( ( node ) => ( { ...node, ...arranged.get( node.id ) } ) );
+};
+
+// Somewhere clear of the map for a node to join it, on the side of whatever it's
+// joined to.
+const getPlaceBeside = ( id, edges, places ) => {
+	if ( ! places.size ) {
+		return { x: 0, y: 0, isAbove: false };
+	}
+	const getMiddle = ( nodes ) => ( {
+		x: nodes.reduce( ( sum, { x } ) => sum + x, 0 ) / nodes.length,
+		y: nodes.reduce( ( sum, { y } ) => sum + y, 0 ) / nodes.length,
+	} );
+	const all = [ ...places.values() ];
+	const joined = edges
+		.filter( ( { ends } ) => ends.includes( id ) )
+		.map( ( { ends } ) => places.get( ends.find( ( end ) => end !== id ) ) )
+		.filter( Boolean );
+	const middle = getMiddle( all );
+	const side = joined.length ? getMiddle( joined ) : middle;
+	const angle = Math.atan2( side.y - middle.y, side.x - middle.x );
+	const distance =
+		MIN_RADIUS +
+		Math.max(
+			...all.map( ( { x, y } ) =>
+				Math.hypot( x - middle.x, y - middle.y )
+			)
+		);
+	return {
+		x: middle.x + distance * Math.cos( angle ),
+		y: middle.y + distance * Math.sin( angle ),
+		isAbove: false,
+	};
+};
+
 /**
  * Find a place for everything on the map.
  *
  * @param {Object}  contents The nodes and edges from getContents.
- * @param {Array=}  previous The nodes that were on the map before, which stay
- *                           about where they are. None for a new map.
- * @param {string=} from     The id of the node that was clicked, which new ones
- *                           spread out from.
+ * @param {Array}   previous The nodes that were on the map before, which stay
+ *                           about where they are.
+ * @param {string}  from     The id of the node that was opened or closed, which
+ *                           new ones spread out from. It can be new itself.
+ * @param {boolean=} isRough Whether there's more to add.
  * @return {Array} The nodes, with { x, y, isAbove, isPlaced }, where isAbove is
  *                 whether the label goes above the node, and isPlaced is
- *                 whether it's been dragged there, and so stays there.
+ *                 whether it's the last one dragged, and so stays there.
  */
-const placeNodes = ( { nodes, edges }, previous, from ) => {
-	if ( ! previous ) {
-		const [ verse, ...words ] = nodes;
-		return [
-			{ ...verse, x: 0, y: 0, isAbove: false },
-			...layoutRing( words ),
-		];
-	}
+const placeNodes = ( { nodes, edges }, previous, from, isRough = false ) => {
 	const places = new Map( previous.map( ( node ) => [ node.id, node ] ) );
+	if ( ! places.has( from ) && nodes.some( ( { id } ) => id === from ) ) {
+		places.set( from, {
+			...getPlaceBeside( from, edges, places ),
+			isNew: true,
+		} );
+	}
 	const added = nodes.filter( ( { id } ) => ! places.has( id ) );
 	const keepPlaces = ( getPlace ) =>
 		nodes.map( ( node ) => {
-			const { x, y, isAbove, isPlaced, forms } = getPlace( node );
+			const place = getPlace( node );
+			const { x, y, isAbove, isPlaced, forms } = place;
+			// The verse a word's English came from might have closed.
+			const { english, wordings, isUsual } =
+				node.isUsual && place.english ? place : node;
 			return {
 				...node,
 				x,
@@ -190,9 +269,12 @@ const placeNodes = ( { nodes, edges }, previous, from ) => {
 				isPlaced,
 				// So that a word's label doesn't change when a verse closes.
 				forms: forms || node.forms,
+				english,
+				wordings,
+				isUsual,
 			};
 		} );
-	if ( ! added.length ) {
+	if ( ! added.length && ! places.get( from )?.isNew ) {
 		return keepPlaces( ( { id } ) => places.get( id ) );
 	}
 
@@ -200,7 +282,8 @@ const placeNodes = ( { nodes, edges }, previous, from ) => {
 	const centre = places.get( from );
 	const getMean = ( axis ) =>
 		previous.reduce( ( sum, node ) => sum + node[ axis ], 0 ) /
-		previous.length;
+		// A new map has nothing on it yet.
+		( previous.length || 1 );
 	const outwards = Math.atan2(
 		centre.y - getMean( 'y' ),
 		centre.x - getMean( 'x' )
@@ -225,18 +308,77 @@ const placeNodes = ( { nodes, edges }, previous, from ) => {
 	const anchor = nodes.find(
 		( { id, isOpen } ) => isOpen && id !== from
 	)?.id;
-	const settled = layoutMap( {
-		nodes: placed.map( ( node ) => ( {
-			id: node.id,
-			x: node.x,
-			y: node.y,
-			...getRoom( node ),
-			isSettled: ! places.get( node.id ).isNew && node.id !== from,
-			isFixed: node.isPlaced || node.id === anchor,
-		} ) ),
-		edges: edges.map( ( { ends } ) => ends ),
+	return arrange(
+		placed,
+		edges,
+		( { id, isPlaced } ) => ( {
+			isSettled: ! places.get( id ).isNew && id !== from,
+			isFixed: isPlaced || id === anchor,
+		} ),
+		{ isRough }
+	);
+};
+
+const isWord = ( id ) => /^[HG]\d+$/.test( id );
+
+// The map for what's open, from nothing. It's put together in the order things
+// were opened, so that it's much like it was.
+const buildMap = ( opened, source ) => {
+	const open = ( count ) =>
+		getContents( { opened: opened.slice( 0, count ), ...source } );
+	if ( ! opened.length ) {
+		return { opened, nodes: [], edges: [] };
+	}
+	let contents = open( 1 );
+	let nodes = isWord( opened[ 0 ].id )
+		? placeNodes( contents, [], opened[ 0 ].id, opened.length > 1 )
+		: layoutRing( contents.nodes );
+	opened.slice( 1 ).forEach( ( { id }, index ) => {
+		const count = index + 2;
+		contents = open( count );
+		nodes = placeNodes( contents, nodes, id, count < opened.length );
 	} );
-	return placed.map( ( node ) => ( { ...node, ...settled.get( node.id ) } ) );
+	return { opened, nodes, edges: contents.edges };
+};
+
+/**
+ * Change a map to have something else open.
+ *
+ * @param {Array}  opened What's to be open, as getVerseMap takes it.
+ * @param {Object} map    The map before: { opened, nodes, edges }.
+ * @param {Object} source How to look up words and verses, as getContents takes.
+ * @return {Object} { opened, nodes, edges, from }, where from is the id of the
+ *                  node that was opened or closed.
+ */
+const changeMap = ( opened, map, source ) => {
+	const getNew = ( items, others ) =>
+		items.filter(
+			( { id, limit } ) =>
+				! others.some(
+					( other ) => other.id === id && other.limit === limit
+				)
+		);
+	const added = getNew( opened, map.opened );
+	const from = ( added[ 0 ] || getNew( map.opened, opened )[ 0 ] )?.id;
+	const isPlain =
+		opened.length === 1 &&
+		! isWord( opened[ 0 ].id ) &&
+		! map.nodes.some( ( { isPlaced } ) => isPlaced );
+	if (
+		isPlain ||
+		! map.nodes.length ||
+		! opened.length ||
+		added.length > 1
+	) {
+		return { ...buildMap( opened, source ), from };
+	}
+	const contents = getContents( { opened, ...source } );
+	return {
+		opened,
+		nodes: from ? placeNodes( contents, map.nodes, from ) : map.nodes,
+		edges: contents.edges,
+		from,
+	};
 };
 
 // The area to draw.
@@ -262,12 +404,18 @@ const wordColor = ( strongs ) =>
 	getStrongsColor( strongs ? strongs.substring( 1 ) : '' );
 
 const WordDrawing = ( { node, entry } ) => {
-	const { strongs, forms, isAbove } = node;
+	const { strongs, forms, english, wordings, isUsual, left, isAbove } = node;
+	const above =
+		NODE_RADIUS +
+		24 +
+		( english ? ENGLISH_HEIGHT : 0 ) +
+		( left ? MORE_ROOM : 0 );
 	return (
 		<>
 			<title>
 				{ [
 					forms.join( ', ' ),
+					wordings?.join( ', ' ),
 					entry?.lemma,
 					entry?.translit || entry?.xlit,
 					entry?.kjv_def,
@@ -278,12 +426,23 @@ const WordDrawing = ( { node, entry } ) => {
 			<circle r={ NODE_RADIUS } fill={ wordColor( strongs ) } />
 			<text
 				className={ styles.label }
-				y={ isAbove ? -NODE_RADIUS - 24 : NODE_RADIUS + 20 }
+				y={ isAbove ? -above : NODE_RADIUS + 20 }
 				textAnchor="middle"
 			>
 				<tspan className={ styles.form } x={ 0 }>
 					{ stripPointing( forms[ 0 ] ) }
 				</tspan>
+				{ english && (
+					<tspan
+						className={
+							isUsual ? styles.usualEnglish : styles.english
+						}
+						x={ 0 }
+						dy={ ENGLISH_HEIGHT }
+					>
+						{ english }
+					</tspan>
+				) }
 				<tspan className={ styles.number } x={ 0 } dy="1.4em">
 					{ strongs }
 				</tspan>
@@ -296,6 +455,12 @@ WordDrawing.propTypes = {
 	node: PropTypes.shape( {
 		strongs: PropTypes.string,
 		forms: PropTypes.arrayOf( PropTypes.string ).isRequired,
+		english: PropTypes.string,
+		// Everything it's translated as in the open verses.
+		wordings: PropTypes.arrayOf( PropTypes.string ),
+		// Whether the English is what it usually is, not from a verse.
+		isUsual: PropTypes.bool,
+		left: PropTypes.number,
 		isAbove: PropTypes.bool.isRequired,
 	} ).isRequired,
 	// The word in Strong's dictionary.
@@ -307,10 +472,54 @@ WordDrawing.propTypes = {
 	} ),
 };
 
-// A word, a verse, the button for more of a word's verses, or a note that it
-// has none.
-const MapNode = ( { node, entry, nodeRef, onClick } ) => {
-	const { type, label, strongs, isOpen, isAbove, x, y } = node;
+// The button for more of a word's verses, under its label.
+const MoreButton = ( { node, onClick } ) => {
+	const { forms, english, left, isAbove } = node;
+	const top = isAbove
+		? -NODE_RADIUS - MORE_HEIGHT - 4
+		: NODE_RADIUS + 44 + ( english ? ENGLISH_HEIGHT : 0 );
+	const text = `Show more (${ left.toLocaleString() } left)`;
+	return (
+		<g
+			className={ styles.more }
+			role="button"
+			tabIndex={ 0 }
+			aria-label={ `${ stripPointing( forms[ 0 ] ) }: ${ text }` }
+			transform={ `translate(0,${ top })` }
+			onClick={ onClick }
+			onKeyDown={ activateOnKey( onClick ) }
+		>
+			<rect
+				x={ -MORE_WIDTH / 2 }
+				width={ MORE_WIDTH }
+				height={ MORE_HEIGHT }
+				rx={ MORE_HEIGHT / 2 }
+			/>
+			<text
+				y={ MORE_HEIGHT / 2 }
+				textAnchor="middle"
+				dominantBaseline="central"
+			>
+				{ text }
+			</text>
+		</g>
+	);
+};
+
+MoreButton.propTypes = {
+	node: PropTypes.shape( {
+		forms: PropTypes.arrayOf( PropTypes.string ).isRequired,
+		english: PropTypes.string,
+		// How many of its verses aren't shown.
+		left: PropTypes.number.isRequired,
+		isAbove: PropTypes.bool.isRequired,
+	} ).isRequired,
+	onClick: PropTypes.func.isRequired,
+};
+
+// A word, a verse, or a note that there's nothing more to show.
+const MapNode = ( { node, entry, nodeRef, onClick, onMore } ) => {
+	const { type, label, strongs, isOpen, left, isAbove, x, y } = node;
 	const transform = `translate(${ x },${ y })`;
 	const drawing =
 		type === 'word' ? (
@@ -336,18 +545,18 @@ const MapNode = ( { node, entry, nodeRef, onClick } ) => {
 		);
 	}
 	return (
-		<g
-			ref={ nodeRef }
-			data-node={ node.id }
-			className={ styles.node }
-			role="button"
-			tabIndex={ 0 }
-			aria-expanded={ type === 'more' ? undefined : isOpen }
-			transform={ transform }
-			onClick={ onClick }
-			onKeyDown={ activateOnKey( onClick ) }
-		>
-			{ drawing }
+		<g ref={ nodeRef } data-node={ node.id } transform={ transform }>
+			<g
+				className={ styles.node }
+				role="button"
+				tabIndex={ 0 }
+				aria-expanded={ isOpen }
+				onClick={ onClick }
+				onKeyDown={ activateOnKey( onClick ) }
+			>
+				{ drawing }
+			</g>
+			{ left > 0 && <MoreButton node={ node } onClick={ onMore } /> }
 		</g>
 	);
 };
@@ -355,10 +564,11 @@ const MapNode = ( { node, entry, nodeRef, onClick } ) => {
 MapNode.propTypes = {
 	node: PropTypes.shape( {
 		id: PropTypes.string.isRequired,
-		type: PropTypes.oneOf( [ 'word', 'verse', 'more', 'note' ] ).isRequired,
+		type: PropTypes.oneOf( [ 'word', 'verse', 'note' ] ).isRequired,
 		label: PropTypes.string,
 		strongs: PropTypes.string,
 		isOpen: PropTypes.bool,
+		left: PropTypes.number,
 		isAbove: PropTypes.bool.isRequired,
 		x: PropTypes.number.isRequired,
 		y: PropTypes.number.isRequired,
@@ -366,15 +576,20 @@ MapNode.propTypes = {
 	entry: PropTypes.object,
 	nodeRef: PropTypes.object,
 	onClick: PropTypes.func.isRequired,
+	onMore: PropTypes.func.isRequired,
 };
+
+// What a word or verse is called in the header, and the page's title.
+const getName = ( { type, label, strongs, forms, english } ) =>
+	type === 'word'
+		? [ stripPointing( forms[ 0 ] ), english, strongs ]
+				.filter( Boolean )
+				.join( ' ' )
+		: label;
 
 // An open word or verse, in the header.
 const Pill = ( { node, onShow, onRemove } ) => {
-	const { type, label, strongs, forms } = node;
-	const text =
-		type === 'word'
-			? `${ stripPointing( forms[ 0 ] ) } ${ strongs }`
-			: label;
+	const { type, label, strongs } = node;
 	const colour = type === 'word' ? wordColor( strongs ) : null;
 	return (
 		<li
@@ -391,7 +606,7 @@ const Pill = ( { node, onShow, onRemove } ) => {
 			}
 		>
 			<button type="button" onClick={ onShow }>
-				{ text }
+				{ getName( node ) }
 			</button>
 			<button
 				type="button"
@@ -419,22 +634,25 @@ Pill.propTypes = {
 		label: PropTypes.string,
 		strongs: PropTypes.string,
 		forms: PropTypes.arrayOf( PropTypes.string ),
+		english: PropTypes.string,
 	} ).isRequired,
 	onShow: PropTypes.func.isRequired,
 	onRemove: PropTypes.func.isRequired,
 };
 
 export default function VerseMap() {
-	const [ reference, setReference ] = useState( readUrl );
+	// What the address said was open when the page loaded, or before there was a
+	// map.
+	const [ address, setAddress ] = useState( () =>
+		readOpened( window.location.search )
+	);
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
-	// What's been opened since the map was started, or null if nothing has:
-	// { opened, nodes, edges, from, latest }, where opened is as getVerseMap
-	// takes it, from is the id of the node that was clicked, and latest is the
-	// id of the node to scroll to.
+	// The map since it was changed, or null if it hasn't been: { opened, nodes,
+	// edges, from, latest }, where opened is as getVerseMap takes it, from is the
+	// id of the node that was opened or closed, and latest is the id of the node
+	// to scroll to.
 	const [ view, setView ] = useState( null );
-	// Whether everything has been closed, so that there's no verse.
-	const [ isCleared, setIsCleared ] = useState( false );
 	const latestRef = useRef( null );
 	const svgRef = useRef( null );
 	const leaversRef = useRef( null );
@@ -443,41 +661,28 @@ export default function VerseMap() {
 		Promise.all( [
 			fetchJson( 'bibles/original' ),
 			fetchJson( 'data/strongsDictionary' ),
+			// As text, because Vite makes JSON twice the size.
+			import( '../data/english-words.json?raw' ),
+			// The map still works without it.
+			fetchJson( 'bibles/KJV' ).catch( () => ( { books: {} } ) ),
 		] )
-			.then( ( [ original, dictionary ] ) =>
-				setData( { text: original.books, dictionary } )
+			.then( ( [ original, dictionary, english, kjv ] ) =>
+				setData( {
+					text: original.books,
+					dictionary,
+					kjv: kjv.books,
+					usualEnglish: JSON.parse( english.default ),
+				} )
 			)
 			.catch( ( err ) => setError( err.message ) );
 	}, [] );
 
-	useEffect( () => {
-		const onPopState = () => {
-			setReference( readUrl() );
-			setView( null );
-			setIsCleared( false );
-		};
-		window.addEventListener( 'popstate', onPopState );
-		return () => window.removeEventListener( 'popstate', onPopState );
-	}, [] );
-
-	const goTo = ( newReference ) => {
-		window.history.pushState( null, '', writeUrl( newReference ) );
-		setReference( newReference );
-		setView( null );
-		setIsCleared( false );
-	};
-
-	const { book = '', chapter = '', verse = '' } = reference || {};
-	const verseCounts = getVerseCounts( book );
-	const title = reference ? getReferenceText( reference ) : '';
-
-	useEffect( () => {
-		document.title = `${ title || 'Verse map' } · sync.bible`;
-	}, [ title ] );
-
 	const source = useMemo(
 		() =>
 			data && {
+				usualEnglish: data.usualEnglish,
+				getEnglish: ( { book: name, chapter: c, verse: v } ) =>
+					getVerseEnglish( data.kjv[ name ]?.[ c - 1 ]?.[ v - 1 ] ),
 				getVerse: ( { book: name, chapter: c, verse: v } ) =>
 					data.text[ name ]?.[ c - 1 ]?.[ v - 1 ],
 				getVerses: memoize( ( strongs ) =>
@@ -487,27 +692,24 @@ export default function VerseMap() {
 		[ data ]
 	);
 
-	// The verse on its own, with its words around it.
-	const start = useMemo( () => {
-		if ( ! source || ! reference ) {
-			return null;
-		}
-		const opened = [ { id: getVerseId( reference ), limit: VERSES_STEP } ];
-		const contents = getContents( { opened, ...source } );
-		return {
-			opened,
-			nodes: placeNodes( contents ),
-			edges: contents.edges,
-			latest: null,
-		};
-	}, [ source, reference ] );
+	// Leave out numbers that aren't used, as there'd be nothing to show.
+	const getKnown = ( opened ) =>
+		opened.filter(
+			( { id } ) => ! isWord( id ) || source.getVerses( id ).length
+		);
+	const start = useMemo(
+		() => source && buildMap( getKnown( address.opened ), source ),
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[ source, address ]
+	);
 	const current = view || start;
+	const isEmpty = ! current?.nodes.length;
 
 	const { beforeChange, drawNodes } = useMapMotion( {
 		svgRef,
 		leaversRef,
 		latestRef,
-		map: current,
+		map: isEmpty ? null : current,
 	} );
 	const changeView = ( newView ) => {
 		beforeChange();
@@ -518,80 +720,133 @@ export default function VerseMap() {
 		svgRef,
 		map: current,
 		drawNodes,
-		onDrop: ( places ) => {
+		startLayout: ( draggedId, followers ) =>
+			startLiveLayout( {
+				...getLayoutParts(
+					current.nodes,
+					current.edges,
+					( { id } ) => ( {
+						isFixed: id === draggedId,
+					} )
+				),
+				id: draggedId,
+				followers,
+			} ),
+		onDrop: ( places, isSpacedOut ) => {
 			const [ draggedId ] = places.keys();
+			const moved = current.nodes.map( ( node ) => ( {
+				...node,
+				...places.get( node.id ),
+				// Any that were dragged before can move again.
+				isPlaced: node.id === draggedId,
+			} ) );
 			changeView( {
 				...current,
-				nodes: current.nodes.map( ( node ) => ( {
-					...node,
-					...places.get( node.id ),
-					isPlaced: node.isPlaced || node.id === draggedId,
-				} ) ),
+				// The others have already made room, unless there's to be less
+				// motion.
+				nodes: arrange(
+					moved,
+					current.edges,
+					( { isPlaced } ) => ( { isFixed: isPlaced } ),
+					{ isSpacedOut }
+				),
 				from: null,
 				latest: null,
 			} );
 		},
 	} );
 
-	const changeOpened = ( opened, from, latest ) => {
-		const contents = getContents( { opened, ...source } );
-		changeView( {
-			opened,
-			nodes: placeNodes( contents, current.nodes, from ),
-			edges: contents.edges,
-			from,
-			latest,
-		} );
+	// Each change can be undone with Back.
+	const changeOpened = ( opened, latest = null ) => {
+		window.history.pushState( null, '', writeOpened( opened ) );
+		changeView( { ...changeMap( opened, current, source ), latest } );
 	};
 
-	const onClickNode = ( { id, type, word, isOpen } ) => {
-		if ( type === 'more' ) {
-			changeOpened(
-				current.opened.map( ( item ) =>
-					item.id === word
-						? { ...item, limit: item.limit + VERSES_STEP }
-						: item
-				),
-				word,
-				word
-			);
-			return;
-		}
+	useEffect( () => {
+		const onPopState = () => {
+			const newAddress = readOpened( window.location.search );
+			if ( ! source ) {
+				setAddress( newAddress );
+				return;
+			}
+			changeView( {
+				...changeMap( getKnown( newAddress.opened ), current, source ),
+				latest: null,
+			} );
+		};
+		window.addEventListener( 'popstate', onPopState );
+		return () => window.removeEventListener( 'popstate', onPopState );
+	} );
+
+	const onMore = ( { id } ) =>
+		changeOpened(
+			current.opened.map( ( item ) =>
+				item.id === id
+					? { ...item, limit: item.limit + VERSES_STEP }
+					: item
+			),
+			id
+		);
+
+	const onClickNode = ( { id, isOpen } ) => {
 		const others = current.opened.filter( ( item ) => item.id !== id );
-		if ( ! isOpen ) {
-			changeOpened( [ ...others, { id, limit: VERSES_STEP } ], id, id );
-		} else if ( ! others.length ) {
-			setReference( null );
-			setView( null );
-			setIsCleared( true );
-		} else if (
-			others.length === 1 &&
-			others[ 0 ].id === getVerseId( reference ) &&
-			! current.nodes.some( ( { isPlaced } ) => isPlaced )
-		) {
-			// Back to how it started.
-			changeView( null );
+		if ( isOpen ) {
+			changeOpened( others );
 		} else {
-			changeOpened( others, id, null );
+			changeOpened( [ ...others, { id, limit: VERSES_STEP } ], id );
 		}
 	};
 
-	const bounds = current && getBounds( current.nodes );
+	const openIds = new Set( current?.opened.map( ( { id } ) => id ) );
+	const onAdd = ( id ) => {
+		if ( openIds.has( id ) ) {
+			changeView( { ...current, latest: id } );
+		} else {
+			changeOpened(
+				[ ...current.opened, { id, limit: VERSES_STEP } ],
+				id
+			);
+		}
+	};
+
+	// It takes a moment, so not until it's needed.
+	const getIndex = useMemo(
+		() =>
+			memoize( () =>
+				indexWords( {
+					text: data.text,
+					translation: data.kjv,
+					dictionary: data.dictionary,
+					usualEnglish: data.usualEnglish,
+				} )
+			),
+		[ data ]
+	);
+
+	const bounds = isEmpty ? null : getBounds( current.nodes );
 	const places = new Map(
 		current?.nodes.map( ( node ) => [ node.id, node ] )
 	);
 
+	const title = isEmpty
+		? 'Verse map'
+		: current.opened
+				.map( ( { id } ) => getName( places.get( id ) ) )
+				.join( ', ' );
+	useEffect( () => {
+		document.title = `${ title } · sync.bible`;
+	}, [ title ] );
+
 	let message = null;
 	if ( error ) {
 		message = error;
-	} else if ( ! reference ) {
-		message = isCleared
-			? 'Nothing is open. Choose a verse above.'
-			: "There's no such verse. Choose one above.";
 	} else if ( ! data ) {
 		message = 'Loading…';
-	} else if ( start.nodes.length === 1 ) {
-		message = `${ title } isn't in this Hebrew and Greek text.`;
+	} else if ( isEmpty ) {
+		message =
+			! view && ( address.opened.length || address.hasUnknown )
+				? "There's no such verse or word. Add one above."
+				: 'Nothing is open. Add a verse or word above.';
 	}
 
 	return (
@@ -601,58 +856,13 @@ export default function VerseMap() {
 					<img src="../syncbible.svg" alt="sync.bible" />
 				</a>
 				<h1 className={ styles.title }>Verse map</h1>
-				<div className={ styles.picker }>
-					<select
-						aria-label="Book"
-						value={ book }
-						onChange={ ( event ) =>
-							goTo( {
-								book: event.target.value,
-								chapter: 1,
-								verse: 1,
-							} )
-						}
-					>
-						{ ! reference && <option value="">Book</option> }
-						{ books.map( ( [ name ] ) => (
-							<option key={ name }>{ name }</option>
-						) ) }
-					</select>
-					<select
-						aria-label="Chapter"
-						value={ chapter }
-						disabled={ ! reference }
-						onChange={ ( event ) =>
-							goTo( {
-								book,
-								chapter: Number( event.target.value ),
-								verse: 1,
-							} )
-						}
-					>
-						{ numbersTo( verseCounts.length ).map( ( number ) => (
-							<option key={ number }>{ number }</option>
-						) ) }
-					</select>
-					<select
-						aria-label="Verse"
-						value={ verse }
-						disabled={ ! reference }
-						onChange={ ( event ) =>
-							goTo( {
-								book,
-								chapter,
-								verse: Number( event.target.value ),
-							} )
-						}
-					>
-						{ numbersTo( verseCounts[ chapter - 1 ] ).map(
-							( number ) => (
-								<option key={ number }>{ number }</option>
-							)
-						) }
-					</select>
-				</div>
+				<AddBox
+					isDisabled={ ! data }
+					openIds={ openIds }
+					onPrepare={ () => getIndex() }
+					search={ ( text ) => searchMap( text, getIndex() ) }
+					onAdd={ onAdd }
+				/>
 				{ current?.opened.length > 0 && (
 					<ul className={ styles.pills } aria-label="Open">
 						{ current.opened.map( ( { id } ) => (
@@ -751,6 +961,7 @@ export default function VerseMap() {
 										: null
 								}
 								onClick={ () => onClickNode( node ) }
+								onMore={ () => onMore( node ) }
 							/>
 						) ) }
 					</svg>

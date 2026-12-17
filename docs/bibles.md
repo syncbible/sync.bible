@@ -102,6 +102,7 @@ See [Correcting a Bible](../CONTRIBUTING.md#correcting-a-bible) for how to add o
 
 - **`ASV`:** its module gives the words added by the translators Strong's numbers, but most are wrong: in Genesis 1:11, "and" was tagged "God". Leave them as just `added`, without a number. There's no script for this, but `npm test` checks it.
 - **`Vulgate`:** its module has two versions of the Psalms in each verse. Only the Gallican one is kept, as the Hebrew one is `Vulgate_HebPs`. There's no script for this.
+- **`JapKougo`, `SpaRV1909`, `NorthernAzeri`:** their modules mark the psalms' own titles, such as "Salmo de David", as headings, which the converter leaves out. Ours still have them, so don't replace the whole file. Copy across only the verses you need, and keep the titles.
 
 ## Checking the result
 

@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { getCrossReferences, getReferencePosition } from './cross-references.js';
+import {
+	getCrossReferences,
+	getReferencePosition,
+} from './cross-references.js';
 import { getMapAddress, getMapSearch } from './cross-reference-map-address.js';
 import {
 	chooseLabels,
@@ -10,7 +13,10 @@ import {
 	getBookSpans,
 	getLinks,
 	getPassageAddress,
+	getReferenceAt,
+	getVerseLinks,
 	getVerseName,
+	parseVerse,
 	readMapAddress,
 	VERSE_COUNT,
 } from './cross-reference-map.js';
@@ -115,27 +121,34 @@ test( "a map's address is read back as it was written", () => {
 		const address = getMapAddress( reference, [ 'KJV', 'original' ] );
 		assert.deepEqual(
 			readMapAddress( address.slice( address.indexOf( '?' ) ) ),
-			{ reference, versions: [ 'KJV', 'original' ], isAll: false }
+			{
+				references: [ reference ],
+				versions: [ 'KJV', 'original' ],
+				isAll: false,
+			}
 		);
 	}
 } );
 
 test( 'the address for the whole Bible keeps the verse to go back to', () => {
 	const john = verse( 'John', 3, 16 );
-	assert.deepEqual( readMapAddress( getMapSearch( john, [ 'KJV' ], true ) ), {
-		reference: john,
-		versions: [ 'KJV' ],
-		isAll: true,
-	} );
+	assert.deepEqual(
+		readMapAddress( getMapSearch( [ john ], [ 'KJV' ], true ) ),
+		{
+			references: [ john ],
+			versions: [ 'KJV' ],
+			isAll: true,
+		}
+	);
 	assert.equal(
-		readMapAddress( getMapSearch( john, [ 'KJV' ] ) ).isAll,
+		readMapAddress( getMapSearch( [ john ], [ 'KJV' ] ) ).isAll,
 		false
 	);
 } );
 
 test( 'the whole Bible can be shown without a verse', () => {
-	assert.deepEqual( readMapAddress( getMapSearch( null, [ 'KJV' ], true ) ), {
-		reference: null,
+	assert.deepEqual( readMapAddress( getMapSearch( [], [ 'KJV' ], true ) ), {
+		references: [],
 		versions: [ 'KJV' ],
 		isAll: true,
 	} );
@@ -189,7 +202,7 @@ test( "an address without a real verse doesn't give one", () => {
 		'?verse=John.3.99',
 		'?verse=John.3.x',
 	] ) {
-		assert.equal( readMapAddress( search ).reference, null, search );
+		assert.deepEqual( readMapAddress( search ).references, [], search );
 	}
 } );
 
@@ -253,7 +266,172 @@ test( 'the most linked are labelled when there is no room for all', () => {
 	assert.deepEqual( chooseLabels( marks, 0, 10 ), [] );
 } );
 
+test( 'the least linked lose their labels if they would be too far away', () => {
+	const marks = [ 5, 1, 4, 2, 3 ].map( ( count, index ) => ( {
+		x: 50 + index,
+		count,
+	} ) );
+	// All five would fit, but the outer ones would be 18 away.
+	assert.equal( chooseLabels( marks, 100, 10 ).length, 5 );
+	const labels = chooseLabels( marks, 100, 10, 10 );
+	assert.deepEqual(
+		labels.map( ( { count } ) => count ),
+		[ 5, 4, 3 ]
+	);
+	labels.forEach( ( { x, labelX } ) =>
+		assert.ok( Math.abs( x - labelX ) <= 10 )
+	);
+} );
+
 test( 'verses are named as in the panel', () => {
 	assert.equal( getVerseName( verse( 'Psalms', 130, 8 ) ), 'Psalm 130:8' );
 	assert.equal( getVerseName( verse( 'John', 3, 16 ) ), 'John 3:16' );
+} );
+
+test( 'the address can have several verses, in the order they were added', () => {
+	const references = [
+		verse( 'Romans', 5, 8 ),
+		verse( 'John', 3, 16 ),
+		verse( 'Song of Solomon', 1, 2 ),
+	];
+	assert.deepEqual(
+		readMapAddress( getMapSearch( references, [ 'KJV' ] ) ).references,
+		references
+	);
+} );
+
+test( 'verses in the address that are repeated or not real are dropped', () => {
+	assert.deepEqual(
+		readMapAddress( '?verse=John.3.16,Nobody.1.1,,John.3.16,Romans.5.8' )
+			.references,
+		[ verse( 'John', 3, 16 ), verse( 'Romans', 5, 8 ) ]
+	);
+} );
+
+test( "one verse's links are the same as its own", () => {
+	const john = verse( 'John', 3, 16 );
+	const own = getReferencePosition( john );
+	const links = getLinks( john, crossReferences );
+	const { arcs, listed } = getVerseLinks( [ john ], crossReferences );
+	assert.deepEqual(
+		arcs,
+		links.map( ( { reference, position } ) => ( {
+			id: `${ own }-${ position }`,
+			from: own,
+			to: position,
+			reference,
+		} ) )
+	);
+	assert.deepEqual(
+		listed,
+		links.map( ( { reference, position } ) => ( {
+			reference,
+			position,
+			from: [ own ],
+		} ) )
+	);
+} );
+
+test( 'no verses have no links', () => {
+	assert.deepEqual( getVerseLinks( [], crossReferences ), {
+		arcs: [],
+		listed: [],
+	} );
+} );
+
+test( 'a verse that several are linked to is listed once, with each of them', () => {
+	// Genesis 1:1 and 1:2 both link to 1:5, and only 1:2 to 1:4.
+	const { arcs, listed } = getVerseLinks(
+		[ verse( 'Genesis', 1, 2 ), verse( 'Genesis', 1, 1 ) ],
+		[ [ 4 ], [ 4, 3 ] ]
+	);
+	assert.deepEqual(
+		arcs.map( ( { id } ) => id ),
+		[ '1-3', '1-4', '0-4' ]
+	);
+	assert.deepEqual( listed, [
+		{ reference: verse( 'Genesis', 1, 4 ), position: 3, from: [ 1 ] },
+		{ reference: verse( 'Genesis', 1, 5 ), position: 4, from: [ 1, 0 ] },
+	] );
+} );
+
+test( 'two of the verses that are linked have one arc, and are both listed', () => {
+	for ( const data of [ [ [ 2 ], [], [ 0 ] ], [ [ '2-4' ] ] ] ) {
+		const { arcs, listed } = getVerseLinks(
+			[ verse( 'Genesis', 1, 1 ), verse( 'Genesis', 1, 3 ) ],
+			data
+		);
+		assert.deepEqual(
+			arcs.map( ( { id } ) => id ),
+			[ '0-2' ]
+		);
+		assert.deepEqual(
+			listed.map( ( { position, from } ) => ( { position, from } ) ),
+			[
+				{ position: 0, from: [ 2 ] },
+				{ position: 2, from: [ 0 ] },
+			]
+		);
+	}
+} );
+
+test( 'typed verses are understood', () => {
+	for ( const [ text, ...expected ] of [
+		[ 'John 3:16', 'John', 3, 16 ],
+		[ '  john   3:16 ', 'John', 3, 16 ],
+		[ 'john3:16', 'John', 3, 16 ],
+		[ 'jn 3 16', 'John', 3, 16 ],
+		[ 'John 3.16', 'John', 3, 16 ],
+		[ 'John 3v16', 'John', 3, 16 ],
+		[ 'John 3:16-18', 'John', 3, 16 ],
+		[ 'John 3:16\u201318', 'John', 3, 16 ],
+		[ '1 John 4:8', 'I John', 4, 8 ],
+		[ '1cor 13:4', 'I Corinthians', 13, 4 ],
+		[ 'I Corinthians 13:4', 'I Corinthians', 13, 4 ],
+		[ '2 Sam 7:1', 'II Samuel', 7, 1 ],
+		[ 'Psalm 23:1', 'Psalms', 23, 1 ],
+		[ 'ps 23 1', 'Psalms', 23, 1 ],
+		[ 'Isa 53:5', 'Isaiah', 53, 5 ],
+		[ 'Song of Solomon 1:2', 'Song of Solomon', 1, 2 ],
+		[ 'Song of Songs 1:2', 'Song of Solomon', 1, 2 ],
+		[ 'phil 4:13', 'Philippians', 4, 13 ],
+		[ 'Philemon 6', 'Philemon', 1, 6 ],
+		[ 'Jude 5', 'Jude', 1, 5 ],
+		[ 'rev 1:1', 'Revelation of John', 1, 1 ],
+	] ) {
+		assert.deepEqual( parseVerse( text ), verse( ...expected ), text );
+	}
+} );
+
+test( "typed text that isn't one real verse isn't guessed at", () => {
+	for ( const text of [
+		'',
+		' ',
+		'hello',
+		'hello 1:1',
+		'12:3',
+		'John',
+		'John 3',
+		'John 99:1',
+		'John 3:99',
+		'John 0:1',
+		'J 3:16',
+	] ) {
+		assert.equal( parseVerse( text ), null, text );
+	}
+} );
+
+test( 'every verse is understood by the name it is shown with', () => {
+	getBookSpans().forEach( ( { book } ) => {
+		const first = verse( book, 1, 1 );
+		assert.deepEqual( parseVerse( getVerseName( first ) ), first, book );
+	} );
+} );
+
+test( 'the verse at each place is the one with that position', () => {
+	getBookSpans().forEach( ( { book, start } ) => {
+		assert.deepEqual( getReferenceAt( start ), verse( book, 1, 1 ) );
+	} );
+	const john = verse( 'John', 3, 16 );
+	assert.deepEqual( getReferenceAt( getReferencePosition( john ) ), john );
 } );

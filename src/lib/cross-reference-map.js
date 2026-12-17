@@ -1,9 +1,18 @@
 // What the cross reference map shows: a verse's links, laid out along the
 // whole Bible. Places are counted in verses from Genesis 1:1, which is 0.
+import isEqual from 'lodash/isEqual.js';
+import uniqWith from 'lodash/uniqWith.js';
+
 import bible from '../data/bible.js';
 import referenceArray from '../data/reference-array.js';
-import { getCrossReferences, getReferencePosition } from './cross-references.js';
-import { getHashFromStateReference, getReferenceFromString } from './reference.js';
+import {
+	getCrossReferences,
+	getReferencePosition,
+} from './cross-references.js';
+import {
+	getHashFromStateReference,
+	getReferenceFromString,
+} from './reference.js';
 
 const DEFAULT_VERSION = 'KJV';
 const FIRST_NEW_TESTAMENT_BOOK = 39;
@@ -59,6 +68,55 @@ export const getLinks = ( reference, crossReferences ) => {
 };
 
 /**
+ * @param {Array} references      The verses on the map, each { book, chapter,
+ *                                verse }.
+ * @param {Array} crossReferences The data in crossReferences.json.
+ * @return {Object} { arcs, listed }. The arcs are each link, once: { id, from,
+ *                  to, reference }, where from is the position of the verse on
+ *                  the map, and the reference is for to, the verse it's linked
+ *                  to. Listed is each linked verse, in Bible order: {
+ *                  reference, position, from }, where from is the positions of
+ *                  all those on the map that it's linked to.
+ */
+export const getVerseLinks = ( references, crossReferences ) => {
+	const own = new Map(
+		references.map( ( reference ) => [
+			getReferencePosition( reference ),
+			reference,
+		] )
+	);
+	const arcs = new Map();
+	const listed = new Map();
+	const list = ( position, reference, from ) => {
+		if ( ! listed.has( position ) ) {
+			listed.set( position, { reference, position, from: [] } );
+		}
+		listed.get( position ).from.push( from );
+	};
+	own.forEach( ( ownReference, from ) =>
+		getLinks( ownReference, crossReferences ).forEach(
+			( { reference, position: to } ) => {
+				const id = `${ from }-${ to }`;
+				if ( arcs.has( id ) || arcs.has( `${ to }-${ from }` ) ) {
+					return;
+				}
+				arcs.set( id, { id, from, to, reference } );
+				list( to, reference, from );
+				if ( own.has( to ) ) {
+					list( from, ownReference, to );
+				}
+			}
+		)
+	);
+	return {
+		arcs: [ ...arcs.values() ],
+		listed: [ ...listed.values() ].sort(
+			( a, b ) => a.position - b.position
+		),
+	};
+};
+
+/**
  * @param {Array} crossReferences The data in crossReferences.json.
  * @return {Array} Each pair of linked verses in the Bible, once: { from, to },
  *                 their positions, where from is the earlier.
@@ -99,11 +157,59 @@ const readVerse = ( text ) => {
 	return getReferencePosition( reference ) < 0 ? null : reference;
 };
 
+const ROMAN = { 1: 'i', 2: 'ii', 3: 'iii' };
+
+// So that "1cor", "1 Cor" and "I Cor" are the same.
+const simplifyBookName = ( name ) =>
+	name
+		.toLowerCase()
+		.replace( /\s+/g, ' ' )
+		.replace( /^([123]) ?/, ( _, number ) => `${ ROMAN[ number ] } ` );
+
+/**
+ * Unlike bible.parseReference, this doesn't guess at what it can't read.
+ *
+ * @param {string} text What's been typed, like "John 3:16" or "1 cor 13 4".
+ * @return {?Object} The verse, or the first in a range. Null if it isn't one.
+ */
+export const parseVerse = ( text ) => {
+	const [ , typed, first, second ] =
+		/^([123]?\s*[a-z][a-z ]*?)\.?\s*(\d+)(?:[\s:.,v]+(\d+))?(?:\s*[-\u2013]\s*\d+)?$/i.exec(
+			text.trim()
+		) || [];
+	if ( ! typed ) {
+		return null;
+	}
+	const name = simplifyBookName( typed );
+	if ( name.length < 2 ) {
+		return null;
+	}
+	const { books, verses } = bible.Data;
+	const findBook = ( isMatch ) =>
+		books.findIndex( ( names ) =>
+			names.some( ( other ) => isMatch( simplifyBookName( other ) ) )
+		);
+	let index = findBook( ( other ) => other === name );
+	if ( index < 0 ) {
+		index = findBook( ( other ) => other.startsWith( name ) );
+	}
+	// Only a book with one chapter can do without it, like Jude 5.
+	if ( index < 0 || ( ! second && verses[ index ].length > 1 ) ) {
+		return null;
+	}
+	const reference = {
+		book: books[ index ][ 0 ],
+		chapter: second ? Number( first ) : 1,
+		verse: Number( second || first ),
+	};
+	return getReferencePosition( reference ) < 0 ? null : reference;
+};
+
 /**
  * @param {string} search The query string of the map's address.
- * @return {Object} { reference, versions, isAll }. The reference is null if it
- *                  isn't a verse in the Bible. isAll is whether to show every
- *                  link in the Bible.
+ * @return {Object} { references, versions, isAll }. The references are the
+ *                  verses to show, without any that aren't in the Bible. isAll
+ *                  is whether to show every link in the Bible.
  */
 export const readMapAddress = ( search ) => {
 	const params = new URLSearchParams( search );
@@ -113,9 +219,25 @@ export const readMapAddress = ( search ) => {
 			Object.hasOwn( bible.Data.supportedVersions, version )
 		);
 	return {
-		reference: readVerse( params.get( 'verse' ) ),
+		references: uniqWith(
+			( params.get( 'verse' ) || '' )
+				.split( ',' )
+				.map( readVerse )
+				.filter( Boolean ),
+			isEqual
+		),
 		versions: versions.length ? versions : [ DEFAULT_VERSION ],
 		isAll: params.get( 'all' ) === '1',
+	};
+};
+
+// The verse at a place in the Bible, the opposite of getReferencePosition.
+export const getReferenceAt = ( position ) => {
+	const [ code, chapter, verse ] = referenceArray[ position ].split( '.' );
+	return {
+		book: bible.Data.books[ bible.getBookId( code ) - 1 ][ 0 ],
+		chapter: Number( chapter ),
+		verse: Number( verse ),
 	};
 };
 
@@ -139,10 +261,11 @@ export const getPassageAddress = ( reference, versions ) =>
  * @param {Array}  marks Each thing to label: { x, count }.
  * @param {number} width The room for them all.
  * @param {number} gap   The least room between the middles of two labels.
+ * @param {number} reach The furthest a label can be from its mark.
  * @return {Array} The marks with a labelX, from left to right. Those with the
  *                 highest counts, if there isn't room for them all.
  */
-export const chooseLabels = ( marks, width, gap ) => {
+export const chooseLabels = ( marks, width, gap, reach = Infinity ) => {
 	const chosen = [ ...marks ]
 		.sort( ( a, b ) => b.count - a.count )
 		.slice( 0, Math.floor( width / gap ) )
@@ -169,10 +292,22 @@ export const chooseLabels = ( marks, width, gap ) => {
 
 	const first = gap / 2;
 	const last = width - gap / 2 - ( chosen.length - 1 ) * gap;
-	return groups
+	const labels = groups
 		.flatMap( ( { total, size } ) => Array( size ).fill( total / size ) )
 		.map( ( start, index ) => ( {
 			...chosen[ index ],
 			labelX: Math.max( first, Math.min( start, last ) ) + index * gap,
 		} ) );
+	if ( labels.some( ( { x, labelX } ) => Math.abs( x - labelX ) > reach ) ) {
+		const least = chosen.reduce( ( a, b ) =>
+			b.count < a.count ? b : a
+		);
+		return chooseLabels(
+			chosen.filter( ( mark ) => mark !== least ),
+			width,
+			gap,
+			reach
+		);
+	}
+	return labels;
 };

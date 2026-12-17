@@ -7990,7 +7990,7 @@ bible.Data.supportedVersions = {
 	},
 	REV: {
 		code: 'REV',
-		name: 'Revised English Version',
+		name: 'Revised English Version https://revbible.com/about',
 		language: 'en',
 		tongue: 'en',
 	},

@@ -101,6 +101,9 @@ See [Correcting a Bible](../CONTRIBUTING.md#correcting-a-bible) for how to add o
 ## Other extra steps
 
 - **`ASV`:** its module gives the words added by the translators Strong's numbers, but most are wrong: in Genesis 1:11, "and" was tagged "God". Leave them as just `added`, without a number. There's no script for this, but `npm test` checks it.
+- **`GerSch`:** its module leaves out the letter of a word's second Strong's number: "H2549 3117" should be "H2549 H3117". Four numbers are codes for the grammar instead, and go after the Strong's numbers: `TH8765` in Genesis 41:34, `TH8799` in Genesis 43:34, `TH8804` in Leviticus 22:14 and `TH8688` in Psalm 144:13. There's no script for this, but `npm test` checks it.
+- **`engNET2016eb`:** the Strong's numbers in its module's Exodus 3:14 are broken. Each "I am" should have H1961, and "this" H3541. There's no script for this, but `npm test` checks it.
+- **`myajvb1840eb`:** its module joins some Strong's numbers with "+": "H5612+1697" should be "H5612 H1697". There's no script for this, but `npm test` checks it.
 - **`Vulgate`:** its module has two versions of the Psalms in each verse. Only the Gallican one is kept, as the Hebrew one is `Vulgate_HebPs`. There's no script for this.
 
 ## Checking the result

@@ -4,7 +4,7 @@ import bible from '../data/bible.js';
 const getBookLabel = ( bookName, index, version ) => {
 	const language =
 		version && bible.Data.supportedVersions[ version ]
-			? bible.Data.supportedVersions[ version ].language
+			? bible.getBookNamesLanguage( version )
 			: null;
 	const translatedNames =
 		language && language !== 'original'

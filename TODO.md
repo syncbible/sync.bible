@@ -1,15 +1,9 @@
 ## Todo
 
 -   i don't think ps 22:16 has the word lion in it even though the strongs numbers have it
--   zech 14:17 - missing the word "if" at the beginning.
--   switch search to match words by default
 -   harmony broken?
--   Select all branches
--   keyboard navigation
 -   John 16:32 -> 1 Kings 22:17
--   fix SweFolk1998 and VietNVB and GerOffBist
 -   redo dead sea scrolls text?
--   turn off suggestions for reference input
 -   show the whole range for cross references
 -   make it clear that we need original for several features, so when we dont have it show that we need it and add explain
 
@@ -31,7 +25,6 @@ Text issues
 -   replace חׇpointing
 -   hover verse and highlight all words
 -   most similar verse
--   Ex 3:14 in ESV
 -   copy multiple verses / both versions
 -   select a color
 -   plus and minus broken
@@ -43,8 +36,6 @@ Text issues
 -   follow these rules: https://anthonyhobday.com/sideprojects/saferules/
 -   and these https://practicaltypography.com/typography-in-ten-minutes.html
 -   Don't force a reload until everything has refreshed
--   Update to node 18
--   search doesn't match part of a word
 -   search for repeated words
 -   highlight verse number itself for current
 
@@ -54,16 +45,11 @@ lower priority
 -   look at ipad keyboard overlapping the reference panel
 -   find most connected chapter
 -   move web worker inside react
--   luke 15:1 - drawing near in ESV
--   Psalm 36:7 "How precious is your steadfast love, O God! The children of mankind {_take refuge_} in the shadow of your wings." - ESV
--   missing word in acts 16:29 - esv
 -   speed
 -   word map
 -   native app
 -   literal consistent
--   match whole word is broken
 -   show rare translations for a word
--   end of 2 corinthians missing
 -   G5226 is from G1502
 -   theta and psy are switched in byzparsed
 
@@ -74,10 +60,7 @@ lower priority
 -   if a lang doesn't load in OT show a good message
 -   safari mobile - toolbar missing
 -   copy/paste verses
--   search doesn't work in safari
 -   add sorani
--   esv psalm titles
--   go to ref in the URL when page opens
 
 -   for tisch
 
@@ -99,7 +82,6 @@ lower priority
 -   fix john 6:20 - WEB
 
 -   fix undefined parsing errors
--   remove uninspired titles to psalms in ESV
 -   fixing caching
 -   make errors work better
 
@@ -114,14 +96,6 @@ lower priority
 -   move word details to right
 -   distinguish aramaic in the morphology
 
-data
-
----
-
--   put strongs roots and families in repo
--   put WEB in repo?
--   cross references in repo
-
 //javascripture bugs
 
 ---
@@ -129,14 +103,12 @@ data
 //scrolling deferred object
 
 number of refs found when searching
-keyboard shortcuts
 
 search for H232
 
 H01657 is a root of H0566
 acts 7:20 - word for take up is missing...
 G2470 is a root of G2471
-H02620 not related to H0982
 fix color changer
 search for G18 G2041 - why isn't 2 Tim 3:1 in the list?
 search for "change" broken
@@ -149,9 +121,7 @@ luke 6:41 - KJV/
 mark 9:43
 
 beth-lehem
-G2928 is root of G4032
 H05797 is related to H01162 (via micah 5:3)
-H0748 is a root of H0724
 
 //javascripture features
 
@@ -187,7 +157,3 @@ Hebrw morphology
 
 Occourances for simon:
 word frequence analysis
-
-ESV mods:
-
--   Prov 22:8 - missing whoever

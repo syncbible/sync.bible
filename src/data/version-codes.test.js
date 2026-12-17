@@ -32,7 +32,6 @@ const sameTranslation = [
 	[ 'OEBcth', 'engoebcweb' ],
 	[ 'Tyndale', 'engtnteb' ],
 	[ 'Webster', 'engwebster1833eb' ],
-	[ 'WMB', 'engwmb2025eb' ],
 	[ 'Wycliffe', 'engwyc2017eb' ],
 	[ 'YLT', 'engylt1898eb' ],
 	[ 'NMV', 'FarHezareNoh' ],

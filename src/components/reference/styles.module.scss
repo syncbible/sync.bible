@@ -22,6 +22,7 @@ $verse-padding-end: 10px;
 
 .reference {
 	height: calc( 100vh - $dock-height );
+	height: calc( 100dvh - $dock-height );
 	margin-top: $dock-height;
 	overflow-x: hidden;
 	overflow-y: scroll;
@@ -232,6 +233,12 @@ $verse-padding-end: 10px;
 
 .chapter {
 	margin: 0 auto;
+}
+
+// Verses a Bible leaves out have no height, so their numbers would be drawn on
+// top of each other.
+.verseWrapper:has( > .verse:empty ) .verseNumber {
+	visibility: hidden;
 }
 
 .verseNumber {

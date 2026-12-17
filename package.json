@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "test": "node --test",
     "preview": "vite preview",
-    "minify-data": "node scripts/minify-data.js"
+    "minify-data": "node scripts/minify-data.js",
+    "correct-bibles": "node scripts/correct-bibles.js"
   },
   "dependencies": {
     "@lagunovsky/redux-react-router": "^4.6.0",

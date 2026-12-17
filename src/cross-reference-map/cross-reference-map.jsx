@@ -6,55 +6,69 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	getAllLinks,
 	getBookSpans,
-	getLinks,
-	getPassageAddress,
+	getVerseLinks,
 	getVerseName,
 	readMapAddress,
 } from '../lib/cross-reference-map.js';
 import { getMapSearch } from '../lib/cross-reference-map-address.js';
 import { getReferencePosition } from '../lib/cross-references.js';
+import {
+	getLinkColor,
+	STOPS,
+	toCssColor,
+	WITHIN_BOOK,
+} from '../lib/link-color.js';
+import AddBox from './add-box.jsx';
 import AllArcs from './all-arcs.jsx';
 import Arcs from './arcs.jsx';
 import styles from './styles.module.scss';
+import Verses from './verses.jsx';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
 
-// Every link in the Bible, by which testaments it's in.
-const groupLinks = ( links ) => [
-	{
-		title: 'Within the Old Testament',
-		className: styles.old,
-		color: '--old',
-		links: links.filter( ( { to } ) => to < NEW_TESTAMENT ),
-	},
-	{
-		title: 'Within the New Testament',
-		className: styles.new,
-		color: '--new',
-		links: links.filter( ( { from } ) => from >= NEW_TESTAMENT ),
-	},
-	{
-		title: 'Between the testaments',
-		className: styles.between,
-		color: '--between',
-		links: links.filter(
-			( { from, to } ) => from < NEW_TESTAMENT && to >= NEW_TESTAMENT
-		),
-	},
-];
+const GRADIENT = `linear-gradient( to right, ${ STOPS.map(
+	( { share, color } ) => `${ toCssColor( color ) } ${ share * 100 }%`
+).join( ', ' ) } )`;
+
+// What the links' colours mean.
+const colorKey = (
+	<p className={ styles.key }>
+		<span>
+			<span
+				className={ styles.swatch }
+				style={ { '--link': toCssColor( WITHIN_BOOK ) } }
+			/>
+			Within a book
+		</span>
+		<span>
+			Between books: near
+			<span
+				className={ styles.gradient }
+				style={ { background: GRADIENT } }
+			/>
+			far
+		</span>
+	</p>
+);
 
 export default function CrossReferenceMap() {
 	const [ search, setSearch ] = useState( window.location.search );
-	const { reference, versions, isAll } = useMemo(
+	const { references, versions, isAll } = useMemo(
 		() => readMapAddress( search ),
 		[ search ]
 	);
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
-	// The link that's hovered or focused, in the arcs or the list.
+	// What's hovered or focused: { arc }, the id of a link, or { position }, a
+	// verse and all the links to it. Null for nothing.
 	const [ active, setActive ] = useState( null );
-	const verseRef = useRef();
-	const name = reference && getVerseName( reference );
+	const [ isCircle, setIsCircle ] = useState( true );
+	const inputRef = useRef();
+	const names = references.map( getVerseName ).join( ', ' );
+	const positions = useMemo(
+		() => references.map( getReferencePosition ),
+		[ references ]
+	);
 
 	useEffect( () => {
 		fetch( '../data/crossReferences.json' )
@@ -70,13 +84,13 @@ export default function CrossReferenceMap() {
 
 	useEffect( () => {
 		document.title = [
-			isAll ? 'The whole Bible' : name,
+			isAll ? 'The whole Bible' : names,
 			'Cross reference map',
 			'sync.bible',
 		]
 			.filter( Boolean )
 			.join( ' · ' );
-	}, [ isAll, name ] );
+	}, [ isAll, names ] );
 
 	// Back and forward.
 	useEffect( () => {
@@ -106,25 +120,38 @@ export default function CrossReferenceMap() {
 		}
 		event.preventDefault();
 		go( event.currentTarget.getAttribute( 'href' ) );
-		// The link that was clicked goes, so don't lose the keyboard's place.
-		verseRef.current.focus();
 	};
 
+	const isOnMap = ( position ) => positions.includes( position );
+	const getSearchWith = ( reference ) =>
+		getMapSearch( [ ...references, reference ], versions );
+	const getSearchWithout = ( position ) =>
+		getMapSearch(
+			references.filter(
+				( _, index ) => positions[ index ] !== position
+			),
+			versions
+		);
+	const onAdd = ( reference ) =>
+		go(
+			isOnMap( getReferencePosition( reference ) )
+				? getMapSearch( references, versions )
+				: getSearchWith( reference )
+		);
+
 	const links = useMemo(
-		() => data && reference && ! isAll && getLinks( reference, data ),
-		[ data, reference, isAll ]
+		() => ( data && ! isAll ? getVerseLinks( references, data ) : null ),
+		[ data, references, isAll ]
 	);
-	const groups = useMemo(
-		() => data && isAll && groupLinks( getAllLinks( data ) ),
+	const allLinks = useMemo(
+		() => data && isAll && getAllLinks( data ),
 		[ data, isAll ]
 	);
-	const count = groups
-		? groups.reduce( ( total, group ) => total + group.links.length, 0 )
-		: links?.length;
+	const count = ( allLinks || links?.listed )?.length;
 
 	const getMessage = () => {
-		if ( ! reference && ! isAll ) {
-			return 'Choose a verse number in sync.bible, then Cross reference map, to see where it’s linked to.';
+		if ( ! references.length && ! isAll ) {
+			return 'Add a verse above to see where it’s linked to.';
 		}
 		if ( error ) {
 			return error;
@@ -135,29 +162,64 @@ export default function CrossReferenceMap() {
 		return count ? null : 'No cross references';
 	};
 	const message = getMessage();
+	const activeArc =
+		active?.arc && links.arcs.find( ( { id } ) => id === active.arc );
 
-	const renderList = ( title, className, listed ) =>
+	let showLabel = 'Show all';
+	if ( isAll ) {
+		showLabel = `Show ${
+			references.length === 1 ? names : `${ references.length } verses`
+		}`;
+	}
+
+	const renderList = ( title, listed ) =>
 		listed.length > 0 && (
-			<section className={ className }>
+			<section>
 				<h2>
-					<span className={ styles.swatch } />
 					{ title } ({ listed.length })
 				</h2>
 				<ul>
-					{ listed.map( ( link ) => (
-						<li key={ link.id }>
+					{ listed.map( ( { reference, position, from } ) => (
+						<li key={ position }>
 							<a
-								href={ getMapSearch( link.reference, versions ) }
+								href={
+									isOnMap( position )
+										? getSearchWithout( position )
+										: getSearchWith( reference )
+								}
+								title={
+									isOnMap( position )
+										? 'Remove from the map'
+										: 'Add to the map'
+								}
 								className={ classnames(
-									active === link.id && styles.active
+									( active?.position === position ||
+										activeArc?.from === position ||
+										activeArc?.to === position ) &&
+										styles.active
 								) }
-								onPointerEnter={ () => setActive( link.id ) }
+								onPointerEnter={ () =>
+									setActive( { position } )
+								}
 								onPointerLeave={ () => setActive( null ) }
-								onFocus={ () => setActive( link.id ) }
+								onFocus={ () => setActive( { position } ) }
 								onBlur={ () => setActive( null ) }
 								onClick={ onGo }
 							>
-								{ getVerseName( link.reference ) }
+								{ /* One for each verse it's linked to. */ }
+								{ from.map( ( other ) => (
+									<span
+										key={ other }
+										className={ styles.swatch }
+										style={ {
+											'--link': toCssColor(
+												getLinkColor( other, position )
+											),
+										} }
+									/>
+								) ) }
+								{ getVerseName( reference ) }
+								{ isOnMap( position ) && ' ✓' }
 							</a>
 						</li>
 					) ) }
@@ -173,25 +235,40 @@ export default function CrossReferenceMap() {
 				</a>
 				<h1 className={ styles.title }>Cross reference map</h1>
 				{ isAll && <span>The whole Bible</span> }
-				{ reference && ! isAll && (
-					<a
-						ref={ verseRef }
-						className={ styles.verse }
-						href={ getPassageAddress( reference, versions ) }
-						title="Open in sync.bible"
-					>
-						{ name }
-					</a>
+				<AddBox inputRef={ inputRef } onAdd={ onAdd } />
+				{ references.length > 0 && ! isAll && (
+					<Verses
+						references={ references }
+						versions={ versions }
+						inputRef={ inputRef }
+						setActive={ setActive }
+						onRemove={ ( reference ) =>
+							go(
+								getSearchWithout(
+									getReferencePosition( reference )
+								)
+							)
+						}
+					/>
 				) }
-				{ ( reference || ! isAll ) && (
+				{ ( references.length > 0 || ! isAll ) && (
 					<button
 						type="button"
 						className={ styles.button }
 						onClick={ () =>
-							go( getMapSearch( reference, versions, ! isAll ) )
+							go( getMapSearch( references, versions, ! isAll ) )
 						}
 					>
-						{ isAll ? `Show ${ name }` : 'Show all' }
+						{ showLabel }
+					</button>
+				) }
+				{ count > 0 && (
+					<button
+						type="button"
+						className={ styles.button }
+						onClick={ () => setIsCircle( ! isCircle ) }
+					>
+						{ isCircle ? 'Use a line' : 'Use a circle' }
 					</button>
 				) }
 				{ count > 0 && (
@@ -202,50 +279,48 @@ export default function CrossReferenceMap() {
 				) }
 			</header>
 			{ message && <p className={ styles.message }>{ message }</p> }
-			{ links?.length > 0 && (
-				<>
+			{ links?.listed.length > 0 && (
+				<div
+					className={ classnames(
+						styles.map,
+						isCircle && styles.circleMap
+					) }
+				>
 					<Arcs
-						links={ links }
-						position={ getReferencePosition( reference ) }
-						versions={ versions }
+						arcs={ links.arcs }
+						listed={ links.listed }
+						positions={ positions }
+						isCircle={ isCircle }
+						getSearchWith={ getSearchWith }
 						active={ active }
 						setActive={ setActive }
 						onGo={ onGo }
 					/>
-					{ /* Also the key to the arcs' colours. */ }
-					<div key={ search } className={ styles.lists }>
+					<div className={ styles.lists }>
+						{ colorKey }
 						{ renderList(
 							'Old Testament',
-							styles.old,
-							links.filter(
-								( { position } ) => position < NEW_TESTAMENT
+							links.listed.filter(
+								( link ) => link.position < NEW_TESTAMENT
 							)
 						) }
 						{ renderList(
 							'New Testament',
-							styles.new,
-							links.filter(
-								( { position } ) => position >= NEW_TESTAMENT
+							links.listed.filter(
+								( link ) => link.position >= NEW_TESTAMENT
 							)
 						) }
 					</div>
-				</>
+				</div>
 			) }
-			{ groups && (
+			{ allLinks && (
 				<>
-					<AllArcs groups={ groups } />
-					<ul className={ styles.key }>
-						{ groups.map( ( group ) => (
-							<li
-								key={ group.color }
-								className={ group.className }
-							>
-								<span className={ styles.swatch } />
-								{ group.title } (
-								{ group.links.length.toLocaleString( 'en' ) })
-							</li>
-						) ) }
-					</ul>
+					<AllArcs
+						key={ isCircle }
+						links={ allLinks }
+						isCircle={ isCircle }
+					/>
+					{ colorKey }
 				</>
 			) }
 		</div>

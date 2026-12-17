@@ -4,12 +4,21 @@
 import { useLayoutEffect, useState } from 'react';
 
 // Internal
-import { getBookSpans, VERSE_COUNT } from '../lib/cross-reference-map.js';
+import {
+	chooseLabels,
+	getBookSpans,
+	VERSE_COUNT,
+} from '../lib/cross-reference-map.js';
 
-export const BOOKS = getBookSpans();
+const BOOKS = getBookSpans();
 export const MARGIN = 16;
 // Room below the books for their names, which are on their side.
 const LABEL_SPACE = 170;
+// The same for a circle, all the way around. Less on a phone.
+const CIRCLE_LABEL_SPACE = 150;
+const SMALL_CIRCLE_LABEL_SPACE = 105;
+const SMALL_WIDTH = 500;
+const LEAST_RADIUS = 40;
 
 /** The size of an element, or null until it's known. */
 export const useSize = ( ref ) => {
@@ -41,4 +50,62 @@ export const getScale = ( size, leastTop ) => {
 		line: Math.max( size.height - LABEL_SPACE, leastTop ),
 		toX: ( place ) => MARGIN + ( place / VERSE_COUNT ) * width,
 	};
+};
+
+/**
+ * @param {Object} size The map's width and height.
+ * @return {Object} { x, y, radius, isSmall }: the circle that fits.
+ */
+export const getCircle = ( { width, height } ) => {
+	const isSmall = Math.min( width, height ) < SMALL_WIDTH;
+	return {
+		x: width / 2,
+		y: height / 2,
+		radius: Math.max(
+			Math.min( width, height ) / 2 -
+				( isSmall ? SMALL_CIRCLE_LABEL_SPACE : CIRCLE_LABEL_SPACE ),
+			LEAST_RADIUS
+		),
+		isSmall,
+	};
+};
+
+/**
+ * @param {?Array}  positions Where each link goes, or nothing to label every
+ *                            book.
+ * @param {?Array}  own       The positions of the verses, if it's for some.
+ * @param {Function} toMark   Where a place in the Bible is along the labels.
+ * @param {number}  room      The length there is for labels.
+ * @param {number}  gap       The least length between labels.
+ * @return {Object} { books, labels }. Each book has its links, the number to
+ *                  it, and isOwn, whether any of the verses are in it. The labels also
+ *                  have x, the middle of the book, and labelX.
+ */
+export const getBooks = ( positions, own, toMark, room, gap, reach ) => {
+	const books = BOOKS.map( ( span ) => {
+		const isWithin = ( position ) =>
+			position >= span.start && position < span.end;
+		return {
+			...span,
+			links: positions?.filter( isWithin ).length,
+			isOwn: Boolean( own?.some( isWithin ) ),
+		};
+	} );
+	const labels = chooseLabels(
+		books
+			.filter( ( { links, isOwn } ) => ! positions || links || isOwn )
+			.map( ( book ) => ( {
+				...book,
+				x: toMark( ( book.start + book.end ) / 2 ),
+				// The verses' own books come first. Without links to count, it's
+				// the longest books.
+				count:
+					( book.links ?? book.end - book.start ) +
+					( book.isOwn ? VERSE_COUNT : 0 ),
+			} ) ),
+		room,
+		gap,
+		reach
+	);
+	return { books, labels };
 };

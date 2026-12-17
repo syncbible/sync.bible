@@ -2,17 +2,23 @@
 // large table of verses, so that isn't part of the main script.
 
 /**
- * @param {?Object} reference The verse, or null for none.
- * @param {Array}   versions  Those open in the app, to go back to.
- * @param {boolean} isAll     Whether to show every link in the Bible. The verse
- *                            is then the one to go back to.
+ * @param {Array}   references The verses to show, in the order they were added.
+ * @param {Array}   versions   Those open in the app, to go back to.
+ * @param {boolean} isAll      Whether to show every link in the Bible. The
+ *                             verses are then the ones to go back to.
  * @return {string} The query string of the map's address.
  */
-export const getMapSearch = ( reference, versions, isAll = false ) => {
+export const getMapSearch = ( references, versions, isAll = false ) => {
 	const params = new URLSearchParams();
-	if ( reference ) {
-		const { book, chapter, verse } = reference;
-		params.set( 'verse', [ book, chapter, verse ].join( '.' ) );
+	if ( references.length ) {
+		params.set(
+			'verse',
+			references
+				.map( ( { book, chapter, verse } ) =>
+					[ book, chapter, verse ].join( '.' )
+				)
+				.join( ',' )
+		);
 	}
 	params.set( 'versions', versions.join( ',' ) );
 	if ( isAll ) {
@@ -23,4 +29,4 @@ export const getMapSearch = ( reference, versions, isAll = false ) => {
 
 // The map's page for a verse, from the main app.
 export const getMapAddress = ( reference, versions ) =>
-	'crossreferences/' + getMapSearch( reference, versions );
+	'crossreferences/' + getMapSearch( [ reference ], versions );

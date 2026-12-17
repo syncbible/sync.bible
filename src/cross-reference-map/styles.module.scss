@@ -1,7 +1,4 @@
 .page {
-	--old: #257de0;
-	--new: #f47230;
-	--between: #1baf7a;
 	background: var(--background);
 	color: var(--color);
 	display: flex;
@@ -12,11 +9,8 @@
 	overflow: hidden;
 }
 
-@media ( prefers-color-scheme: dark ) {
+@media (prefers-color-scheme: dark) {
 	.page {
-		--old: #338ced;
-		--new: #e76624;
-		--between: #00a888;
 	}
 }
 
@@ -53,7 +47,83 @@
 	margin-left: auto;
 }
 
-.verse:focus-visible,
+.add {
+	display: flex;
+	flex: 0 1 260px;
+	gap: 6px;
+	position: relative;
+
+	input {
+		background: var(--background);
+		border: 1px solid var(--color-dimmed);
+		border-radius: 1em;
+		box-sizing: border-box;
+		color: inherit;
+		// Any smaller and iPhones zoom in on it.
+		font: inherit;
+		min-width: 0;
+		padding: 4px 12px;
+		width: 100%;
+	}
+}
+
+.error {
+	background: var(--background);
+	border: 1px solid var(--color-dimmed);
+	border-radius: 4px;
+	left: 0;
+	min-width: min(300px, calc(100vw - 32px));
+	padding: 8px;
+	position: absolute;
+	top: calc(100% + 4px);
+	z-index: 1;
+
+	&:empty {
+		display: none;
+	}
+}
+
+// One row, which scrolls sideways when it's full.
+.verses {
+	display: flex;
+	gap: 4px;
+	list-style: none;
+	max-width: 100%;
+	min-width: 0;
+	overflow-x: auto;
+	// Room for the focus outline.
+	padding: 3px;
+
+	li {
+		align-items: center;
+		background: var(--background);
+		border-radius: 1em;
+		display: flex;
+		flex-shrink: 0;
+		padding: 2px 4px 2px 12px;
+		white-space: nowrap;
+
+		&:hover {
+			background: var(--hover);
+		}
+	}
+
+	button {
+		background: none;
+		border: 0;
+		border-radius: 50%;
+		color: inherit;
+		cursor: pointer;
+		font: inherit;
+		height: 28px;
+		padding: 0;
+		width: 28px;
+	}
+}
+
+.add input:focus-visible,
+.verses a:focus-visible,
+.verses button:focus-visible,
 .button:focus-visible {
 	outline: 2px solid var(--color);
 	outline-offset: 2px;
@@ -75,18 +145,6 @@
 
 .message {
 	padding: 16px;
-}
-
-.old {
-	--testament: var(--old);
-}
-
-.new {
-	--testament: var(--new);
-}
-
-.between {
-	--testament: var(--between);
 }
 
 .all {
@@ -140,12 +198,19 @@
 	}
 }
 
+.smallLabel {
+	font-size: 10px;
+}
+
 .ownLabel {
 	fill: var(--color);
 	font-weight: bold;
 }
 
 .arc {
+	// Only a click focuses it. The keyboard has the list.
+	outline: none;
+
 	path {
 		fill: none;
 	}
@@ -159,13 +224,13 @@
 
 	.line {
 		pointer-events: none;
-		stroke: var(--testament);
+		stroke: var(--link);
 		stroke-opacity: 0.75;
 		stroke-width: 2;
 	}
 
 	circle {
-		fill: var(--testament);
+		fill: var(--link);
 		stroke: var(--background);
 	}
 
@@ -205,14 +270,32 @@
 	flex-wrap: wrap;
 	font-size: 0.8em;
 	gap: 4px 20px;
-	list-style: none;
 	padding: 12px 16px;
 
-	li {
+	> span {
 		align-items: center;
 		display: flex;
 		gap: 6px;
+		white-space: nowrap;
 	}
+
+	.lists & {
+		font-size: 1em;
+		padding: 0 0 12px;
+	}
+}
+
+.gradient {
+	border-radius: 5px;
+	height: 10px;
+	width: 70px;
+}
+
+.map {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
 }
 
 .lists {
@@ -228,10 +311,7 @@
 	}
 
 	h2 {
-		align-items: center;
-		display: flex;
 		font-size: 1em;
-		gap: 6px;
 		margin-bottom: 4px;
 	}
 
@@ -243,8 +323,10 @@
 	}
 
 	a {
+		align-items: center;
 		border-radius: 1em;
-		display: block;
+		display: flex;
+		gap: 5px;
 		padding: 2px 8px;
 		text-decoration: none;
 		white-space: nowrap;
@@ -260,8 +342,25 @@
 }
 
 .swatch {
-	background: var(--testament);
+	background: var(--link);
 	border-radius: 50%;
 	height: 10px;
 	width: 10px;
+}
+
+// A circle needs the height more than the width.
+@media (min-width: 900px) {
+	.circleMap {
+		flex-direction: row;
+
+		.arcs {
+			height: 100%;
+			width: auto;
+		}
+
+		.lists {
+			max-height: none;
+			width: 320px;
+		}
+	}
 }

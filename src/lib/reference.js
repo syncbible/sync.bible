@@ -331,8 +331,17 @@ export const calculateConnectionQuality = ( state ) => {
 	return numberOfConnections / numberOfWordsInReference;
 };
 
+// Versions that have been renamed, so old links and saved columns still open.
+const renamedVersions = {
+	byzparsed: 'Byz',
+};
+
+export const getVersionName = ( version ) =>
+	renamedVersions[ version ] || version;
+
 export const getReferenceFromHashFragment = function ( hash ) {
 	const reference = hash.split( '/' );
+	reference[ 1 ] = getVersionName( reference[ 1 ] );
 
 	if ( ! reference[ 1 ] || reference[ 1 ] === '' ) {
 		return null;

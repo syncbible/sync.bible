@@ -56,7 +56,6 @@ The converter names a Bible after its module, apart from the few in its `py/vers
 | `NMV` | CrossWire FarHezareNoh |
 | `OPV` | CrossWire FarOPV |
 | `TPV` | CrossWire FarTPV |
-| `byzparsed` | CrossWire Byz |
 
 ## eBible's Strong's numbers
 

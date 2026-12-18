@@ -3,6 +3,7 @@ import bible from '../data/bible.js';
 import {
 	areReferencesInSync,
 	getReferenceFromHash,
+	getVersionName,
 	isWordReference,
 } from '../lib/reference.js';
 
@@ -12,7 +13,7 @@ const ROUTER_ON_LOCATION_CHANGED = '@@router/ON_LOCATION_CHANGED';
 const getVersionsFromPathname = ( pathname = '' ) =>
 	pathname
 		.split( '&' )
-		.map( ( fragment ) => fragment.split( '/' )[ 1 ] )
+		.map( ( fragment ) => getVersionName( fragment.split( '/' )[ 1 ] ) )
 		.filter( ( version ) => bible.Data.supportedVersions[ version ] );
 
 // Harmony mode follows the URL, so going back from a harmony restores the

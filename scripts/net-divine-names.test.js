@@ -26,6 +26,18 @@ test( "engNET2016eb's text has no Strong's numbers in it", { skip }, () => {
 	assert.deepEqual( leaked, [] );
 } );
 
+// The module gives punctuation the number of a word near it: "!" was "was".
+test( 'engNET2016eb punctuation has no numbers', { skip }, () => {
+	const numbered = getWords().filter(
+		( word ) => ! /[\p{L}\p{N}]/u.test( word[ 0 ] ) && getNumber( word )
+	);
+	assert.deepEqual( numbered, [] );
+	assert.deepEqual( books.Genesis[ 0 ][ 30 ].slice( 7, 9 ), [
+		[ 'good', 'H2896' ],
+		[ '!' ],
+	] );
+} );
+
 test( "engNET2016eb divine names have the module's numbers", { skip }, () => {
 	const expected = [
 		[ 'Genesis', 2, 4, [ 'H3068' ] ],

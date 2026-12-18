@@ -40,6 +40,8 @@ test( 'engNET2016eb divine names have their numbers', { skip }, () => {
 	const expected = [
 		[ 'Genesis', 2, 4, [ 'H3068' ] ],
 		[ 'Genesis', 15, 2, [ 'H3069' ] ],
+		// "I am" was tagged H3541H1961, two numbers run together.
+		[ 'Exodus', 3, 14, [ 'H1961', 'H1961', 'H1961' ] ],
 		[ 'Exodus', 15, 2, [ 'H3050' ] ],
 		[ 'Psalms', 23, 1, [ 'H3068' ] ],
 		[ 'Malachi', 4, 3, [ 'H3068' ] ],

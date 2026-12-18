@@ -69,11 +69,11 @@ grep -cE '"[GH][0-9]{1,3}[" ]' public/bibles/<version>.json
 
 `1` means it has some, so it's fine. `0` means it's affected, or has no Strong's numbers at all.
 
-**If there's a correctly tagged copy,** copy its numbers across. `WEB`, `engweb2025eb` and `engNET2016eb` were repaired like this, so the copies in git are good ones. Save that copy somewhere else before replacing the file:
+**If there's a correctly tagged copy,** copy its numbers across. `WEB` and `engweb2025eb` were repaired like this, so the copies in git are good ones. Save that copy somewhere else before replacing the file:
 
 ```
-git show HEAD:public/bibles/engNET2016eb.json > /tmp/old.json
-node scripts/fix-ebible-strongs.js --from /tmp/old.json engNET2016eb
+git show HEAD:public/bibles/engweb2025eb.json > /tmp/old.json
+node scripts/fix-ebible-strongs.js --from /tmp/old.json engweb2025eb
 ```
 
 **If there isn't,** remove the numbers, as no numbers are better than wrong ones. Don't mark it `strongs: true` either:
@@ -102,7 +102,7 @@ See [Correcting a Bible](../CONTRIBUTING.md#correcting-a-bible) for how to add o
 
 - **`ASV`:** its module gives the words added by the translators Strong's numbers, but most are wrong: in Genesis 1:11, "and" was tagged "God". Leave them as just `added`, without a number. There's no script for this, but `npm test` checks it.
 - **`GerSch`:** its module leaves out the letter of a word's second Strong's number: "H2549 3117" should be "H2549 H3117". Four numbers are codes for the grammar instead, and go after the Strong's numbers: `TH8765` in Genesis 41:34, `TH8799` in Genesis 43:34, `TH8804` in Leviticus 22:14 and `TH8688` in Psalm 144:13. There's no script for this, but `npm test` checks it.
-- **`engNET2016eb`:** the Strong's numbers in its module's Exodus 3:14 are broken. Each "I am" should have H1961, and "this" H3541. There's no script for this, but `npm test` checks it.
+- **`engNET2016eb`:** convert version 35.23 of its module, from April 2025, as later versions were tagged by machine. It isn't on eBible any more, so keep the zip. It needs the converter from javascripture/sword-to-json#8 or later, which reads the numbers the module writes as text after their word, like `Lord|strong="H3069"`. Its numbers are the module's own and aren't corrected, though some are wrong: many "Lord"s have H3069 where the Hebrew has H3068. `npm test` checks the version and that no numbers show in the text.
 - **`myajvb1840eb`:** its module joins some Strong's numbers with "+": "H5612+1697" should be "H5612 H1697". There's no script for this, but `npm test` checks it.
 - **`Vulgate`:** its module has two versions of the Psalms in each verse. Only the Gallican one is kept, as the Hebrew one is `Vulgate_HebPs`. There's no script for this.
 - **`JapKougo`, `SpaRV1909`, `NorthernAzeri`:** their modules mark the psalms' own titles, such as "Salmo de David", as headings, which the converter leaves out. Ours still have them, so don't replace the whole file. Copy across only the verses you need, and keep the titles.

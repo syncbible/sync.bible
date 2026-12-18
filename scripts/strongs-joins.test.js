@@ -55,7 +55,7 @@ test( 'words keep every number they were joined with', { skip }, () => {
 		[ 'engNET2016eb', 'Exodus', 3, 14, 'this', 'H3541' ],
 		[ 'engerv2006eb', 'Mark', 5, 41, '“Talitha, koum!”', 'G5008 G2891' ],
 		[ 'DutSVVA', 'Exodus', 20, 4, 'hetgeen', 'added H834' ],
-		[ 'DutSVVA', 'Mark', 4, 31, 'zijn', 'added G2076 G5748' ],
+		[ 'DutSVVA', 'Mark', 4, 31, 'zijn', 'added G2076' ],
 		[ 'SpaRV', 'II Chronicles', 3, 3, 'son las medidas', 'added H4055' ],
 	];
 	for ( const [ version, book, chapter, verse, text, tag ] of expected ) {

@@ -1,6 +1,6 @@
 // Internal
-import { MorphParse } from './MorphParse';
-import { parseGreekMorph } from './morphgnt-parse';
+import { MorphParse } from './MorphParse.js';
+import { parseGreekMorph } from './morphgnt-parse.js';
 
 const morphologyDictionary = {
 	hebrew: {
@@ -44,6 +44,8 @@ export default function ( morph, includeLinks, lemma ) {
 		//hebrew
 		if ( morphologyDictionary.hebrew[ morph ] !== undefined ) {
 			markup += morphologyDictionary.hebrew[ morph ];
+		} else if ( /^T[GH]\d+$/.test( morph ) ) {
+			// A Strong's grammar code without a name: show just the code.
 		} else {
 			if ( 'hebrew' === language ) {
 				const morphParseObject = new MorphParse();

@@ -2,6 +2,7 @@
 // of thousands of elements made every highlight repaint the whole page, so
 // the blocks are drawn instead, and a change repaints only its own blocks.
 
+import '../polyfills.js';
 import bible from '../data/bible.js';
 import tinycolor from 'tinycolor2';
 import { getStrongsColor } from '../components/strongs-color.js';

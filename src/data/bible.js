@@ -7988,6 +7988,12 @@ bible.Data.supportedVersions = {
 		language: 'en',
 		tongue: 'en',
 	},
+	REV: {
+		code: 'REV',
+		name: 'Revised English Version https://revbible.com/about',
+		language: 'en',
+		tongue: 'en',
+	},
 	RKJNT: {
 		code: 'RKJ',
 		name: 'Revised King James New Testament',

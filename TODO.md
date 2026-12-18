@@ -51,7 +51,6 @@ lower priority
 -   literal consistent
 -   show rare translations for a word
 -   G5226 is from G1502
--   theta and psy are switched in byzparsed
 
 -   fix kjv def search
 -   open help in a full screen

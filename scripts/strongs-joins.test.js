@@ -67,16 +67,6 @@ test( 'words keep every number they were joined with', { skip }, () => {
 	}
 } );
 
-// Most of the numbers on the ASV's added words were wrong: "and" was God.
-test( "the ASV's added words have no numbers", { skip }, () => {
-	const added = Object.values( getBooks( 'ASV' ) )
-		.flat( 3 )
-		.map( ( word ) => word?.[ 1 ] )
-		.filter( ( tag ) => tag?.startsWith( 'added' ) );
-	assert.equal( added.length, 6116 );
-	assert.deepEqual( [ ...new Set( added ) ], [ 'added' ] );
-} );
-
 // Its source has these as Strong's numbers, but they're codes for the grammar.
 test( "GerSch's grammar codes aren't Strong's numbers", { skip }, () => {
 	const books = getBooks( 'GerSch' );

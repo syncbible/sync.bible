@@ -69,17 +69,17 @@ grep -cE '"[GH][0-9]{1,3}[" ]' public/bibles/<version>.json
 
 `1` means it has some, so it's fine. `0` means it's affected, or has no Strong's numbers at all.
 
-**If there's a correctly tagged copy,** copy its numbers across. `WEB`, `engweb2025eb` and `engNET2016eb` were repaired like this, so the copies in git are good ones. Save that copy somewhere else before replacing the file:
+**If there's a correctly tagged copy,** the converter can copy its numbers across with `--strongs-from`. `WEB` and `engweb2025eb` were repaired like this, so the copies in git are good ones. Convert the module on its own, as the option applies to every module in `sword-modules`:
 
 ```
-git show HEAD:public/bibles/engNET2016eb.json > /tmp/old.json
-node scripts/fix-ebible-strongs.js --from /tmp/old.json engNET2016eb
+git -C <sync.bible> show HEAD:public/bibles/engweb2025eb.json > old.json
+python3 sword_to_json.py --overwrite --npm --strongs-from old.json
 ```
 
-**If there isn't,** remove the numbers, as no numbers are better than wrong ones. Don't mark it `strongs: true` either:
+**If there isn't,** convert it with `--no-strongs`, as no numbers are better than wrong ones. Don't mark it `strongs: true` either:
 
 ```
-node scripts/fix-ebible-strongs.js --strip <version>
+python3 sword_to_json.py --overwrite --npm --no-strongs
 ```
 
 These have had theirs removed:
@@ -100,8 +100,7 @@ See [Correcting a Bible](../CONTRIBUTING.md#correcting-a-bible) for how to add o
 
 ## Other extra steps
 
-- **`ASV`:** its module gives the words added by the translators Strong's numbers, but most are wrong: in Genesis 1:11, "and" was tagged "God". Leave them as just `added`, without a number. There's no script for this, but `npm test` checks it.
-- **`engNET2016eb`:** the Strong's numbers in its module's Exodus 3:14 are broken. Each "I am" should have H1961, and "this" H3541. There's no script for this, but `npm test` checks it.
+- **`engNET2016eb`:** convert version 35.23 of its module, from April 2025, as later versions were tagged by machine. It isn't on eBible any more, so keep the zip. It needs the converter from javascripture/sword-to-json#8 or later, which reads the numbers the module writes as text after their word, like `Lord|strong="H3069"`. Its numbers are the module's own and aren't corrected, though some are wrong: many "Lord"s have H3069 where the Hebrew has H3068. `npm test` checks the version and that no numbers show in the text.
 
 ## Checking the result
 

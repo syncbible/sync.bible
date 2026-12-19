@@ -7,7 +7,13 @@
 -   show the whole range for cross references
 -   make it clear that we need original for several features, so when we dont have it show that we need it and add explain
 -   add the apocrypha
--   add alternate readings
+-   add alternate readings: decide how to include textual variants overall
+    -   SWORD marks two texts in a verse, `x-1` and `x-2`. The converter keeps the first as the text and puts the second in a fourth item on a word, `{"replaces": N, "words": [...]}`, which the app doesn't show yet
+    -   Bibles with a second text: WHNU (Nestle-Aland), Byz, TR (Scrivener 1894), Vulgate (Psalms from the Hebrew), CzeCEP (2 verses) and the LXX
+    -   In most it's a word or a few, often with a different Strong's number and grammar. In the LXX it's whole parallel texts: Judges A and B, the Old Greek and Theodotion's Daniel, Susanna and Bel, and Tobit
+    -   Options: show them in the app (primary / secondary / both, like SWORD's "Textual variants"), or make separate Bibles of the second texts
+    -   53 LXX verses, TR Luke 17:36 and WHNU Matthew 12:47 are only in the second text, so they'd be empty. That's why the LXX hasn't been converted again yet: it still runs both texts together
+    -   106 of Byz's second readings are written as "OMIT και" and so on, and should be an empty reading
 
 Text issues
 

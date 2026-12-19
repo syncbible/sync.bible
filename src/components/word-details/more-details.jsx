@@ -165,6 +165,16 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 					{ t( 'Word tree' ) }
 				</a>
 			</div>
+			<div>
+				<a
+					className={ styles.wordTreeLink }
+					href={ `map/?open=${ strongsNumber }&view=words` }
+					target="_blank"
+					rel="noreferrer"
+				>
+					{ t( 'Map of its verses' ) }
+				</a>
+			</div>
 			<br />
 			<div>
 				<strong>{ t( 'Morphology' ) }</strong>

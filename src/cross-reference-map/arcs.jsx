@@ -21,6 +21,15 @@ const NAME_SPACE = 90;
 const PAIR_SPACE = 170;
 // From a verse to its name, when it's not on an arc.
 const NAME_RISE = 14;
+// More arcs than this fade further when others are picked out.
+const MANY = 200;
+// How much more or less each of several arcs between the same two verses bows.
+const FAN_STEP = 0.08;
+
+// 1 for an arc on its own, and around 1 for one of several, so they sit side by
+// side.
+const getBow = ( { fan = 0, fans = 1 } ) =>
+	1 + ( fan - ( fans - 1 ) / 2 ) * FAN_STEP;
 
 // Where a verse is, and each arc's path, where it ends and where to name it.
 const getLineArcs = ( size, arcs ) => {
@@ -35,7 +44,10 @@ const getLineArcs = ( size, arcs ) => {
 			const from = toX( arc.from + 0.5 );
 			const to = toX( arc.to + 0.5 );
 			const share = getDistance( arc ) / furthest;
-			const rise = Math.max( share * ( line - TOP ), MIN_RISE );
+			const rise = Math.min(
+				Math.max( share * ( line - TOP ), MIN_RISE ) * getBow( arc ),
+				line - TOP
+			);
 			const radius = Math.abs( to - from ) / 2;
 			return {
 				...arc,
@@ -61,6 +73,14 @@ const getCircleArcs = ( size, arcs ) => {
 				arc.to,
 				MIN_RISE
 			);
+			// Further from or nearer to the straight line between the ends.
+			const bow = getBow( arc );
+			control.x =
+				( start.x + end.x ) / 2 +
+				( control.x - ( start.x + end.x ) / 2 ) * bow;
+			control.y =
+				( start.y + end.y ) / 2 +
+				( control.y - ( start.y + end.y ) / 2 ) * bow;
 			return {
 				...arc,
 				end,
@@ -95,10 +115,14 @@ export default function Arcs( {
 		};
 	}, [ size, arcs, listed, isCircle ] );
 
-	const isActive = ( { id, from, to } ) =>
-		active.arc
+	const isActive = ( { id, from, to, strongs } ) => {
+		if ( active.strongs ) {
+			return strongs === active.strongs;
+		}
+		return active.arc
 			? id === active.arc
 			: from === active.position || to === active.position;
+	};
 
 	const getName = ( position ) => getVerseName( getReferenceAt( position ) );
 	const isOwnActive = positions.includes( active?.position );
@@ -127,7 +151,8 @@ export default function Arcs( {
 			text: getName( active.position ),
 		};
 	};
-	const activeName = layout && active && getActiveName();
+	// A word's arcs are named in the list.
+	const activeName = layout && active && ! active.strongs && getActiveName();
 
 	const renderArc = ( arc ) => (
 		<a
@@ -142,7 +167,8 @@ export default function Arcs( {
 				active && ! isActive( arc ) && styles.faded
 			) }
 			style={ {
-				'--link': toCssColor( getLinkColor( arc.from, arc.to ) ),
+				'--link':
+					arc.color || toCssColor( getLinkColor( arc.from, arc.to ) ),
 			} }
 			// The list below has the same links for the keyboard.
 			tabIndex={ -1 }
@@ -170,7 +196,14 @@ export default function Arcs( {
 	);
 
 	return (
-		<svg ref={ svgRef } className={ styles.arcs } aria-hidden="true">
+		<svg
+			ref={ svgRef }
+			className={ classnames(
+				styles.arcs,
+				arcs.length > MANY && styles.many
+			) }
+			aria-hidden="true"
+		>
 			{ layout && (
 				<>
 					{ layout.circle ? (
@@ -187,7 +220,16 @@ export default function Arcs( {
 							own={ positions }
 						/>
 					) }
-					{ layout.arcs.map( renderArc ) }
+					{ /* What's active on top of the rest. */ }
+					{ ( active
+						? [
+								...layout.arcs.filter(
+									( arc ) => ! isActive( arc )
+								),
+								...layout.arcs.filter( isActive ),
+						  ]
+						: layout.arcs
+					).map( renderArc ) }
 					{ positions.map( ( position ) => {
 						const { x, y } = layout.toPoint( position );
 						return (
@@ -223,7 +265,8 @@ export default function Arcs( {
 }
 
 Arcs.propTypes = {
-	// As getVerseLinks gives them.
+	// As getVerseLinks or getSharedWordLinks give them, each with a colour if it
+	// isn't by how far apart its verses are.
 	arcs: PropTypes.array.isRequired,
 	listed: PropTypes.array.isRequired,
 	// Where the verses on the map are.
@@ -231,7 +274,7 @@ Arcs.propTypes = {
 	isCircle: PropTypes.bool.isRequired,
 	// Gives the address with another verse added.
 	getSearchWith: PropTypes.func.isRequired,
-	// { arc } or { position }.
+	// { arc }, { position } or { strongs }.
 	active: PropTypes.object,
 	setActive: PropTypes.func.isRequired,
 	// Called with the click on a link that adds a verse.

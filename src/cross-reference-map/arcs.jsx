@@ -1,0 +1,239 @@
+// External
+import classnames from 'classnames';
+import PropTypes from 'prop-types';
+import { useMemo, useRef } from 'react';
+
+// Internal
+import { getAngle, getCurve, getPoint } from '../lib/circle.js';
+import { getReferenceAt, getVerseName } from '../lib/cross-reference-map.js';
+import { getLinkColor, toCssColor } from '../lib/link-color.js';
+import Books from './books.jsx';
+import CircleBooks from './circle-books.jsx';
+import { getCircle, getScale, useSize } from './layout.js';
+import styles from './styles.module.scss';
+
+// Room above the arcs for the name of the one that's hovered.
+const TOP = 32;
+// So that links within a chapter still stand out from the books.
+const MIN_RISE = 14;
+// Half the widest name, to keep it within the page, and for two of them.
+const NAME_SPACE = 90;
+const PAIR_SPACE = 170;
+// From a verse to its name, when it's not on an arc.
+const NAME_RISE = 14;
+
+// Where a verse is, and each arc's path, where it ends and where to name it.
+const getLineArcs = ( size, arcs ) => {
+	const scale = getScale( size, TOP + MIN_RISE );
+	const { line, toX } = scale;
+	const getDistance = ( { from, to } ) => Math.abs( to - from );
+	const furthest = Math.max( ...arcs.map( getDistance ) );
+	return {
+		scale,
+		toPoint: ( position ) => ( { x: toX( position + 0.5 ), y: line } ),
+		arcs: arcs.map( ( arc ) => {
+			const from = toX( arc.from + 0.5 );
+			const to = toX( arc.to + 0.5 );
+			const share = getDistance( arc ) / furthest;
+			const rise = Math.max( share * ( line - TOP ), MIN_RISE );
+			const radius = Math.abs( to - from ) / 2;
+			return {
+				...arc,
+				end: { x: to, y: line },
+				name: { x: ( from + to ) / 2, y: line - rise - 10 },
+				path: `M${ from },${ line } A${ radius },${ rise } 0 0 ${
+					to > from ? 1 : 0
+				} ${ to },${ line }`,
+			};
+		} ),
+	};
+};
+
+const getCircleArcs = ( size, arcs ) => {
+	const circle = getCircle( size );
+	return {
+		circle,
+		toPoint: ( position ) => getPoint( circle, getAngle( position + 0.5 ) ),
+		arcs: arcs.map( ( arc ) => {
+			const { start, control, end, middle } = getCurve(
+				circle,
+				arc.from,
+				arc.to,
+				MIN_RISE
+			);
+			return {
+				...arc,
+				end,
+				name: { x: middle.x, y: middle.y - 10 },
+				path: `M${ start.x },${ start.y } Q${ control.x },${ control.y } ${ end.x },${ end.y }`,
+			};
+		} ),
+	};
+};
+
+/** The verses' links, across a line or circle of every verse in the Bible. */
+export default function Arcs( {
+	arcs,
+	listed,
+	positions,
+	isCircle,
+	getSearchWith,
+	active,
+	setActive,
+	onGo,
+} ) {
+	const svgRef = useRef();
+	const size = useSize( svgRef );
+
+	const layout = useMemo( () => {
+		if ( ! size ) {
+			return null;
+		}
+		return {
+			...( isCircle ? getCircleArcs : getLineArcs )( size, arcs ),
+			listedPositions: listed.map( ( { position } ) => position ),
+		};
+	}, [ size, arcs, listed, isCircle ] );
+
+	const isActive = ( { id, from, to } ) =>
+		active.arc
+			? id === active.arc
+			: from === active.position || to === active.position;
+
+	const getName = ( position ) => getVerseName( getReferenceAt( position ) );
+	const isOwnActive = positions.includes( active?.position );
+
+	// The name of what's active, and where it goes.
+	const getActiveName = () => {
+		const found = layout.arcs.filter( isActive );
+		if ( active.arc || ( found.length === 1 && ! isOwnActive ) ) {
+			const [ arc ] = found;
+			const isPair = active.arc && positions.length > 1;
+			return (
+				arc && {
+					...arc.name,
+					space: isPair ? PAIR_SPACE : NAME_SPACE,
+					text: isPair
+						? `${ getName( arc.from ) } – ${ getName( arc.to ) }`
+						: getName( arc.to ),
+				}
+			);
+		}
+		const { x, y } = layout.toPoint( active.position );
+		return {
+			x,
+			y: y - NAME_RISE,
+			space: NAME_SPACE,
+			text: getName( active.position ),
+		};
+	};
+	const activeName = layout && active && getActiveName();
+
+	const renderArc = ( arc ) => (
+		<a
+			key={ arc.id }
+			href={
+				positions.includes( arc.to )
+					? undefined
+					: getSearchWith( arc.reference )
+			}
+			className={ classnames(
+				styles.arc,
+				active && ! isActive( arc ) && styles.faded
+			) }
+			style={ {
+				'--link': toCssColor( getLinkColor( arc.from, arc.to ) ),
+			} }
+			// The list below has the same links for the keyboard.
+			tabIndex={ -1 }
+			onPointerEnter={ ( event ) =>
+				event.pointerType === 'mouse' && setActive( { arc: arc.id } )
+			}
+			onPointerLeave={ ( event ) =>
+				event.pointerType === 'mouse' && setActive( null )
+			}
+			onClick={ ( event ) => {
+				// There's no hovering on a touch screen, so the first tap
+				// names it.
+				if ( active?.arc !== arc.id ) {
+					event.preventDefault();
+					setActive( { arc: arc.id } );
+				} else if ( ! positions.includes( arc.to ) ) {
+					onGo( event );
+				}
+			} }
+		>
+			<path className={ styles.target } d={ arc.path } />
+			<path className={ styles.line } d={ arc.path } />
+			<circle cx={ arc.end.x } cy={ arc.end.y } r={ 4 } />
+		</a>
+	);
+
+	return (
+		<svg ref={ svgRef } className={ styles.arcs } aria-hidden="true">
+			{ layout && (
+				<>
+					{ layout.circle ? (
+						<CircleBooks
+							circle={ layout.circle }
+							positions={ layout.listedPositions }
+							own={ positions }
+						/>
+					) : (
+						<Books
+							scale={ layout.scale }
+							width={ size.width }
+							positions={ layout.listedPositions }
+							own={ positions }
+						/>
+					) }
+					{ layout.arcs.map( renderArc ) }
+					{ positions.map( ( position ) => {
+						const { x, y } = layout.toPoint( position );
+						return (
+							<circle
+								key={ position }
+								className={ styles.own }
+								cx={ x }
+								cy={ y }
+								r={ 6 }
+							/>
+						);
+					} ) }
+					{ activeName && (
+						<text
+							className={ styles.name }
+							x={ Math.max(
+								activeName.space,
+								Math.min(
+									activeName.x,
+									size.width - activeName.space
+								)
+							) }
+							y={ activeName.y }
+							textAnchor="middle"
+						>
+							{ activeName.text }
+						</text>
+					) }
+				</>
+			) }
+		</svg>
+	);
+}
+
+Arcs.propTypes = {
+	// As getVerseLinks gives them.
+	arcs: PropTypes.array.isRequired,
+	listed: PropTypes.array.isRequired,
+	// Where the verses on the map are.
+	positions: PropTypes.arrayOf( PropTypes.number ).isRequired,
+	isCircle: PropTypes.bool.isRequired,
+	// Gives the address with another verse added.
+	getSearchWith: PropTypes.func.isRequired,
+	// { arc } or { position }.
+	active: PropTypes.object,
+	setActive: PropTypes.func.isRequired,
+	// Called with the click on a link that adds a verse.
+	onGo: PropTypes.func.isRequired,
+};

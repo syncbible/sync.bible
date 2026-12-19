@@ -6,6 +6,8 @@
 -   redo dead sea scrolls text?
 -   show the whole range for cross references
 -   make it clear that we need original for several features, so when we dont have it show that we need it and add explain
+-   add the apocrypha
+-   add alternate readings
 
 Text issues
 

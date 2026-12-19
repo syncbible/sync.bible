@@ -5,7 +5,8 @@ const VERSES_TO_REVEAL = 3;
 
 /**
  * The verses to list in the word view: each match, the verse either side of
- * it within its chapter, and any verses the reader revealed.
+ * it within its chapter, and any verses the reader revealed in a chapter with
+ * a match. (Another Bible may not use the word where the last one did.)
  *
  * @param {string[]} matches        References that use the word, e.g. John.3.16.
  * @param {string[]} revealed       References the reader chose to show too.
@@ -13,7 +14,14 @@ const VERSES_TO_REVEAL = 3;
  * @return {string[]} The references, each once, in Bible order.
  */
 export const getWordListRows = ( matches, revealed, numberOfVerses ) => {
-	const shown = new Set( revealed );
+	const chapterOf = ( reference ) =>
+		reference.split( '.' ).slice( 0, 2 ).join( '.' );
+	const matchedChapters = new Set( matches.map( chapterOf ) );
+	const shown = new Set(
+		revealed.filter( ( reference ) =>
+			matchedChapters.has( chapterOf( reference ) )
+		)
+	);
 	matches.forEach( ( reference ) => {
 		const [ book, chapter, verse ] = reference.split( '.' );
 		const lastVerse = numberOfVerses( {

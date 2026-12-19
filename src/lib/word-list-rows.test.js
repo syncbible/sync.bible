@@ -97,3 +97,21 @@ test( 'getVersesToReveal shows the 3 verses after the end of a chapter', () => {
 		[ 'John.3.35', 'John.3.36' ]
 	);
 } );
+
+test( 'getWordListRows shows no verses revealed when nothing matches', () => {
+	assert.deepEqual(
+		getWordListRows( [], [ 'John.3.12', 'John.3.13' ], numberOfVerses ),
+		[]
+	);
+} );
+
+test( 'getWordListRows shows verses revealed only in chapters with a match', () => {
+	assert.deepEqual(
+		getWordListRows(
+			[ 'John.3.16' ],
+			[ 'John.3.12', 'Ruth.1.18' ],
+			numberOfVerses
+		),
+		[ 'John.3.12', 'John.3.15', 'John.3.16', 'John.3.17' ]
+	);
+} );

@@ -4,12 +4,11 @@ import { readFileSync } from 'node:fs';
 
 import { getStrongsColor } from '../components/strongs-color.js';
 import { getReferencePosition } from './cross-references.js';
+import { getWordVerses } from './verse-map.js';
 import {
-	findWords,
 	getMeetings,
 	getWordColor,
 	getWordLines,
-	getWordVerses,
 	placeWords,
 } from './word-map.js';
 
@@ -19,7 +18,6 @@ const readData = ( name ) =>
 			new URL( `../../public/data/${ name }.json`, import.meta.url )
 		)
 	);
-const dictionary = readData( 'strongsDictionary' );
 const families = readData( 'strongsObjectWithFamilies' );
 
 const verse = ( book, chapter, number ) => ( {
@@ -131,40 +129,6 @@ test( 'one word meets no other', () => {
 
 test( 'no words give nothing to draw', () => {
 	assert.deepEqual( getWordLines( [], text ), { verses: [], lines: [] } );
-} );
-
-test( 'English finds the words translated that way, most used first', () => {
-	const found = findWords( 'love', dictionary, families );
-	for ( const word of [ 'G25', 'G26', 'H157' ] ) {
-		assert.ok( found.includes( word ), word );
-	}
-	const counts = found.map( ( word ) => families[ word ]?.count ?? 0 );
-	assert.deepEqual(
-		counts,
-		[ ...counts ].sort( ( a, b ) => b - a )
-	);
-} );
-
-test( 'English is matched as whole words, whatever its case', () => {
-	assert.deepEqual(
-		findWords( 'LOVE', dictionary, families ),
-		findWords( ' love ', dictionary, families )
-	);
-	// "glove" and "beloved" aren't "love".
-	for ( const word of findWords( 'love', dictionary, families ) ) {
-		assert.match( dictionary[ word ].kjv_def, /\blove/i, word );
-	}
-	assert.ok( ! findWords( 'lov', dictionary, families ).includes( 'G26' ) );
-} );
-
-test( "English that isn't a translation finds nothing", () => {
-	assert.deepEqual( findWords( 'zzzz', dictionary, families ), [] );
-	assert.deepEqual( findWords( '', dictionary, families ), [] );
-	assert.deepEqual( findWords( '(', dictionary, families ), [] );
-} );
-
-test( 'English finds no more words than asked for', () => {
-	assert.equal( findWords( 'the', dictionary, families, 5 ).length, 5 );
 } );
 
 test( "a word's colour is the main app's, by number or by family", () => {

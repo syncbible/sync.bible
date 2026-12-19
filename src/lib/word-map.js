@@ -1,45 +1,9 @@
-// The map of words: Strong's numbers in the middle of the cross reference
-// map's circle, with a line to each verse they're in.
-import bible from '../data/bible.js';
+// The map of words: Strong's numbers in the middle of a circle, with a line to
+// each verse they're in.
 import { getStrongsColor } from '../components/strongs-color.js';
 import { getReferencePosition } from './cross-references.js';
+import { getWordVerses } from './verse-map.js';
 import { getFamily } from './word.js';
-
-// The most words that English finds.
-const MOST_FOUND = 12;
-
-// Slashes divide a word from its prefixes and endings.
-const getParts = ( lemma = '' ) => lemma.split( '/' );
-
-/**
- * Find the verses a word is used in, in Bible order.
- *
- * @param {Object} text    The books from original.json.
- * @param {string} strongs The word's Strong's number, such as H1254.
- * @return {Array} { book, chapter, verse, count }, where count is how often
- *                 the word is in the verse.
- */
-export function getWordVerses( text, strongs ) {
-	const found = [];
-	bible.Data.books.forEach( ( [ book ] ) => {
-		text[ book ]?.forEach( ( verses, chapterIndex ) => {
-			verses.forEach( ( words, verseIndex ) => {
-				const count = ( words || [] ).filter( ( [ , lemma ] ) =>
-					getParts( lemma ).includes( strongs )
-				).length;
-				if ( count ) {
-					found.push( {
-						book,
-						chapter: chapterIndex + 1,
-						verse: verseIndex + 1,
-						count,
-					} );
-				}
-			} );
-		} );
-	} );
-	return found;
-}
 
 /**
  * @param {string[]} words The Strong's numbers on the map.
@@ -85,33 +49,6 @@ export function getMeetings( verses ) {
 	return verses
 		.filter( ( { words } ) => words.length > 1 )
 		.map( ( { position } ) => position );
-}
-
-const escape = ( text ) => text.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-
-/**
- * @param {string} query      English, such as "love".
- * @param {Object} dictionary Strong's dictionary.
- * @param {Object} families   The roots and links data, which has how often
- *                            each word is used.
- * @param {number} most       The most words to give.
- * @return {string[]} The Strong's numbers of words translated that way in the
- *                    KJV, most used first.
- */
-export function findWords( query, dictionary, families, most = MOST_FOUND ) {
-	const english = query.trim();
-	if ( ! /\p{L}/u.test( english ) ) {
-		return [];
-	}
-	const pattern = new RegExp(
-		`(?<!\\p{L})${ escape( english ) }(?!\\p{L})`,
-		'iu'
-	);
-	const uses = ( word ) => families?.[ word ]?.count ?? 0;
-	return Object.keys( dictionary )
-		.filter( ( word ) => pattern.test( dictionary[ word ].kjv_def || '' ) )
-		.sort( ( a, b ) => uses( b ) - uses( a ) )
-		.slice( 0, most );
 }
 
 /**

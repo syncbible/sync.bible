@@ -12,13 +12,9 @@ export default defineConfig( {
 		rollupOptions: {
 			input: {
 				main: resolve( import.meta.dirname, 'index.html' ),
-				versemap: resolve( import.meta.dirname, 'versemap/index.html' ),
+				map: resolve( import.meta.dirname, 'map/index.html' ),
 				wordgrid: resolve( import.meta.dirname, 'wordgrid/index.html' ),
 				wordtree: resolve( import.meta.dirname, 'wordtree/index.html' ),
-				crossreferences: resolve(
-					import.meta.dirname,
-					'crossreferences/index.html'
-				),
 			},
 			output: {
 				// Hashed names, so a tab running an old version never gets a

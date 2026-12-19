@@ -134,8 +134,8 @@ export default function VerseWrapper( {
 					<a
 						title={ t( 'Verse map' ) }
 						aria-label={ t( 'Verse map' ) }
-						href={ `versemap/?${ new URLSearchParams( {
-							verse: `${ book }.${ chapter }.${ verse }`,
+						href={ `map/?${ new URLSearchParams( {
+							open: `${ book }.${ chapter }.${ verse }`,
 						} ) }` }
 						target="_blank"
 						rel="noreferrer"

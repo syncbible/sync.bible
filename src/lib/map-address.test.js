@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { readIs3d, readOpened, writeOpened } from './map-address.js';
+import { getMapAddress } from './cross-reference-map-address.js';
+import { readMapPage, readOpened, writeMapPage } from './map-address.js';
 
 const ids = ( search ) => readOpened( search ).opened.map( ( { id } ) => id );
 
@@ -13,7 +14,7 @@ test( 'what is open can be written to the address and read back', () => {
 		{ id: 'I John.4.9', limit: 40 },
 		{ id: 'Song of Solomon.1.1', limit: 40 },
 	];
-	const search = writeOpened( opened );
+	const search = writeMapPage( { opened } );
 	assert.equal(
 		search,
 		'?open=John.3.16,G2889,G622.120,I+John.4.9,Song+of+Solomon.1.1'
@@ -22,7 +23,7 @@ test( 'what is open can be written to the address and read back', () => {
 } );
 
 test( 'nothing being open is kept too', () => {
-	assert.equal( writeOpened( [] ), '?open=' );
+	assert.equal( writeMapPage( { opened: [] } ), '?open=' );
 	assert.deepEqual( readOpened( '?open=' ), {
 		opened: [],
 		hasUnknown: false,
@@ -59,14 +60,110 @@ test( "knows the verses that are only in the Hebrew and Greek text's chapters", 
 	] );
 } );
 
-test( 'the address says whether the map is in 3D', () => {
-	const opened = [ { id: 'John.3.16', limit: 40 } ];
-	assert.equal(
-		writeOpened( opened, { is3d: true } ),
-		'?open=John.3.16&view=3d'
+const john = [ { id: 'John.3.16', limit: 40 } ];
+
+test( 'the view, layout and whole Bible are read from the address', () => {
+	assert.deepEqual(
+		readMapPage(
+			'?open=John.3.16&view=references&layout=line&all=1&versions=ESV,KJV'
+		),
+		{
+			opened: john,
+			hasUnknown: false,
+			view: 'references',
+			layout: 'line',
+			isAll: true,
+			versions: [ 'ESV', 'KJV' ],
+		}
 	);
-	assert.equal( writeOpened( opened ), '?open=John.3.16' );
-	assert.equal( readIs3d( '?open=John.3.16&view=3d' ), true );
-	assert.equal( readIs3d( '?open=John.3.16' ), false );
-	assert.deepEqual( ids( '?open=John.3.16&view=3d' ), [ 'John.3.16' ] );
+	assert.equal( readMapPage( '?open=G26&view=words' ).view, 'words' );
+	assert.equal( readMapPage( '?open=John.3.16&layout=3d' ).layout, '3d' );
+} );
+
+test( 'an address without them shows the map of verses and words', () => {
+	assert.deepEqual( readMapPage( '?open=John.3.16' ), {
+		opened: john,
+		hasUnknown: false,
+		view: 'map',
+		layout: null,
+		isAll: false,
+		versions: [],
+	} );
+} );
+
+test( "views, layouts and versions that aren't known are left out", () => {
+	const page = readMapPage(
+		'?open=John.3.16&view=nope&layout=sideways&all=yes&versions=ESV,%2Fnope%26'
+	);
+	assert.equal( page.view, 'map' );
+	assert.equal( page.layout, null );
+	assert.equal( page.isAll, false );
+	assert.deepEqual( page.versions, [ 'ESV' ] );
+} );
+
+test( 'everything on the page is written to the address and read back', () => {
+	const page = {
+		opened: [
+			{ id: 'John.3.16', limit: 40 },
+			{ id: 'G26', limit: 80 },
+		],
+		hasUnknown: false,
+		view: 'references',
+		layout: 'line',
+		isAll: true,
+		versions: [ 'KJV', 'ESV' ],
+	};
+	const search = writeMapPage( page );
+	assert.equal(
+		search,
+		'?open=John.3.16,G26.80&view=references&layout=line&all=1&versions=KJV,ESV'
+	);
+	assert.deepEqual( readMapPage( search ), page );
+} );
+
+test( 'what the page starts with is left out of the address', () => {
+	assert.equal(
+		writeMapPage( {
+			opened: john,
+			view: 'map',
+			layout: null,
+			isAll: false,
+			versions: [],
+		} ),
+		'?open=John.3.16'
+	);
+} );
+
+test( 'switching views keeps what is open, and how many verses each word shows', () => {
+	const page = readMapPage( '?open=G26.80,John.3.16&layout=3d' );
+	const search = writeMapPage( { ...page, view: 'words' } );
+	assert.equal( search, '?open=G26.80,John.3.16&view=words&layout=3d' );
+	assert.deepEqual( readMapPage( search ).opened, page.opened );
+} );
+
+test( 'an empty map stays empty, and no address at all starts at the first verse', () => {
+	assert.deepEqual( readMapPage( '?open=&view=words' ).opened, [] );
+	assert.deepEqual(
+		readMapPage( '' ).opened.map( ( { id } ) => id ),
+		[ 'Genesis.1.1' ]
+	);
+} );
+
+test( 'the link from a verse in the app opens its cross references', () => {
+	const address = getMapAddress(
+		{ book: 'Song of Solomon', chapter: 1, verse: 2 },
+		[ 'KJV', 'original' ]
+	);
+	assert.equal(
+		address,
+		'map/?open=Song+of+Solomon.1.2&view=references&versions=KJV,original'
+	);
+	assert.deepEqual( readMapPage( address.slice( address.indexOf( '?' ) ) ), {
+		opened: [ { id: 'Song of Solomon.1.2', limit: 40 } ],
+		hasUnknown: false,
+		view: 'references',
+		layout: null,
+		isAll: false,
+		versions: [ 'KJV', 'original' ],
+	} );
 } );

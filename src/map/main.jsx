@@ -1,9 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import CrossReferenceMap from './cross-reference-map.jsx';
+import MapPage from './map-page.jsx';
 
 createRoot( document.getElementById( 'root' ) ).render(
 	<StrictMode>
-		<CrossReferenceMap />
+		<MapPage />
 	</StrictMode>
 );

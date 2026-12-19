@@ -1,7 +1,5 @@
 // What the cross reference map shows: a verse's links, laid out along the
 // whole Bible. Places are counted in verses from Genesis 1:1, which is 0.
-import isEqual from 'lodash/isEqual.js';
-import uniqWith from 'lodash/uniqWith.js';
 
 import bible from '../data/bible.js';
 import referenceArray from '../data/reference-array.js';
@@ -9,7 +7,6 @@ import {
 	getCrossReferences,
 	getReferencePosition,
 } from './cross-references.js';
-import { parseStrongs } from './word-list.js';
 import {
 	getHashFromStateReference,
 	getReferenceFromString,
@@ -142,112 +139,6 @@ export const getAllLinks = ( crossReferences ) => {
 			from: Math.floor( pair / VERSE_COUNT ),
 			to: pair % VERSE_COUNT,
 		} ) );
-};
-
-const readVerse = ( text ) => {
-	const [ , book, chapter, verse ] =
-		/^(.+)\.(\d+)\.(\d+)$/.exec( text || '' ) || [];
-	if ( ! bible.Data.books.some( ( [ name ] ) => name === book ) ) {
-		return null;
-	}
-	const reference = {
-		book,
-		chapter: Number( chapter ),
-		verse: Number( verse ),
-	};
-	return getReferencePosition( reference ) < 0 ? null : reference;
-};
-
-const ROMAN = { 1: 'i', 2: 'ii', 3: 'iii' };
-
-// So that "1cor", "1 Cor" and "I Cor" are the same.
-const simplifyBookName = ( name ) =>
-	name
-		.toLowerCase()
-		.replace( /\s+/g, ' ' )
-		.replace( /^([123]) ?/, ( _, number ) => `${ ROMAN[ number ] } ` );
-
-/**
- * Unlike bible.parseReference, this doesn't guess at what it can't read.
- *
- * @param {string} text What's been typed, like "John 3:16" or "1 cor 13 4".
- * @return {?Object} The verse, or the first in a range. Null if it isn't one.
- */
-export const parseVerse = ( text ) => {
-	const [ , typed, first, second ] =
-		/^([123]?\s*[a-z][a-z ]*?)\.?\s*(\d+)(?:[\s:.,v]+(\d+))?(?:\s*[-\u2013]\s*\d+)?$/i.exec(
-			text.trim()
-		) || [];
-	if ( ! typed ) {
-		return null;
-	}
-	const name = simplifyBookName( typed );
-	if ( name.length < 2 ) {
-		return null;
-	}
-	const { books, verses } = bible.Data;
-	const findBook = ( isMatch ) =>
-		books.findIndex( ( names ) =>
-			names.some( ( other ) => isMatch( simplifyBookName( other ) ) )
-		);
-	let index = findBook( ( other ) => other === name );
-	if ( index < 0 ) {
-		index = findBook( ( other ) => other.startsWith( name ) );
-	}
-	// Only a book with one chapter can do without it, like Jude 5.
-	if ( index < 0 || ( ! second && verses[ index ].length > 1 ) ) {
-		return null;
-	}
-	const reference = {
-		book: books[ index ][ 0 ],
-		chapter: second ? Number( first ) : 1,
-		verse: Number( second || first ),
-	};
-	return getReferencePosition( reference ) < 0 ? null : reference;
-};
-
-/**
- * @param {string} search The query string of the map's address.
- * @return {Object} { references, versions, isAll, words, isWords }. The
- *                  references are the verses to show, without any that aren't
- *                  in the Bible. isAll is whether to show every link in the
- *                  Bible. The words are Strong's numbers for the map of words,
- *                  and isWords is whether that's shown instead.
- */
-export const readMapAddress = ( search ) => {
-	const params = new URLSearchParams( search );
-	const versions = ( params.get( 'versions' ) || '' )
-		.split( ',' )
-		.filter( ( version ) =>
-			Object.hasOwn( bible.Data.supportedVersions, version )
-		);
-	const references = uniqWith(
-		( params.get( 'verse' ) || '' )
-			.split( ',' )
-			.map( readVerse )
-			.filter( Boolean ),
-		isEqual
-	);
-	const words = [
-		...new Set(
-			( params.get( 'strongs' ) || '' )
-				.split( ',' )
-				.map( parseStrongs )
-				.filter( Boolean )
-		),
-	];
-	return {
-		references,
-		versions: versions.length ? versions : [ DEFAULT_VERSION ],
-		isAll: params.get( 'all' ) === '1',
-		words,
-		// An address from a word's details has only words.
-		isWords:
-			params.get( 'view' ) === 'words' ||
-			( ! params.has( 'view' ) &&
-				words.length > 0 &&
-				! references.length ),
-	};
 };
 
 // The verse at a place in the Bible, the opposite of getReferencePosition.

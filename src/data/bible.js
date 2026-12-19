@@ -9492,7 +9492,7 @@ bible.Data.supportedVersions = {
 		language: 'grc',
 		tongue: 'grc',
 	},
-	byzparsed: {
+	Byz: {
 		code: 'BYZ',
 		name: 'Byzantine Majority Text',
 		language: 'grc',

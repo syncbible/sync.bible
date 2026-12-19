@@ -1,6 +1,6 @@
 // Internal
-import { MorphParse } from './MorphParse';
-import { parseGreekMorph } from './morphgnt-parse';
+import { MorphParse } from './MorphParse.js';
+import { parseGreekMorph } from './morphgnt-parse.js';
 
 const morphologyDictionary = {
 	hebrew: {
@@ -39,22 +39,40 @@ export default function ( morph, includeLinks, lemma ) {
 	if ( lemma.substring( 0, 1 ) === 'H' || lemma === '' ) {
 		language = 'hebrew';
 	}
+	if ( ! morph ) {
+		return '';
+	}
+	// A word can have several codes, as in "T-NSM N-NSM" or "TG5656 V-AAI-3S".
+	return morph
+		.split( ' ' )
+		.map( ( code ) => describe( code, language ).trim() )
+		.filter( Boolean )
+		.join( '; ' );
+}
+
+function describe( morph, language ) {
+	// Some modules prefix Strong's grammar codes, as in "strongMorph:TH8804"
+	// and "strongsMorph:G5656".
+	const strongs = /^strongs?Morph:T?([GH]\d+)$/.exec( morph );
+	if ( strongs ) {
+		morph = 'T' + strongs[ 1 ];
+	}
 	var markup = '';
-	if ( morph ) {
-		//hebrew
-		if ( morphologyDictionary.hebrew[ morph ] !== undefined ) {
-			markup += morphologyDictionary.hebrew[ morph ];
-		} else {
-			if ( 'hebrew' === language ) {
-				const morphParseObject = new MorphParse();
-				const parsedMorphology = morphParseObject.Parse( morph );
-				if ( 'undefined' !== typeof parsedMorphology ) {
-					markup += parsedMorphology;
-				}
-			} else {
-				//greek
-				markup += parseGreekMorph( morph );
+	//hebrew
+	if ( morphologyDictionary.hebrew[ morph ] !== undefined ) {
+		markup += morphologyDictionary.hebrew[ morph ];
+	} else if ( /^T[GH]\d+$/.test( morph ) ) {
+		// A Strong's grammar code without a name: show just the code.
+	} else {
+		if ( 'hebrew' === language ) {
+			const morphParseObject = new MorphParse();
+			const parsedMorphology = morphParseObject.Parse( morph );
+			if ( 'undefined' !== typeof parsedMorphology ) {
+				markup += parsedMorphology;
 			}
+		} else {
+			//greek
+			markup += parseGreekMorph( morph );
 		}
 	}
 	return markup;

@@ -48,3 +48,28 @@ test( 'nothing is restored without a saved passage', () => {
 	// A saved address that couldn't be read.
 	assert.equal( getAddressToRestore( '', [ null ] ), null );
 } );
+
+// byzparsed was renamed Byz when it was converted from CrossWire's Byz module.
+test( 'links to a renamed version open it under its new name', () => {
+	assert.deepEqual(
+		getReferenceFromHash( '#/byzparsed/Matthew/23/13/&/byzparsed/G2808' ),
+		[
+			{
+				book: 'Matthew',
+				chapter: 23,
+				verse: 13,
+				endVerse: null,
+				version: 'Byz',
+			},
+			{ version: 'Byz', word: 'G2808' },
+		]
+	);
+} );
+
+test( 'a saved column in a renamed version is restored under its new name', () => {
+	const saved = [ { ...genesis, book: 'Matthew', version: 'byzparsed' } ];
+	assert.equal(
+		getReferenceFromHash( getAddressToRestore( '', saved ) )[ 0 ].version,
+		'Byz'
+	);
+} );

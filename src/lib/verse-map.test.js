@@ -1,0 +1,271 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+	getVerseMap,
+	getVerseNodes,
+	getWordVerses,
+	getMoreLimit,
+	MOST_ADDED,
+} from './verse-map.js';
+
+test( 'getVerseNodes gives each word a node, in the order of the verse', () => {
+	const jesusWept = [
+		[ 'εδακρυσεν', 'G1145', 'V-AAI-3S' ],
+		[ 'ο', 'G3588', 'T-NSM' ],
+		[ 'ιησους', 'G2424', 'N-NSM' ],
+	];
+	assert.deepEqual( getVerseNodes( jesusWept ), [
+		{ id: 'G1145', strongs: 'G1145', forms: [ 'εδακρυσεν' ], count: 1 },
+		{ id: 'G3588', strongs: 'G3588', forms: [ 'ο' ], count: 1 },
+		{ id: 'G2424', strongs: 'G2424', forms: [ 'ιησους' ], count: 1 },
+	] );
+} );
+
+test( 'getVerseNodes counts a repeated word on one node, with each form once', () => {
+	const verse = [
+		[ 'עם', 'H5971', 'HNcmsa' ],
+		[ 'ספר', 'H5612', 'HNcmsa' ],
+		[ 'ו/עם', 'Hc/H5971', 'HC/Ncmsa' ],
+		[ 'עם', 'H5971', 'HNcmsa' ],
+	];
+	assert.deepEqual( getVerseNodes( verse ), [
+		{ id: 'H5971', strongs: 'H5971', forms: [ 'עם', 'ועם' ], count: 3 },
+		{ id: 'H5612', strongs: 'H5612', forms: [ 'ספר' ], count: 1 },
+	] );
+} );
+
+test( 'getVerseNodes finds the word after several prefixes', () => {
+	const [ node ] = getVerseNodes( [
+		[ 'ו/ה/פחות', 'Hc/Hd/H6346', 'HC/Td/Ncmpa' ],
+	] );
+	assert.equal( node.strongs, 'H6346' );
+	assert.deepEqual( node.forms, [ 'והפחות' ] );
+} );
+
+test( "getVerseNodes keeps words that have no Strong's number, by their text", () => {
+	const verse = [
+		[ 'ב/ו', 'Hb', 'HR/Sp3ms' ],
+		[ 'ב/י', 'Hb', 'HR/Sp1cs' ],
+		[ 'ב/ו', 'Hb', 'HR/Sp3ms' ],
+	];
+	assert.deepEqual( getVerseNodes( verse ), [
+		{ id: 'בו', strongs: null, forms: [ 'בו' ], count: 2 },
+		{ id: 'בי', strongs: null, forms: [ 'בי' ], count: 1 },
+	] );
+} );
+
+test( 'getVerseNodes gives a node for each number of a word with several', () => {
+	const nodes = getVerseNodes( [ [ 'αβ', 'G1/G2', '' ] ] );
+	assert.deepEqual(
+		nodes.map( ( { id, count } ) => [ id, count ] ),
+		[
+			[ 'G1', 1 ],
+			[ 'G2', 1 ],
+		]
+	);
+} );
+
+test( "getVerseNodes gives none for a verse that isn't in the text", () => {
+	assert.deepEqual( getVerseNodes( [] ), [] );
+	assert.deepEqual( getVerseNodes( undefined ), [] );
+} );
+
+// Like original.json, whose books aren't in Bible order either.
+const text = {
+	Exodus: [ [ null, [ [ 'אב/יו', 'H1', 'HNcmsc' ] ] ] ],
+	Genesis: [
+		[
+			[
+				[ 'ב/ראשית', 'Hb/H7225', 'HR/Ncfsa' ],
+				[ 'ברא', 'H1254', 'HVqp3ms' ],
+			],
+			[],
+			[ [ 'אב', 'H1', 'HNcmsa' ] ],
+		],
+		[
+			[
+				[ 'אב', 'H1', 'HNcmsa' ],
+				[ 'ו/אב/י', 'Hc/H1', 'HC/Ncmsc' ],
+				[ 'אבד', 'H10', 'HNcmsa' ],
+			],
+		],
+	],
+	Matthew: [ [ [ [ 'βιβλος', 'G1', 'N-NSF' ], [ 'x' ] ] ] ],
+};
+
+test( 'getWordVerses finds every verse with the word, in Bible order', () => {
+	assert.deepEqual(
+		getWordVerses( text, 'H1' ).map(
+			( { book, chapter, verse } ) => `${ book }.${ chapter }.${ verse }`
+		),
+		[ 'Genesis.1.3', 'Genesis.2.1', 'Exodus.1.2' ]
+	);
+} );
+
+test( 'getWordVerses lists a verse once, with how often the word is in it', () => {
+	assert.deepEqual( getWordVerses( text, 'H1' )[ 1 ], {
+		book: 'Genesis',
+		chapter: 2,
+		verse: 1,
+		count: 2,
+	} );
+} );
+
+test( "getWordVerses doesn't match longer numbers or the other language", () => {
+	assert.equal( getWordVerses( text, 'H10' ).length, 1 );
+	assert.deepEqual( getWordVerses( text, 'G1' ), [
+		{ book: 'Matthew', chapter: 1, verse: 1, count: 1 },
+	] );
+} );
+
+test( 'getWordVerses finds words with a prefix', () => {
+	assert.equal( getWordVerses( text, 'H7225' ).length, 1 );
+} );
+
+test( 'getWordVerses is empty for a word that is never used', () => {
+	assert.deepEqual( getWordVerses( text, 'H9999' ), [] );
+} );
+
+// Four verses: A and B share H1 and H2, C has H1, and D has H9 alone.
+const mapText = {
+	Genesis: [
+		[
+			[
+				[ 'אב', 'H1' ],
+				[ 'אבד', 'H2' ],
+			],
+			[
+				[ 'אב', 'H1' ],
+				[ 'אב', 'H1' ],
+				[ 'אבד', 'H2' ],
+				[ 'גד', 'H3' ],
+				[ 'ב/ו', 'Hb' ],
+			],
+			[
+				[ 'אב', 'H1' ],
+				[ 'ב/ו', 'Hb' ],
+			],
+			[ [ 'דג', 'H9' ] ],
+		],
+	],
+};
+const A = 'Genesis.1.1';
+const B = 'Genesis.1.2';
+const C = 'Genesis.1.3';
+
+const getMap = ( opened, limit = 40 ) =>
+	getVerseMap( {
+		opened: opened.map( ( id ) => ( { id, limit } ) ),
+		getVerse: ( { book, chapter, verse } ) =>
+			mapText[ book ][ chapter - 1 ][ verse - 1 ],
+		getVerses: ( strongs ) => getWordVerses( mapText, strongs ),
+	} );
+const ids = ( { nodes } ) => nodes.map( ( { id } ) => id ).sort();
+const lines = ( { edges } ) =>
+	edges.map( ( { word, verse } ) => `${ word } ${ verse }` ).sort();
+
+test( 'getVerseMap starts with the verse joined to each of its words', () => {
+	const map = getMap( [ A ] );
+	assert.deepEqual( ids( map ), [ A, 'H1', 'H2' ] );
+	assert.deepEqual( lines( map ), [ `H1 ${ A }`, `H2 ${ A }` ] );
+} );
+
+test( 'getVerseMap has one node for a verse used by two open words', () => {
+	const map = getMap( [ A, 'H1', 'H2' ] );
+	assert.deepEqual( ids( map ), [ A, B, C, 'H1', 'H2' ] );
+	assert.deepEqual( lines( map ), [
+		`H1 ${ A }`,
+		`H1 ${ B }`,
+		`H1 ${ C }`,
+		`H2 ${ A }`,
+		`H2 ${ B }`,
+	] );
+} );
+
+test( 'getVerseMap has one node for a word in two open verses', () => {
+	const map = getMap( [ A, 'H1', B, C ] );
+	// H2 is in both A and B, and the word with no number in both B and C.
+	assert.deepEqual( ids( map ), [ A, B, C, 'H1', 'H2', 'H3', 'בו' ].sort() );
+	assert.deepEqual(
+		lines( map ),
+		[
+			`H1 ${ A }`,
+			`H1 ${ B }`,
+			`H1 ${ C }`,
+			`H2 ${ A }`,
+			`H2 ${ B }`,
+			`H3 ${ B }`,
+			`בו ${ B }`,
+			`בו ${ C }`,
+		].sort()
+	);
+} );
+
+test( 'getVerseMap draws a line once when both of its ends are open', () => {
+	const all = lines( getMap( [ A, 'H1', 'H2', B, C, 'H3' ] ) );
+	assert.equal( new Set( all ).size, all.length );
+} );
+
+test( 'getVerseMap says on the line how often the word is in the verse', () => {
+	const { edges } = getMap( [ A, 'H1' ] );
+	assert.equal( edges.find( ( { verse } ) => verse === B ).count, 2 );
+} );
+
+test( "getVerseMap joins a word to a verse that's past its limit but already shown", () => {
+	// H1's first other verse is B, so C is only there because it's open.
+	const map = getMap( [ A, 'H1', C ], 1 );
+	assert.ok( lines( map ).includes( `H1 ${ C }` ) );
+	assert.equal( map.nodes.find( ( { id } ) => id === 'H1' ).left, 0 );
+} );
+
+test( "getVerseMap counts an open word's verses that aren't shown", () => {
+	const map = getMap( [ A, 'H1' ], 1 );
+	assert.deepEqual( ids( map ), [ A, B, 'H1', 'H2' ] );
+	assert.equal( map.nodes.find( ( { id } ) => id === 'H1' ).left, 1 );
+} );
+
+test( 'getVerseMap keeps everything open, whether or not anything joins it', () => {
+	const map = getMap( [ A, 'H9' ] );
+	assert.deepEqual( ids( map ), [ A, 'Genesis.1.4', 'H1', 'H2', 'H9' ] );
+} );
+
+test( 'getVerseMap treats the verse it started from like any other', () => {
+	// With A closed, H1 is still open, and A is one of its verses.
+	const map = getMap( [ 'H1' ] );
+	assert.deepEqual( ids( map ), [ A, B, C, 'H1' ] );
+	assert.equal( map.nodes.find( ( { id } ) => id === A ).isOpen, false );
+} );
+
+test( 'getVerseMap is empty when nothing is open', () => {
+	assert.deepEqual( getMap( [] ), { nodes: [], edges: [] } );
+} );
+
+test( 'getVerseMap keeps an open word when the verse it came from closes', () => {
+	// H3 is only in B, which is still there for H1.
+	const map = getMap( [ A, 'H1', 'H3' ] );
+	assert.deepEqual( map.nodes.find( ( { id } ) => id === 'H3' ).forms, [
+		'גד',
+	] );
+	assert.ok( lines( map ).includes( `H3 ${ B }` ) );
+} );
+
+test( "getMoreLimit is for all of a word's verses", () => {
+	assert.equal( getMoreLimit( { limit: 40, left: 108, total: 148 } ), 148 );
+	assert.equal(
+		getMoreLimit( { limit: 40, left: MOST_ADDED, total: 40 + MOST_ADDED } ),
+		40 + MOST_ADDED
+	);
+} );
+
+test( 'getMoreLimit is still for all when some are there for another reason', () => {
+	// 10 that are past the limit are on the map already, so aren't left.
+	assert.equal( getMoreLimit( { limit: 40, left: 98, total: 148 } ), 148 );
+} );
+
+test( 'getMoreLimit adds some at a time when there are too many', () => {
+	assert.equal(
+		getMoreLimit( { limit: 40, left: 5479, total: 5519 } ),
+		40 + MOST_ADDED
+	);
+} );

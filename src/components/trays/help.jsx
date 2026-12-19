@@ -256,6 +256,13 @@ const HelpTray = () => {
 					rights reserved.
 				</p>
 				<p>
+					<a href="https://revbible.com/about">
+						Revised English Version® (REV®)
+					</a>{ ' ' }
+					Copyright © 2026 by Spirit & Truth Fellowship
+					International. All rights reserved. Used by permission.
+				</p>
+				<p>
 					<a href="https://www.dropbox.com/s/7e05iklpkrtn46n/Genesis%20-%20Jeremiah.pdf?dl=0">
 						{ t( "Mark's Hebrew Literal" ) }
 					</a>

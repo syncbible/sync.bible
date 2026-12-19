@@ -63,6 +63,7 @@ body {
   background-size: 150px;
   background-position: center center;
   height: 100vh;
+  height: 100dvh;
 	color: var(--color);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen-Sans", "Ubuntu", "Cantarell", "Helvetica Neue", Arial, Helvetica, sans-serif;
   font-weight: 300;
@@ -88,6 +89,12 @@ body {
 .added {
   color: var(--color-dimmed);
   font-style: italic;
+}
+
+/* Quotations of other scripture, as marked in the REV. */
+.root .quote,
+.quote {
+  font-weight: bold;
 }
 
 /* spin the loading logo*/

@@ -93,7 +93,7 @@ For versions that also contain Strong's numbers the format is like this:
 }
 ```
 
-All the data is stored in the `/public/bibles` directory. Book names are all in English and are according to the OSIS standard:
+All the data is stored in the `/public/bibles` directory. See [docs/bibles.md](./docs/bibles.md) for how the files are made, and how to add a new one. Book names are all in English and are according to the OSIS standard:
 
 ```
 Genesis
@@ -163,3 +163,13 @@ III John
 Jude
 Revelation of John
 ```
+
+### Correcting a Bible
+
+Most Bibles are converted from other people's files with [sword-to-json](https://github.com/javascripture/sword-to-json), so regenerating one brings back any mistakes in its source. To keep a correction, add it to the Bible's file in `/scripts/data/corrections`, with the words as they are in the source (`from`) and as they should be (`to`). Then run this, and again each time that Bible is regenerated:
+
+```
+npm run correct-bibles
+```
+
+If the source has changed and a correction no longer fits, it tells you which one and leaves the Bible as it was.

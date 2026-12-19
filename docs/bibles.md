@@ -53,7 +53,6 @@ The converter names a Bible after its module, apart from the few in its `py/vers
 | `twkONA` | eBible twi2020eb |
 | `ckbOKS` | eBible ckb2020eb |
 | `luoONL` | eBible luo2020eb |
-| `NMV` | CrossWire FarHezareNoh |
 | `OPV` | CrossWire FarOPV |
 | `TPV` | CrossWire FarTPV |
 
@@ -167,4 +166,5 @@ These can't be made again with the steps above.
 | `REV` | The Revised English Version, used by permission of [Spirit & Truth Fellowship International](https://revbible.com/about). Converted from their JSON export by `scripts/rev-to-json.py`, which says how to get the export and what the conversion leaves out. |
 | `MHL` | Mark Morris's literal translation of the Hebrew, converted from text files by a script that isn't in this repository. |
 | `LC` | The Literal Consistent translation. It isn't a Bible in the usual format, but a list of how to translate each Hebrew and Greek word. |
+| `NMV` | The Persian New Millennium Version, the whole Bible. Its `meta` says it's version 1.0.2 of CrossWire's FarHezareNoh module, but that module has only the New Testament, and its wording differs, as in Matthew 1:1. Where this copy is from isn't recorded, so it isn't converted again. |
 | `NMV_strongs`, `NMV_KJV_strongs` | The Persian New Millennium Version, with Strong's numbers matched to it from other Bibles. How these files were made isn't recorded. |

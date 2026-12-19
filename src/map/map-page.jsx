@@ -5,6 +5,7 @@ import storage from 'redux-persist-indexeddb-storage';
 
 // Internal
 import CrossReferenceMap from '../cross-reference-map/cross-reference-map.jsx';
+import SharedWordMap from '../cross-reference-map/shared-word-map.jsx';
 import WordMap from '../cross-reference-map/word-map.jsx';
 import { getPassageAddress } from '../lib/cross-reference-map.js';
 import { FIRST_VERSES, readMapPage, writeMapPage } from '../lib/map-address.js';
@@ -23,6 +24,7 @@ const VIEWS = [
 	{ view: 'map', name: 'Map' },
 	{ view: 'references', name: 'Cross references' },
 	{ view: 'words', name: 'Words' },
+	{ view: 'verse', name: 'Verse' },
 ];
 
 const fetchJson = async ( path ) => {
@@ -65,7 +67,7 @@ export default function MapPage() {
 	const [ error, setError ] = useState( null );
 	// Where in the header a view puts its own buttons and count.
 	const [ controls, setControls ] = useState( null );
-	const { opened, view, layout, isAll, versions } = page;
+	const { opened, view, layout, isAll, most, versions } = page;
 
 	useEffect( () => {
 		Promise.all( [
@@ -103,10 +105,14 @@ export default function MapPage() {
 	}, [] );
 
 	const getHref = ( changes ) => writeMapPage( { ...page, ...changes } );
-	// Each change can be undone with Back.
-	const go = ( changes, newLatest = null ) => {
+	// Each change can be undone with Back, unless it replaces the last.
+	const go = ( changes, newLatest = null, isReplacing = false ) => {
 		const search = getHref( changes );
-		window.history.pushState( null, '', search );
+		window.history[ isReplacing ? 'replaceState' : 'pushState' ](
+			null,
+			'',
+			search
+		);
 		setLatest( newLatest );
 		setPage( readMapPage( search ) );
 	};
@@ -224,6 +230,21 @@ export default function MapPage() {
 				<CrossReferenceMap
 					opened={ opened }
 					isAll={ isAll }
+					isCircle={ layout !== 'line' }
+					controls={ controls }
+					getHref={ getHref }
+					go={ go }
+					onGo={ onGo }
+				/>
+			);
+		}
+		if ( view === 'verse' ) {
+			return (
+				<SharedWordMap
+					data={ data }
+					opened={ opened }
+					most={ most }
+					getColor={ getColor }
 					isCircle={ layout !== 'line' }
 					controls={ controls }
 					getHref={ getHref }

@@ -2,7 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { getMapAddress } from './cross-reference-map-address.js';
-import { readMapPage, readOpened, writeMapPage } from './map-address.js';
+import {
+	MOST_STOPS,
+	readMapPage,
+	readOpened,
+	writeMapPage,
+} from './map-address.js';
 
 const ids = ( search ) => readOpened( search ).opened.map( ( { id } ) => id );
 
@@ -73,6 +78,7 @@ test( 'the view, layout and whole Bible are read from the address', () => {
 			view: 'references',
 			layout: 'line',
 			isAll: true,
+			most: 250,
 			versions: [ 'ESV', 'KJV' ],
 		}
 	);
@@ -87,6 +93,7 @@ test( 'an address without them shows the map of verses and words', () => {
 		view: 'map',
 		layout: null,
 		isAll: false,
+		most: 250,
 		versions: [],
 	} );
 } );
@@ -111,6 +118,7 @@ test( 'everything on the page is written to the address and read back', () => {
 		view: 'references',
 		layout: 'line',
 		isAll: true,
+		most: 250,
 		versions: [ 'KJV', 'ESV' ],
 	};
 	const search = writeMapPage( page );
@@ -128,6 +136,7 @@ test( 'what the page starts with is left out of the address', () => {
 			view: 'map',
 			layout: null,
 			isAll: false,
+			most: 250,
 			versions: [],
 		} ),
 		'?open=John.3.16'
@@ -164,6 +173,35 @@ test( 'the link from a verse in the app opens its cross references', () => {
 		view: 'references',
 		layout: null,
 		isAll: false,
+		most: 250,
 		versions: [ 'KJV', 'original' ],
 	} );
+} );
+
+test( 'the verse view and how common its words can be are kept in the address', () => {
+	const page = readMapPage( '?open=John.3.16&view=verse&most=1000' );
+	assert.equal( page.view, 'verse' );
+	assert.equal( page.most, 1000 );
+	assert.equal(
+		writeMapPage( page ),
+		'?open=John.3.16&view=verse&most=1000'
+	);
+	// The default is left out.
+	assert.equal(
+		writeMapPage( { ...page, most: 250 } ),
+		'?open=John.3.16&view=verse'
+	);
+} );
+
+test( "a cutoff that isn't one of the slider's falls back to the default", () => {
+	[ 'nope', '300', '-10', '0', '' ].forEach( ( most ) =>
+		assert.equal(
+			readMapPage( `?open=John.3.16&view=verse&most=${ most }` ).most,
+			250
+		)
+	);
+	assert.deepEqual(
+		MOST_STOPS,
+		[ 10, 25, 50, 100, 250, 500, 1000, 2500, 7000 ]
+	);
 } );

@@ -325,6 +325,16 @@
 		circle {
 			opacity: 0.3;
 		}
+
+		.many & {
+			.line {
+				stroke-opacity: 0.06;
+			}
+
+			circle {
+				opacity: 0.1;
+			}
+		}
 	}
 }
 
@@ -517,5 +527,62 @@
 			max-height: none;
 			width: 320px;
 		}
+	}
+}
+
+// How common the verse view's words can be.
+.slider {
+	align-items: center;
+	display: flex;
+	font-size: 0.85em;
+	gap: 6px;
+	white-space: nowrap;
+
+	input {
+		width: 110px;
+	}
+}
+
+.sliderValue {
+	min-width: 9em;
+}
+
+// The open verses' words, with their colours.
+.wordKey {
+	display: flex;
+	flex-wrap: wrap;
+	font-size: 0.8em;
+	gap: 4px;
+	list-style: none;
+	padding: 0 16px 12px;
+
+	.lists & {
+		font-size: 1em;
+		padding: 0 0 12px;
+	}
+
+	li {
+		align-items: center;
+		border-radius: 1em;
+		display: flex;
+		gap: 5px;
+		padding: 2px 8px;
+		white-space: nowrap;
+
+		&.active {
+			background: var(--hover);
+		}
+
+		&.hidden {
+			opacity: 0.4;
+		}
+	}
+
+	.lemma {
+		font-size: 1.15em;
+	}
+
+	.number {
+		opacity: 0.6;
 	}
 }

@@ -72,8 +72,13 @@ export function readOpened( search ) {
 	};
 }
 
+// The slider's choices of how many verses a word can be in for the verse view
+// to show it. The last is every word.
+export const MOST_STOPS = [ 10, 25, 50, 100, 250, 500, 1000, 2500, 7000 ];
+const DEFAULT_MOST = 250;
+
 // The ways to show what's open. The first is the default.
-const VIEWS = [ 'map', 'references', 'words' ];
+const VIEWS = [ 'map', 'references', 'words', 'verse' ];
 // 3D for the map, and a line for the others. Neither is the default.
 const LAYOUTS = [ '3d', 'line' ];
 
@@ -83,17 +88,21 @@ const LAYOUTS = [ '3d', 'line' ];
  * @param {string} search Such as ?open=John.3.16,G26&view=words.
  * @return {Object} { opened, hasUnknown } as readOpened gives them, and view,
  *                  layout, isAll (whether to show every cross reference in the
- *                  Bible) and versions (the app's, for links back to it).
+ *                  Bible), most (how many verses a word can be in for the verse
+ *                  view to show it) and versions (the app's, for links back to
+ *                  it).
  */
 export function readMapPage( search ) {
 	const params = new URLSearchParams( search );
 	const view = params.get( 'view' );
 	const layout = params.get( 'layout' );
+	const most = Number( params.get( 'most' ) );
 	return {
 		...readOpened( search ),
 		view: VIEWS.includes( view ) ? view : VIEWS[ 0 ],
 		layout: LAYOUTS.includes( layout ) ? layout : null,
 		isAll: params.get( 'all' ) === '1',
+		most: MOST_STOPS.includes( most ) ? most : DEFAULT_MOST,
 		versions: ( params.get( 'versions' ) || '' )
 			.split( ',' )
 			.filter( ( version ) =>
@@ -108,6 +117,7 @@ export function readMapPage( search ) {
  * @param {string=}   page.view     One of VIEWS.
  * @param {?string=}  page.layout   One of LAYOUTS, or null.
  * @param {boolean=}  page.isAll    Whether to show every cross reference.
+ * @param {number=}   page.most     One of MOST_STOPS.
  * @param {string[]=} page.versions The app's versions.
  * @return {string} The end of the page's address, which readMapPage reads.
  */
@@ -116,6 +126,7 @@ export const writeMapPage = ( {
 	view = VIEWS[ 0 ],
 	layout = null,
 	isAll = false,
+	most = DEFAULT_MOST,
 	versions = [],
 } ) =>
 	[
@@ -131,6 +142,7 @@ export const writeMapPage = ( {
 		view !== VIEWS[ 0 ] && `view=${ view }`,
 		layout && `layout=${ layout }`,
 		isAll && 'all=1',
+		most !== DEFAULT_MOST && `most=${ most }`,
 		versions.length > 0 && `versions=${ versions.join( ',' ) }`,
 	]
 		.filter( Boolean )

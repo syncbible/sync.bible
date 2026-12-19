@@ -1,6 +1,8 @@
 // External
 import classnames from 'classnames';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // Internal
 import {
@@ -8,9 +10,7 @@ import {
 	getBookSpans,
 	getVerseLinks,
 	getVerseName,
-	readMapAddress,
 } from '../lib/cross-reference-map.js';
-import { getMapSearch } from '../lib/cross-reference-map-address.js';
 import { getReferencePosition } from '../lib/cross-references.js';
 import {
 	getLinkColor,
@@ -18,14 +18,20 @@ import {
 	toCssColor,
 	WITHIN_BOOK,
 } from '../lib/link-color.js';
-import AddBox from './add-box.jsx';
+import { FIRST_VERSES } from '../lib/map-address.js';
+import { getVerseId } from '../lib/verse-map.js';
+import { isStrongs } from '../lib/word.js';
 import AllArcs from './all-arcs.jsx';
 import Arcs from './arcs.jsx';
 import styles from './styles.module.scss';
-import Verses from './verses.jsx';
-import WordMap from './word-map.jsx';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
+
+// A verse's id on the map, such as John.3.16, as { book, chapter, verse }.
+const toReference = ( id ) => {
+	const [ book, chapter, verse ] = id.split( '.' );
+	return { book, chapter: Number( chapter ), verse: Number( verse ) };
+};
 
 const GRADIENT = `linear-gradient( to right, ${ STOPS.map(
 	( { share, color } ) => `${ toCssColor( color ) } ${ share * 100 }%`
@@ -52,19 +58,28 @@ const colorKey = (
 	</p>
 );
 
-export default function CrossReferenceMap() {
-	const [ search, setSearch ] = useState( window.location.search );
-	const { references, versions, isAll, words, isWords } = useMemo(
-		() => readMapAddress( search ),
-		[ search ]
-	);
+/** The cross references of the open verses, or of the whole Bible. */
+export default function CrossReferenceMap( {
+	opened,
+	isAll,
+	isCircle,
+	controls,
+	getHref,
+	go,
+	onGo,
+} ) {
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( null );
 	// What's hovered or focused: { arc }, the id of a link, or { position }, a
 	// verse and all the links to it. Null for nothing.
 	const [ active, setActive ] = useState( null );
-	const [ isCircle, setIsCircle ] = useState( true );
-	const inputRef = useRef();
+	const references = useMemo(
+		() =>
+			opened
+				.filter( ( { id } ) => ! isStrongs( id ) )
+				.map( ( { id } ) => toReference( id ) ),
+		[ opened ]
+	);
 	const names = references.map( getVerseName ).join( ', ' );
 	const positions = useMemo(
 		() => references.map( getReferencePosition ),
@@ -83,113 +98,27 @@ export default function CrossReferenceMap() {
 			.catch( () => setError( "Couldn't load the cross references" ) );
 	}, [] );
 
-	useEffect( () => {
-		// The words set their own.
-		if ( isWords ) {
-			return;
-		}
-		document.title = [
-			isAll ? 'The whole Bible' : names,
-			'Cross reference map',
-			'sync.bible',
-		]
-			.filter( Boolean )
-			.join( ' · ' );
-	}, [ isAll, names, isWords ] );
-
 	// Back and forward.
-	useEffect( () => {
-		const onPopState = () => {
-			setActive( null );
-			setSearch( window.location.search );
-		};
-		window.addEventListener( 'popstate', onPopState );
-		return () => window.removeEventListener( 'popstate', onPopState );
-	}, [] );
+	useEffect( () => setActive( null ), [ opened, isAll ] );
 
-	const go = ( newSearch ) => {
-		window.history.pushState( null, '', newSearch );
-		setActive( null );
-		setSearch( newSearch );
-	};
-
-	const onGo = ( event ) => {
-		// Leave opening in a new tab or window to the browser.
-		if (
-			event.metaKey ||
-			event.ctrlKey ||
-			event.shiftKey ||
-			event.altKey
-		) {
-			return;
-		}
-		event.preventDefault();
-		go( event.currentTarget.getAttribute( 'href' ) );
-	};
-
-	// The words are kept for when they're shown again.
-	const keepWords = { words, isWords: false };
 	const isOnMap = ( position ) => positions.includes( position );
 	const getSearchWith = ( reference ) =>
-		getMapSearch(
-			[ ...references, reference ],
-			versions,
-			false,
-			keepWords
-		);
+		getHref( {
+			opened: [
+				...opened,
+				{ id: getVerseId( reference ), limit: FIRST_VERSES },
+			],
+			isAll: false,
+		} );
 	const getSearchWithout = ( position ) =>
-		getMapSearch(
-			references.filter(
-				( _, index ) => positions[ index ] !== position
+		getHref( {
+			opened: opened.filter(
+				( { id } ) =>
+					isStrongs( id ) ||
+					getReferencePosition( toReference( id ) ) !== position
 			),
-			versions,
-			false,
-			keepWords
-		);
-	const onAdd = ( reference ) =>
-		go(
-			isOnMap( getReferencePosition( reference ) )
-				? getMapSearch( references, versions, false, keepWords )
-				: getSearchWith( reference )
-		);
-
-	const top = (
-		<>
-			<a className={ styles.home } href="../" title="sync.bible">
-				<img src="../syncbible.svg" alt="sync.bible" />
-			</a>
-			<h1 className={ styles.title }>Cross reference map</h1>
-			<nav className={ styles.views } aria-label="View">
-				{ [
-					[ 'Verses', false ],
-					[ 'Words', true ],
-				].map( ( [ label, isWordsView ] ) => (
-					<a
-						key={ label }
-						href={ getMapSearch( references, versions, false, {
-							words,
-							isWords: isWordsView,
-						} ) }
-						aria-current={
-							isWordsView === isWords ? 'page' : undefined
-						}
-						onClick={ onGo }
-					>
-						{ label }
-					</a>
-				) ) }
-			</nav>
-		</>
-	);
-	const circleButton = (
-		<button
-			type="button"
-			className={ styles.button }
-			onClick={ () => setIsCircle( ! isCircle ) }
-		>
-			{ isCircle ? 'Use a line' : 'Use a circle' }
-		</button>
-	);
+			isAll: false,
+		} );
 
 	const links = useMemo(
 		() => ( data && ! isAll ? getVerseLinks( references, data ) : null ),
@@ -279,68 +208,30 @@ export default function CrossReferenceMap() {
 			</section>
 		);
 
-	if ( isWords ) {
-		return (
-			<WordMap
-				top={ top }
-				references={ references }
-				versions={ versions }
-				words={ words }
-				isCircle={ isCircle }
-				circleButton={ circleButton }
-				go={ go }
-				onGo={ onGo }
-			/>
-		);
-	}
-
 	return (
-		<div className={ styles.page }>
-			<header className={ styles.header }>
-				{ top }
-				{ isAll && <span>The whole Bible</span> }
-				<AddBox inputRef={ inputRef } onAdd={ onAdd } />
-				{ references.length > 0 && ! isAll && (
-					<Verses
-						references={ references }
-						versions={ versions }
-						inputRef={ inputRef }
-						setActive={ setActive }
-						onRemove={ ( reference ) =>
-							go(
-								getSearchWithout(
-									getReferencePosition( reference )
-								)
-							)
-						}
-					/>
+		<>
+			{ controls &&
+				createPortal(
+					<>
+						{ isAll && <span>The whole Bible</span> }
+						{ ( references.length > 0 || ! isAll ) && (
+							<button
+								type="button"
+								className={ styles.button }
+								onClick={ () => go( { isAll: ! isAll } ) }
+							>
+								{ showLabel }
+							</button>
+						) }
+						{ count > 0 && (
+							<span className={ styles.count }>
+								{ count.toLocaleString( 'en' ) }{ ' ' }
+								{ count === 1 ? 'reference' : 'references' }
+							</span>
+						) }
+					</>,
+					controls
 				) }
-				{ ( references.length > 0 || ! isAll ) && (
-					<button
-						type="button"
-						className={ styles.button }
-						onClick={ () =>
-							go(
-								getMapSearch(
-									references,
-									versions,
-									! isAll,
-									keepWords
-								)
-							)
-						}
-					>
-						{ showLabel }
-					</button>
-				) }
-				{ count > 0 && circleButton }
-				{ count > 0 && (
-					<span className={ styles.count }>
-						{ count.toLocaleString( 'en' ) }{ ' ' }
-						{ count === 1 ? 'reference' : 'references' }
-					</span>
-				) }
-			</header>
 			{ message && <p className={ styles.message }>{ message }</p> }
 			{ links?.listed.length > 0 && (
 				<div
@@ -386,6 +277,23 @@ export default function CrossReferenceMap() {
 					{ colorKey }
 				</>
 			) }
-		</div>
+		</>
 	);
 }
+
+CrossReferenceMap.propTypes = {
+	// What's open on the page, as readOpened gives it. Only the verses are
+	// shown.
+	opened: PropTypes.array.isRequired,
+	// Whether to show every cross reference in the Bible.
+	isAll: PropTypes.bool.isRequired,
+	isCircle: PropTypes.bool.isRequired,
+	// Where in the header to put the button for the whole Bible and the count.
+	controls: PropTypes.object,
+	// The address of the page with some of it changed.
+	getHref: PropTypes.func.isRequired,
+	// Goes to the page with some of it changed.
+	go: PropTypes.func.isRequired,
+	// For the click on a link to another address of the page.
+	onGo: PropTypes.func.isRequired,
+};

@@ -72,27 +72,66 @@ export function readOpened( search ) {
 	};
 }
 
-/**
- * @param {string} search The end of the page's address.
- * @return {boolean} Whether it's for the map in 3D.
- */
-export const readIs3d = ( search ) =>
-	new URLSearchParams( search ).get( 'view' ) === '3d';
+// The ways to show what's open. The first is the default.
+const VIEWS = [ 'map', 'references', 'words' ];
+// 3D for the map, and a line for the others. Neither is the default.
+const LAYOUTS = [ '3d', 'line' ];
 
 /**
- * @param {Array}    opened         What's open, as getVerseMap takes it.
- * @param {Object=}  options
- * @param {boolean=} options.is3d   Whether the map is in 3D.
- * @return {string} The end of the page's address, which readOpened and readIs3d
- *                  read.
+ * Read the map page from its address.
+ *
+ * @param {string} search Such as ?open=John.3.16,G26&view=words.
+ * @return {Object} { opened, hasUnknown } as readOpened gives them, and view,
+ *                  layout, isAll (whether to show every cross reference in the
+ *                  Bible) and versions (the app's, for links back to it).
  */
-export const writeOpened = ( opened, { is3d = false } = {} ) =>
-	`?open=${ opened
-		.map( ( { id, limit } ) =>
-			encodeURIComponent(
-				limit > FIRST_VERSES && isStrongs( id )
-					? `${ id }.${ limit }`
-					: id
-			).replaceAll( '%20', '+' )
-		)
-		.join( ',' ) }${ is3d ? '&view=3d' : '' }`;
+export function readMapPage( search ) {
+	const params = new URLSearchParams( search );
+	const view = params.get( 'view' );
+	const layout = params.get( 'layout' );
+	return {
+		...readOpened( search ),
+		view: VIEWS.includes( view ) ? view : VIEWS[ 0 ],
+		layout: LAYOUTS.includes( layout ) ? layout : null,
+		isAll: params.get( 'all' ) === '1',
+		versions: ( params.get( 'versions' ) || '' )
+			.split( ',' )
+			.filter( ( version ) =>
+				Object.hasOwn( bible.Data.supportedVersions, version )
+			),
+	};
+}
+
+/**
+ * @param {Object}    page
+ * @param {Array}     page.opened   What's open, as getVerseMap takes it.
+ * @param {string=}   page.view     One of VIEWS.
+ * @param {?string=}  page.layout   One of LAYOUTS, or null.
+ * @param {boolean=}  page.isAll    Whether to show every cross reference.
+ * @param {string[]=} page.versions The app's versions.
+ * @return {string} The end of the page's address, which readMapPage reads.
+ */
+export const writeMapPage = ( {
+	opened,
+	view = VIEWS[ 0 ],
+	layout = null,
+	isAll = false,
+	versions = [],
+} ) =>
+	[
+		`?open=${ opened
+			.map( ( { id, limit } ) =>
+				encodeURIComponent(
+					limit > FIRST_VERSES && isStrongs( id )
+						? `${ id }.${ limit }`
+						: id
+				).replaceAll( '%20', '+' )
+			)
+			.join( ',' ) }`,
+		view !== VIEWS[ 0 ] && `view=${ view }`,
+		layout && `layout=${ layout }`,
+		isAll && 'all=1',
+		versions.length > 0 && `versions=${ versions.join( ',' ) }`,
+	]
+		.filter( Boolean )
+		.join( '&' );

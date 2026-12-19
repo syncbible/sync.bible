@@ -168,7 +168,7 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 			<div>
 				<a
 					className={ styles.wordTreeLink }
-					href={ `crossreferences/?strongs=${ strongsNumber }` }
+					href={ `map/?open=${ strongsNumber }&view=words` }
 					target="_blank"
 					rel="noreferrer"
 				>

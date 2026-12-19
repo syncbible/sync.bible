@@ -8,9 +8,10 @@ import { getName, wordColor } from './node-looks.js';
 import styles from './styles.module.scss';
 
 // An open word or verse, in the header.
-export default function Pill( { node, onShow, onRemove } ) {
+export default function Pill( { node, color, onShow, href, onRemove } ) {
 	const { type, label, strongs } = node;
-	const colour = type === 'word' ? wordColor( strongs ) : null;
+	const colour = type === 'word' ? color || wordColor( strongs ) : null;
+	const name = getName( node );
 	return (
 		<li
 			className={ styles.pill }
@@ -25,9 +26,17 @@ export default function Pill( { node, onShow, onRemove } ) {
 					: undefined
 			}
 		>
-			<button type="button" onClick={ onShow }>
-				{ getName( node ) }
-			</button>
+			{ onShow && (
+				<button type="button" onClick={ onShow }>
+					{ name }
+				</button>
+			) }
+			{ ! onShow && href && (
+				<a href={ href } title="Open in sync.bible">
+					{ name }
+				</a>
+			) }
+			{ ! onShow && ! href && <span>{ name }</span> }
 			<button
 				type="button"
 				className={ styles.removePill }
@@ -56,6 +65,11 @@ Pill.propTypes = {
 		forms: PropTypes.arrayOf( PropTypes.string ),
 		english: PropTypes.string,
 	} ).isRequired,
-	onShow: PropTypes.func.isRequired,
+	// The word's colour, if not the map's.
+	color: PropTypes.string,
+	// Scrolls to it, if it's somewhere to scroll to.
+	onShow: PropTypes.func,
+	// Where else it goes.
+	href: PropTypes.string,
 	onRemove: PropTypes.func.isRequired,
 };

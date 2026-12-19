@@ -1,0 +1,41 @@
+// The choice of view, which stands for the page's title. Under #root, to be
+// above the colour it gives links.
+:global(#root) .switch {
+	display: flex;
+	flex-shrink: 0;
+
+	a {
+		border: 1px solid var(--mid);
+		color: var(--color);
+		padding: 4px 12px;
+		text-decoration: none;
+		white-space: nowrap;
+
+		&:first-child {
+			border-radius: 1em 0 0 1em;
+		}
+
+		&:last-child {
+			border-radius: 0 1em 1em 0;
+		}
+
+		& + a {
+			border-left: 0;
+		}
+
+		&[aria-current="page"] {
+			background: var(--color);
+			color: var(--background);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+			outline-offset: 1px;
+		}
+	}
+}
+
+// A view's own buttons and count, in the header's row.
+.controls {
+	display: contents;
+}

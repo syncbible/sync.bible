@@ -1,138 +1,71 @@
 // External
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import storage from 'redux-persist-indexeddb-storage';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // Internal
 import { getBookSpans, getVerseName } from '../lib/cross-reference-map.js';
-import { getMapSearch } from '../lib/cross-reference-map-address.js';
-import { getReferencePosition } from '../lib/cross-references.js';
-import { getWordColor, getWordLines } from '../lib/word-map.js';
+import { FIRST_VERSES } from '../lib/map-address.js';
+import { getVerseId } from '../lib/verse-map.js';
+import { getWordLines } from '../lib/word-map.js';
+import { isStrongs } from '../lib/word.js';
 import styles from './styles.module.scss';
-import WordBox from './word-box.jsx';
 import WordLines from './word-lines.jsx';
-import Words from './words.jsx';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
 
-const fetchJson = async ( path ) => {
-	const response = await fetch( `../${ path }.json` );
-	if ( ! response.ok ) {
-		throw new Error();
-	}
-	return response.json();
-};
-
-// How the main app colours words: 'family', or by number. Its settings are
-// kept in the browser by redux-persist, each part as JSON in JSON.
-const readHighlightSetting = async () => {
-	try {
-		const saved = await storage( 'syncbible' ).getItem( 'persist:primary' );
-		return JSON.parse( JSON.parse( saved ).settings ).highlightWordsWith;
-	} catch {
-		return null;
-	}
-};
-
 /** The words in the middle of the circle, with a line to each of their verses. */
 export default function WordMap( {
-	top,
-	references,
-	versions,
-	words: wordsInAddress,
+	data,
+	opened,
+	getColor,
 	isCircle,
-	circleButton,
+	controls,
+	getHref,
 	go,
 	onGo,
 } ) {
-	const [ text, setText ] = useState( null );
-	const [ dictionary, setDictionary ] = useState( null );
-	const [ families, setFamilies ] = useState( null );
-	const [ highlightWordsWith, setHighlightWordsWith ] = useState( null );
-	const [ error, setError ] = useState( null );
 	// What's hovered or focused: { line }, { strongs } or { position }.
 	const [ active, setActive ] = useState( null );
-	const inputRef = useRef();
-
-	useEffect( () => {
-		fetchJson( 'bibles/original' )
-			.then( ( original ) => setText( original.books ) )
-			.catch( () =>
-				setError( "Couldn't load the Hebrew and Greek text" )
-			);
-		fetchJson( 'data/strongsDictionary' )
-			.then( setDictionary )
-			.catch( () => setError( "Couldn't load Strong's dictionary" ) );
-		// Only for colours and the order of English matches, so it can do
-		// without.
-		fetchJson( 'data/strongsObjectWithFamilies' )
-			.then( setFamilies )
-			.catch( () => {} );
-		readHighlightSetting().then( setHighlightWordsWith );
-	}, [] );
 
 	// Without any that aren't in Strong's.
 	const words = useMemo(
 		() =>
-			dictionary
-				? wordsInAddress.filter( ( strongs ) => dictionary[ strongs ] )
-				: wordsInAddress,
-		[ wordsInAddress, dictionary ]
+			opened
+				.map( ( { id } ) => id )
+				.filter( ( id ) => isStrongs( id ) && data.dictionary[ id ] ),
+		[ opened, data ]
 	);
-
-	useEffect( () => {
-		document.title = [ words.join( ', ' ), 'Words', 'sync.bible' ]
-			.filter( Boolean )
-			.join( ' · ' );
-	}, [ words ] );
 
 	// Back and forward.
-	useEffect( () => setActive( null ), [ wordsInAddress ] );
-
-	const getColor = useCallback(
-		( strongs ) => getWordColor( strongs, highlightWordsWith, families ),
-		[ highlightWordsWith, families ]
-	);
+	useEffect( () => setActive( null ), [ opened ] );
 
 	const found = useMemo(
-		() => ( text ? getWordLines( words, text ) : null ),
-		[ text, words ]
+		() => getWordLines( words, data.text ),
+		[ data, words ]
 	);
 
-	const getSearch = ( newWords ) =>
-		getMapSearch( references, versions, false, {
-			words: newWords,
-			isWords: true,
-		} );
-	// The cross references of a verse, added to the verses already there.
-	const getVersesSearch = ( reference ) => {
-		const position = getReferencePosition( reference );
-		const isThere = references.some(
-			( other ) => getReferencePosition( other ) === position
-		);
-		return getMapSearch(
-			isThere ? references : [ ...references, reference ],
-			versions,
-			false,
-			{ words, isWords: false }
-		);
+	// The cross references of a verse, added to those already open.
+	const getVersesChange = ( reference ) => {
+		const id = getVerseId( reference );
+		return {
+			opened: opened.some( ( item ) => item.id === id )
+				? opened
+				: [ ...opened, { id, limit: FIRST_VERSES } ],
+			view: 'references',
+			isAll: false,
+		};
 	};
 
 	const getMessage = () => {
 		if ( ! words.length ) {
 			return 'Add a word above to see the verses it’s in.';
 		}
-		if ( error ) {
-			return error;
-		}
-		if ( ! found ) {
-			return 'Loading…';
-		}
 		return found.verses.length ? null : 'Not in the Hebrew and Greek text';
 	};
 	const message = getMessage();
-	const count = found?.verses.length;
+	const count = found.verses.length;
 
 	const renderList = ( title, listed ) =>
 		listed.length > 0 && (
@@ -145,7 +78,9 @@ export default function WordMap( {
 						( { reference, position, words: inVerse } ) => (
 							<li key={ position }>
 								<a
-									href={ getVersesSearch( reference ) }
+									href={ getHref(
+										getVersesChange( reference )
+									) }
 									title="Show its cross references"
 									className={ classnames(
 										active?.position === position &&
@@ -178,48 +113,16 @@ export default function WordMap( {
 		);
 
 	return (
-		<div className={ styles.page }>
-			<header className={ styles.header }>
-				{ top }
-				<WordBox
-					inputRef={ inputRef }
-					dictionary={ dictionary }
-					families={ families }
-					getColor={ getColor }
-					onAdd={ ( strongs ) =>
-						go(
-							getSearch(
-								words.includes( strongs )
-									? words
-									: [ ...words, strongs ]
-							)
-						)
-					}
-				/>
-				{ words.length > 0 && (
-					<Words
-						words={ words }
-						dictionary={ dictionary }
-						getColor={ getColor }
-						inputRef={ inputRef }
-						setActive={ setActive }
-						onRemove={ ( strongs ) =>
-							go(
-								getSearch(
-									words.filter( ( word ) => word !== strongs )
-								)
-							)
-						}
-					/>
-				) }
-				{ count > 0 && circleButton }
-				{ count > 0 && (
+		<>
+			{ controls &&
+				count > 0 &&
+				createPortal(
 					<span className={ styles.count }>
 						{ count.toLocaleString( 'en' ) }{ ' ' }
 						{ count === 1 ? 'verse' : 'verses' }
-					</span>
+					</span>,
+					controls
 				) }
-			</header>
 			{ message && <p className={ styles.message }>{ message }</p> }
 			{ count > 0 && (
 				<div
@@ -232,13 +135,13 @@ export default function WordMap( {
 						words={ words }
 						lines={ found.lines }
 						verses={ found.verses }
-						dictionary={ dictionary }
+						dictionary={ data.dictionary }
 						getColor={ getColor }
 						isCircle={ isCircle }
 						active={ active }
 						setActive={ setActive }
 						onChoose={ ( reference ) =>
-							go( getVersesSearch( reference ) )
+							go( getVersesChange( reference ) )
 						}
 					/>
 					<div className={ styles.lists }>
@@ -257,22 +160,25 @@ export default function WordMap( {
 					</div>
 				</div>
 			) }
-		</div>
+		</>
 	);
 }
 
 WordMap.propTypes = {
-	// The start of the header: the name and the choice of view.
-	top: PropTypes.node.isRequired,
-	// The verses on the other view, to keep.
-	references: PropTypes.array.isRequired,
-	versions: PropTypes.arrayOf( PropTypes.string ).isRequired,
-	words: PropTypes.arrayOf( PropTypes.string ).isRequired,
+	// { text, dictionary }.
+	data: PropTypes.object.isRequired,
+	// What's open on the page, as readOpened gives it. Only the words are
+	// shown.
+	opened: PropTypes.array.isRequired,
+	// A word's colour, as in the app.
+	getColor: PropTypes.func.isRequired,
 	isCircle: PropTypes.bool.isRequired,
-	// To switch between a circle and a line.
-	circleButton: PropTypes.node.isRequired,
-	// Goes to another address of the map.
+	// Where in the header to put the count.
+	controls: PropTypes.object,
+	// The address of the page with some of it changed.
+	getHref: PropTypes.func.isRequired,
+	// Goes to the page with some of it changed.
 	go: PropTypes.func.isRequired,
-	// For the click on a link to another address of the map.
+	// For the click on a link to another address of the page.
 	onGo: PropTypes.func.isRequired,
 };

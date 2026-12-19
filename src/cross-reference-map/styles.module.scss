@@ -376,10 +376,12 @@
 .meeting {
 	cursor: pointer;
 	fill: var(--color);
+	outline: none;
 	stroke: var(--background);
 	stroke-width: 2;
 
-	&.active {
+	&.active,
+	&.active circle {
 		r: 7;
 	}
 }

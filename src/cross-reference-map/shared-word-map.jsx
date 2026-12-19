@@ -11,6 +11,7 @@ import { getReferencePosition } from '../lib/cross-references.js';
 import { FIRST_VERSES, MOST_STOPS } from '../lib/map-address.js';
 import { getSharedWordLinks, indexWordVerses } from '../lib/shared-words.js';
 import { getVerseId } from '../lib/verse-map.js';
+import { getMeetings } from '../lib/word-map.js';
 import { isStrongs } from '../lib/word.js';
 import Arcs from './arcs.jsx';
 import styles from './styles.module.scss';
@@ -71,6 +72,9 @@ export default function SharedWordMap( {
 			} ) ),
 		};
 	}, [ references, data, most, getColor ] );
+
+	// The verses two or more of the words link to.
+	const meetings = useMemo( () => getMeetings( links.listed ), [ links ] );
 
 	const isOnMap = ( position ) => positions.includes( position );
 	const getSearchWith = ( reference ) =>
@@ -254,6 +258,7 @@ export default function SharedWordMap( {
 						arcs={ links.arcs }
 						listed={ links.listed }
 						positions={ positions }
+						meetings={ meetings }
 						isCircle={ isCircle }
 						getSearchWith={ getSearchWith }
 						active={ active }

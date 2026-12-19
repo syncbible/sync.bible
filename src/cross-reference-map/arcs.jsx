@@ -96,6 +96,7 @@ export default function Arcs( {
 	arcs,
 	listed,
 	positions,
+	meetings = [],
 	isCircle,
 	getSearchWith,
 	active,
@@ -230,6 +231,47 @@ export default function Arcs( {
 						  ]
 						: layout.arcs
 					).map( renderArc ) }
+					{ meetings
+						.filter(
+							( position ) => ! positions.includes( position )
+						)
+						.map( ( position ) => {
+							const { x, y } = layout.toPoint( position );
+							const { reference } = listed.find(
+								( verse ) => verse.position === position
+							);
+							return (
+								<a
+									key={ position }
+									href={ getSearchWith( reference ) }
+									className={ classnames(
+										styles.meeting,
+										active?.position === position &&
+											styles.active
+									) }
+									tabIndex={ -1 }
+									onPointerEnter={ ( event ) =>
+										event.pointerType === 'mouse' &&
+										setActive( { position } )
+									}
+									onPointerLeave={ ( event ) =>
+										event.pointerType === 'mouse' &&
+										setActive( null )
+									}
+									onClick={ ( event ) => {
+										// The first tap on a touch screen names it.
+										if ( active?.position !== position ) {
+											event.preventDefault();
+											setActive( { position } );
+										} else {
+											onGo( event );
+										}
+									} }
+								>
+									<circle cx={ x } cy={ y } r={ 5 } />
+								</a>
+							);
+						} ) }
 					{ positions.map( ( position ) => {
 						const { x, y } = layout.toPoint( position );
 						return (
@@ -271,6 +313,8 @@ Arcs.propTypes = {
 	listed: PropTypes.array.isRequired,
 	// Where the verses on the map are.
 	positions: PropTypes.arrayOf( PropTypes.number ).isRequired,
+	// Where to put a dot for a verse linked by two or more words.
+	meetings: PropTypes.arrayOf( PropTypes.number ),
 	isCircle: PropTypes.bool.isRequired,
 	// Gives the address with another verse added.
 	getSearchWith: PropTypes.func.isRequired,

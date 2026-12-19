@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { getReferencePosition } from './cross-references.js';
 import { getSharedWordLinks, indexWordVerses } from './shared-words.js';
+import { getMeetings } from './word-map.js';
 
 const verse = ( book, chapter, number ) => ( {
 	book,
@@ -210,4 +211,37 @@ test( 'a verse two open verses share a word with lists the word once', () => {
 	// 1:1 to 1:2, 1:1 to 1:3 and 1:2 to 1:3.
 	assert.equal( arcs.length, 3 );
 	listed.forEach( ( { words } ) => assert.deepEqual( words, [ 'H1254' ] ) );
+} );
+
+test( 'a verse that shares two different words gets a dot', () => {
+	const { listed } = getSharedWordLinks(
+		[ verse( 'Genesis', 1, 1 ) ],
+		text,
+		index,
+		250
+	);
+	assert.deepEqual( getMeetings( listed ), [ at( 'Genesis', 1, 3 ) ] );
+} );
+
+test( 'a verse that shares one word, even with two open verses, gets no dot', () => {
+	const created = [ [ 'ברא', 'H1254', 'HVqp3ms' ] ];
+	const three = { Genesis: [ [ created, created, created ] ] };
+	const { listed } = getSharedWordLinks(
+		[ verse( 'Genesis', 1, 1 ), verse( 'Genesis', 1, 2 ) ],
+		three,
+		indexWordVerses( three ),
+		250
+	);
+	assert.deepEqual( getMeetings( listed ), [] );
+} );
+
+test( 'a hidden word does not count towards a dot', () => {
+	// Genesis 1:3 shares created and God with 1:1, each in two verses.
+	const { listed } = getSharedWordLinks(
+		[ verse( 'Genesis', 1, 1 ) ],
+		text,
+		index,
+		1
+	);
+	assert.deepEqual( getMeetings( listed ), [] );
 } );

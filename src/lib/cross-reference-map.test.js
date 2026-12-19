@@ -125,6 +125,8 @@ test( "a map's address is read back as it was written", () => {
 				references: [ reference ],
 				versions: [ 'KJV', 'original' ],
 				isAll: false,
+				words: [],
+				isWords: false,
 			}
 		);
 	}
@@ -138,6 +140,8 @@ test( 'the address for the whole Bible keeps the verse to go back to', () => {
 			references: [ john ],
 			versions: [ 'KJV' ],
 			isAll: true,
+			words: [],
+			isWords: false,
 		}
 	);
 	assert.equal(
@@ -151,6 +155,8 @@ test( 'the whole Bible can be shown without a verse', () => {
 		references: [],
 		versions: [ 'KJV' ],
 		isAll: true,
+		words: [],
+		isWords: false,
 	} );
 } );
 
@@ -306,6 +312,44 @@ test( 'verses in the address that are repeated or not real are dropped', () => {
 			.references,
 		[ verse( 'John', 3, 16 ), verse( 'Romans', 5, 8 ) ]
 	);
+} );
+
+test( 'the address keeps the words and the verses, and which is shown', () => {
+	const references = [ verse( 'John', 3, 16 ) ];
+	for ( const isWords of [ true, false ] ) {
+		assert.deepEqual(
+			readMapAddress(
+				getMapSearch( references, [ 'KJV' ], false, {
+					words: [ 'G26', 'H157' ],
+					isWords,
+				} )
+			),
+			{
+				references,
+				versions: [ 'KJV' ],
+				isAll: false,
+				words: [ 'G26', 'H157' ],
+				isWords,
+			}
+		);
+	}
+} );
+
+test( 'the words are shown when the address has only words', () => {
+	assert.equal( readMapAddress( '?strongs=G26' ).isWords, true );
+	assert.equal(
+		readMapAddress( '?strongs=G26&verse=John.3.16' ).isWords,
+		false
+	);
+	assert.equal( readMapAddress( '?view=words' ).isWords, true );
+	assert.equal( readMapAddress( '?verse=John.3.16' ).isWords, false );
+} );
+
+test( 'words in the address are tidied, and repeated or odd ones dropped', () => {
+	assert.deepEqual( readMapAddress( '?strongs=g0026,G26,nope,,h157' ).words, [
+		'G26',
+		'H157',
+	] );
 } );
 
 test( "one verse's links are the same as its own", () => {

@@ -6,9 +6,16 @@
  * @param {Array}   versions   Those open in the app, to go back to.
  * @param {boolean} isAll      Whether to show every link in the Bible. The
  *                             verses are then the ones to go back to.
+ * @param {Object}  wordsView  { words, isWords }: the Strong's numbers on the
+ *                             map of words, and whether that's what's shown.
  * @return {string} The query string of the map's address.
  */
-export const getMapSearch = ( references, versions, isAll = false ) => {
+export const getMapSearch = (
+	references,
+	versions,
+	isAll = false,
+	{ words = [], isWords = false } = {}
+) => {
 	const params = new URLSearchParams();
 	if ( references.length ) {
 		params.set(
@@ -20,9 +27,15 @@ export const getMapSearch = ( references, versions, isAll = false ) => {
 				.join( ',' )
 		);
 	}
+	if ( words.length ) {
+		params.set( 'strongs', words.join( ',' ) );
+	}
 	params.set( 'versions', versions.join( ',' ) );
 	if ( isAll ) {
 		params.set( 'all', '1' );
+	}
+	if ( isWords ) {
+		params.set( 'view', 'words' );
 	}
 	return '?' + params;
 };

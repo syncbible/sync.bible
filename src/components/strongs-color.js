@@ -1,4 +1,4 @@
-import { getFamily } from '../lib/word';
+import { getFamily } from '../lib/word.js';
 import tinycolor from 'tinycolor2';
 
 function getStrongsColor( lemma ) {

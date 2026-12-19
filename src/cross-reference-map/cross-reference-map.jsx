@@ -23,6 +23,7 @@ import AllArcs from './all-arcs.jsx';
 import Arcs from './arcs.jsx';
 import styles from './styles.module.scss';
 import Verses from './verses.jsx';
+import WordMap from './word-map.jsx';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
 
@@ -53,7 +54,7 @@ const colorKey = (
 
 export default function CrossReferenceMap() {
 	const [ search, setSearch ] = useState( window.location.search );
-	const { references, versions, isAll } = useMemo(
+	const { references, versions, isAll, words, isWords } = useMemo(
 		() => readMapAddress( search ),
 		[ search ]
 	);
@@ -83,6 +84,10 @@ export default function CrossReferenceMap() {
 	}, [] );
 
 	useEffect( () => {
+		// The words set their own.
+		if ( isWords ) {
+			return;
+		}
 		document.title = [
 			isAll ? 'The whole Bible' : names,
 			'Cross reference map',
@@ -90,7 +95,7 @@ export default function CrossReferenceMap() {
 		]
 			.filter( Boolean )
 			.join( ' · ' );
-	}, [ isAll, names ] );
+	}, [ isAll, names, isWords ] );
 
 	// Back and forward.
 	useEffect( () => {
@@ -122,22 +127,69 @@ export default function CrossReferenceMap() {
 		go( event.currentTarget.getAttribute( 'href' ) );
 	};
 
+	// The words are kept for when they're shown again.
+	const keepWords = { words, isWords: false };
 	const isOnMap = ( position ) => positions.includes( position );
 	const getSearchWith = ( reference ) =>
-		getMapSearch( [ ...references, reference ], versions );
+		getMapSearch(
+			[ ...references, reference ],
+			versions,
+			false,
+			keepWords
+		);
 	const getSearchWithout = ( position ) =>
 		getMapSearch(
 			references.filter(
 				( _, index ) => positions[ index ] !== position
 			),
-			versions
+			versions,
+			false,
+			keepWords
 		);
 	const onAdd = ( reference ) =>
 		go(
 			isOnMap( getReferencePosition( reference ) )
-				? getMapSearch( references, versions )
+				? getMapSearch( references, versions, false, keepWords )
 				: getSearchWith( reference )
 		);
+
+	const top = (
+		<>
+			<a className={ styles.home } href="../" title="sync.bible">
+				<img src="../syncbible.svg" alt="sync.bible" />
+			</a>
+			<h1 className={ styles.title }>Cross reference map</h1>
+			<nav className={ styles.views } aria-label="View">
+				{ [
+					[ 'Verses', false ],
+					[ 'Words', true ],
+				].map( ( [ label, isWordsView ] ) => (
+					<a
+						key={ label }
+						href={ getMapSearch( references, versions, false, {
+							words,
+							isWords: isWordsView,
+						} ) }
+						aria-current={
+							isWordsView === isWords ? 'page' : undefined
+						}
+						onClick={ onGo }
+					>
+						{ label }
+					</a>
+				) ) }
+			</nav>
+		</>
+	);
+	const circleButton = (
+		<button
+			type="button"
+			className={ styles.button }
+			onClick={ () => setIsCircle( ! isCircle ) }
+		>
+			{ isCircle ? 'Use a line' : 'Use a circle' }
+		</button>
+	);
 
 	const links = useMemo(
 		() => ( data && ! isAll ? getVerseLinks( references, data ) : null ),
@@ -227,13 +279,25 @@ export default function CrossReferenceMap() {
 			</section>
 		);
 
+	if ( isWords ) {
+		return (
+			<WordMap
+				top={ top }
+				references={ references }
+				versions={ versions }
+				words={ words }
+				isCircle={ isCircle }
+				circleButton={ circleButton }
+				go={ go }
+				onGo={ onGo }
+			/>
+		);
+	}
+
 	return (
 		<div className={ styles.page }>
 			<header className={ styles.header }>
-				<a className={ styles.home } href="../" title="sync.bible">
-					<img src="../syncbible.svg" alt="sync.bible" />
-				</a>
-				<h1 className={ styles.title }>Cross reference map</h1>
+				{ top }
 				{ isAll && <span>The whole Bible</span> }
 				<AddBox inputRef={ inputRef } onAdd={ onAdd } />
 				{ references.length > 0 && ! isAll && (
@@ -256,21 +320,20 @@ export default function CrossReferenceMap() {
 						type="button"
 						className={ styles.button }
 						onClick={ () =>
-							go( getMapSearch( references, versions, ! isAll ) )
+							go(
+								getMapSearch(
+									references,
+									versions,
+									! isAll,
+									keepWords
+								)
+							)
 						}
 					>
 						{ showLabel }
 					</button>
 				) }
-				{ count > 0 && (
-					<button
-						type="button"
-						className={ styles.button }
-						onClick={ () => setIsCircle( ! isCircle ) }
-					>
-						{ isCircle ? 'Use a line' : 'Use a circle' }
-					</button>
-				) }
+				{ count > 0 && circleButton }
 				{ count > 0 && (
 					<span className={ styles.count }>
 						{ count.toLocaleString( 'en' ) }{ ' ' }

@@ -9,6 +9,7 @@ import {
 	getCrossReferences,
 	getReferencePosition,
 } from './cross-references.js';
+import { parseStrongs } from './word-list.js';
 import {
 	getHashFromStateReference,
 	getReferenceFromString,
@@ -207,9 +208,11 @@ export const parseVerse = ( text ) => {
 
 /**
  * @param {string} search The query string of the map's address.
- * @return {Object} { references, versions, isAll }. The references are the
- *                  verses to show, without any that aren't in the Bible. isAll
- *                  is whether to show every link in the Bible.
+ * @return {Object} { references, versions, isAll, words, isWords }. The
+ *                  references are the verses to show, without any that aren't
+ *                  in the Bible. isAll is whether to show every link in the
+ *                  Bible. The words are Strong's numbers for the map of words,
+ *                  and isWords is whether that's shown instead.
  */
 export const readMapAddress = ( search ) => {
 	const params = new URLSearchParams( search );
@@ -218,16 +221,32 @@ export const readMapAddress = ( search ) => {
 		.filter( ( version ) =>
 			Object.hasOwn( bible.Data.supportedVersions, version )
 		);
-	return {
-		references: uniqWith(
-			( params.get( 'verse' ) || '' )
+	const references = uniqWith(
+		( params.get( 'verse' ) || '' )
+			.split( ',' )
+			.map( readVerse )
+			.filter( Boolean ),
+		isEqual
+	);
+	const words = [
+		...new Set(
+			( params.get( 'strongs' ) || '' )
 				.split( ',' )
-				.map( readVerse )
-				.filter( Boolean ),
-			isEqual
+				.map( parseStrongs )
+				.filter( Boolean )
 		),
+	];
+	return {
+		references,
 		versions: versions.length ? versions : [ DEFAULT_VERSION ],
 		isAll: params.get( 'all' ) === '1',
+		words,
+		// An address from a word's details has only words.
+		isWords:
+			params.get( 'view' ) === 'words' ||
+			( ! params.has( 'view' ) &&
+				words.length > 0 &&
+				! references.length ),
 	};
 };
 

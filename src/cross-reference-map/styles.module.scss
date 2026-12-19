@@ -83,6 +83,88 @@
 	}
 }
 
+// The word box's message, and the words to choose from.
+.popup {
+	background: var(--background);
+	border: 1px solid var(--color-dimmed);
+	border-radius: 4px;
+	left: 0;
+	max-height: 60vh;
+	min-width: min(340px, calc(100vw - 32px));
+	overflow: auto;
+	padding: 8px;
+	position: absolute;
+	top: calc(100% + 4px);
+	z-index: 1;
+
+	&:has(p:empty):not(:has(ul)) {
+		display: none;
+	}
+}
+
+.found {
+	list-style: none;
+	margin-top: 6px;
+
+	button {
+		align-items: baseline;
+		background: none;
+		border: 0;
+		border-radius: 4px;
+		color: inherit;
+		cursor: pointer;
+		display: flex;
+		flex-wrap: wrap;
+		font: inherit;
+		gap: 0 6px;
+		padding: 4px 6px;
+		text-align: left;
+		width: 100%;
+
+		&:hover,
+		&:focus-visible {
+			background: var(--hover);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+		}
+	}
+}
+
+.gloss {
+	color: var(--color-dimmed);
+	flex-basis: 100%;
+	font-size: 0.85em;
+}
+
+// Between the cross references and the words.
+.views {
+	display: flex;
+	gap: 4px;
+
+	a {
+		border-radius: 1em;
+		color: inherit;
+		padding: 4px 12px;
+		text-decoration: none;
+
+		&:hover {
+			background: var(--hover);
+		}
+
+		&[aria-current="page"] {
+			background: var(--background);
+			font-weight: bold;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+			outline-offset: 2px;
+		}
+	}
+}
+
 // One row, which scrolls sideways when it's full.
 .verses {
 	display: flex;
@@ -100,6 +182,7 @@
 		border-radius: 1em;
 		display: flex;
 		flex-shrink: 0;
+		gap: 6px;
 		padding: 2px 4px 2px 12px;
 		white-space: nowrap;
 
@@ -242,6 +325,78 @@
 		circle {
 			opacity: 0.3;
 		}
+	}
+}
+
+// The lines from words to their verses.
+.wordLines {
+	pointer-events: none;
+
+	line {
+		stroke: var(--link);
+		stroke-opacity: var(--opacity);
+		stroke-width: 1.5;
+	}
+
+	&.faded line {
+		stroke-opacity: calc(var(--opacity) * 0.3);
+	}
+}
+
+.activeLines {
+	pointer-events: none;
+
+	line {
+		stroke: var(--link);
+		stroke-opacity: 0.9;
+		stroke-width: 2;
+	}
+
+	circle {
+		fill: var(--link);
+		stroke: var(--background);
+	}
+}
+
+.pointing {
+	cursor: pointer;
+}
+
+// A verse two or more of the words are in.
+.meeting {
+	cursor: pointer;
+	fill: var(--color);
+	stroke: var(--background);
+	stroke-width: 2;
+
+	&.active {
+		r: 7;
+	}
+}
+
+.wordNode {
+	circle {
+		stroke: var(--background);
+		stroke-width: 2;
+	}
+
+	text {
+		fill: var(--color);
+		font-size: 13px;
+		font-weight: bold;
+		paint-order: stroke;
+		stroke: var(--background);
+		stroke-linejoin: round;
+		stroke-width: 4px;
+	}
+
+	.lemma {
+		font-size: 15px;
+		font-weight: normal;
+	}
+
+	&.faded {
+		opacity: 0.35;
 	}
 }
 

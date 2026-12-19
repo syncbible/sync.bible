@@ -7,11 +7,7 @@ import PropTypes from 'prop-types';
 
 // Internal
 import bible from '../../data/bible.js';
-import {
-	fetchData,
-	getResultsForWord,
-	goToReferenceAction,
-} from '../../actions';
+import { fetchData, getResultsForWord } from '../../actions';
 import {
 	getNumberOfVerses,
 	getReferenceFromSearchResult,
@@ -19,6 +15,7 @@ import {
 	mapVersionToData,
 	sortReferences,
 } from '../../lib/reference';
+import { getVersesToReveal, getWordListRows } from '../../lib/word-list-rows';
 import { getHighlight } from '../strongs-color';
 import Title from '../reference/title';
 import VerseWrapper from '../reference/verse-wrapper';
@@ -49,6 +46,9 @@ const WordList = ( { word, columns } ) => {
 	const dispatch = useDispatch();
 	const t = useTranslate();
 	const [ scrollParent, setScrollParent ] = useState( null );
+	// Hidden verses the reader has chosen to show.
+	const [ revealed, setRevealed ] = useState( [] );
+	useEffect( () => setRevealed( [] ), [ word ] );
 	const dataKeys = columns.map( ( { version } ) =>
 		mapVersionToData( null, version )
 	);
@@ -109,51 +109,22 @@ const WordList = ( { word, columns } ) => {
 			.map( ( { reference } ) => reference );
 	}, [ allLoaded, columnResults ] );
 
-	// The matches plus the verse before and after each one, within its chapter.
-	const rows = useMemo( () => {
-		if ( ! matches ) {
-			return null;
-		}
-
-		const matchSet = new Set( matches );
-		const shown = new Set();
-		const result = [];
-		const addContext = ( book, chapter, verse ) => {
-			const reference = book + '.' + chapter + '.' + verse;
-			if (
-				verse < 1 ||
-				verse > getNumberOfVerses( { book, chapter } ) ||
-				matchSet.has( reference ) ||
-				shown.has( reference )
-			) {
-				return;
-			}
-			shown.add( reference );
-			result.push( reference );
-		};
-
-		matches.forEach( ( reference ) => {
-			const { book, chapter, verse } =
-				getReferenceFromSearchResult( reference );
-			const chapterNumber = parseInt( chapter, 10 );
-			const verseNumber = parseInt( verse, 10 );
-
-			addContext( book, chapterNumber, verseNumber - 1 );
-			shown.add( reference );
-			result.push( reference );
-			addContext( book, chapterNumber, verseNumber + 1 );
-		} );
-
-		return result;
-	}, [ matches ] );
+	// The matches plus the verse before and after each one, within its
+	// chapter, and the verses revealed.
+	const rows = useMemo(
+		() =>
+			matches && getWordListRows( matches, revealed, getNumberOfVerses ),
+		[ matches, revealed ]
+	);
 
 	const firstColumnIndex = columns[ 0 ].index;
 	// Every word can be removed from a list, leaving the column empty.
 	const hasWords = getWords( word ).length > 0;
 
-	// A "…" row standing for verses that aren't shown. Clicking it opens the
-	// first of them.
-	const renderHiddenVerses = ( book, chapter, verse ) => (
+	// A "…" row standing for verses that aren't shown. Clicking it shows 3 more
+	// of them: those nearest the verse after it, or with fromStart those
+	// nearest the verse before it.
+	const renderHiddenVerses = ( gap ) => (
 		<div className={ referenceStyles.singleReference }>
 			{ columns.map( ( { version, index } ) => (
 				<div
@@ -162,7 +133,9 @@ const WordList = ( { word, columns } ) => {
 						referenceStyles.verseWrapper,
 						styles.gap
 					) }
-					dir={ bible.isRtlVersion( version, book ) ? 'rtl' : 'ltr' }
+					dir={
+						bible.isRtlVersion( version, gap.book ) ? 'rtl' : 'ltr'
+					}
 				>
 					<div className={ referenceStyles.helpers } />
 					<a
@@ -170,12 +143,10 @@ const WordList = ( { word, columns } ) => {
 						href="#"
 						onClick={ ( event ) => {
 							event.preventDefault();
-							dispatch(
-								goToReferenceAction(
-									{ book, chapter, verse },
-									index
-								)
-							);
+							setRevealed( [
+								...revealed,
+								...getVersesToReveal( gap ),
+							] );
 						} }
 					>
 						…
@@ -207,9 +178,9 @@ const WordList = ( { word, columns } ) => {
 		const firstHidden = isFirstInChapter
 			? 1
 			: parseInt( previous.verse, 10 ) + 1;
-		const hiddenBefore = verse > firstHidden ? firstHidden : null;
-		const hasHiddenAfter =
-			isLastInChapter && verse < getNumberOfVerses( { book, chapter } );
+		const hasHiddenBefore = verse > firstHidden;
+		const lastVerse = getNumberOfVerses( { book, chapter } );
+		const hasHiddenAfter = isLastInChapter && verse < lastVerse;
 
 		return (
 			<div>
@@ -226,8 +197,13 @@ const WordList = ( { word, columns } ) => {
 						) ) }
 					</div>
 				) }
-				{ hiddenBefore &&
-					renderHiddenVerses( book, chapter, hiddenBefore ) }
+				{ hasHiddenBefore &&
+					renderHiddenVerses( {
+						book,
+						chapter,
+						from: firstHidden,
+						to: verse - 1,
+					} ) }
 				<div className={ referenceStyles.singleReference }>
 					{ columns.map( ( { version, index } ) => (
 						<VerseWrapper
@@ -245,7 +221,13 @@ const WordList = ( { word, columns } ) => {
 					) ) }
 				</div>
 				{ hasHiddenAfter &&
-					renderHiddenVerses( book, chapter, verse + 1 ) }
+					renderHiddenVerses( {
+						book,
+						chapter,
+						from: verse + 1,
+						to: lastVerse,
+						fromStart: true,
+					} ) }
 			</div>
 		);
 	};

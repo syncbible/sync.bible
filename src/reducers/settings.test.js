@@ -34,6 +34,14 @@ test( 'a version in the URL that does not exist is not selected', () => {
 	assert.equal( newState, state );
 } );
 
+test( 'a renamed version in the URL is selected under its new name', () => {
+	const newState = settings(
+		state,
+		locationChanged( '/KJV/Matthew/1/1/&/byzparsed/Matthew/1/1/' )
+	);
+	assert.deepEqual( newState.versions, [ 'KJV', 'ESV', 'Byz' ] );
+} );
+
 test( 'a URL with no reference leaves the versions alone', () => {
 	assert.equal( settings( state, locationChanged( '/' ) ), state );
 	assert.equal( settings( state, locationChanged( undefined ) ), state );

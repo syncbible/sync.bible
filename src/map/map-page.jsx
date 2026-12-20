@@ -1,4 +1,5 @@
 // External
+import classnames from 'classnames';
 import memoize from 'lodash/memoize.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import storage from 'redux-persist-indexeddb-storage';
@@ -21,10 +22,16 @@ import VerseMap from '../verse-map/verse-map.jsx';
 import styles from './styles.module.scss';
 
 const VIEWS = [
-	{ view: 'map', name: 'Map' },
-	{ view: 'references', name: 'Cross references' },
-	{ view: 'words', name: 'Words' },
-	{ view: 'verse', name: 'Verse' },
+	{ view: '2d', name: '2D' },
+	{ view: '3d', name: '3D' },
+	{ view: 'circle', name: 'Circle' },
+	{ view: 'line', name: 'Line' },
+];
+// What the circle and line show.
+const LINKS = [
+	{ links: 'references', name: 'Cross references' },
+	{ links: 'words', name: 'Words' },
+	{ links: 'shared', name: 'Shared words' },
 ];
 
 const fetchJson = async ( path ) => {
@@ -67,7 +74,9 @@ export default function MapPage() {
 	const [ error, setError ] = useState( null );
 	// Where in the header a view puts its own buttons and count.
 	const [ controls, setControls ] = useState( null );
-	const { opened, view, layout, isAll, most, versions } = page;
+	const { opened, view, links, isAll, most, versions } = page;
+	// The circle and line, rather than the map of nodes.
+	const isBible = view === 'circle' || view === 'line';
 
 	useEffect( () => {
 		Promise.all( [
@@ -169,9 +178,11 @@ export default function MapPage() {
 			  }
 			: { type: 'verse', label: getReferenceText( toReference( id ) ) };
 
-	const viewName = VIEWS.find( ( item ) => item.view === view ).name;
+	const viewName = isBible
+		? LINKS.find( ( item ) => item.links === links ).name
+		: 'Map';
 	const names =
-		view === 'references' && isAll
+		isBible && links === 'references' && isAll
 			? 'The whole Bible'
 			: opened
 					.map( ( { id } ) => getName( getPillNode( id ) ) )
@@ -182,41 +193,27 @@ export default function MapPage() {
 			.join( ' · ' );
 	}, [ names, viewName ] );
 
-	const renderLayouts = () => {
-		const choices =
-			view === 'map'
-				? [
-						[ '2D', null ],
-						[ '3D', '3d' ],
-				  ]
-				: [
-						[ 'Circle', null ],
-						[ 'Line', 'line' ],
-				  ];
-		// The other views' layout is kept for when they're shown again.
-		const current = view === 'map' ? layout === '3d' : layout === 'line';
-		return (
-			<div
-				className={ verseMapStyles.views }
-				role="group"
-				aria-label="Layout"
+	// The second switch, for what the circle and line show.
+	const renderLinks = () =>
+		isBible && (
+			<nav
+				className={ classnames( styles.switch, styles.links ) }
+				aria-label="Links"
 			>
-				{ choices.map( ( [ name, value ] ) => (
-					<button
-						key={ name }
-						type="button"
-						aria-pressed={ Boolean( value ) === current }
-						onClick={ () =>
-							Boolean( value ) !== current &&
-							go( { layout: value } )
+				{ LINKS.map( ( item ) => (
+					<a
+						key={ item.links }
+						href={ getHref( { links: item.links } ) }
+						aria-current={
+							item.links === links ? 'page' : undefined
 						}
+						onClick={ onGo }
 					>
-						{ name }
-					</button>
+						{ item.name }
+					</a>
 				) ) }
-			</div>
+			</nav>
 		);
-	};
 
 	const renderView = () => {
 		if ( error ) {
@@ -225,12 +222,12 @@ export default function MapPage() {
 		if ( ! data ) {
 			return <p className={ verseMapStyles.message }>Loading…</p>;
 		}
-		if ( view === 'references' ) {
+		if ( isBible && links === 'references' ) {
 			return (
 				<CrossReferenceMap
 					opened={ opened }
 					isAll={ isAll }
-					isCircle={ layout !== 'line' }
+					isCircle={ view === 'circle' }
 					controls={ controls }
 					getHref={ getHref }
 					go={ go }
@@ -238,14 +235,14 @@ export default function MapPage() {
 				/>
 			);
 		}
-		if ( view === 'verse' ) {
+		if ( isBible && links === 'shared' ) {
 			return (
 				<SharedWordMap
 					data={ data }
 					opened={ opened }
 					most={ most }
 					getColor={ getColor }
-					isCircle={ layout !== 'line' }
+					isCircle={ view === 'circle' }
 					controls={ controls }
 					getHref={ getHref }
 					go={ go }
@@ -253,13 +250,13 @@ export default function MapPage() {
 				/>
 			);
 		}
-		if ( view === 'words' ) {
+		if ( isBible && links === 'words' ) {
 			return (
 				<WordMap
 					data={ data }
 					opened={ opened }
 					getColor={ getColor }
-					isCircle={ layout !== 'line' }
+					isCircle={ view === 'circle' }
 					controls={ controls }
 					getHref={ getHref }
 					go={ go }
@@ -274,7 +271,7 @@ export default function MapPage() {
 				hasUnknown={ page.hasUnknown }
 				latest={ latest }
 				showing={ showing }
-				is3d={ layout === '3d' }
+				is3d={ view === '3d' }
 				onChange={ ( newOpened, newLatest ) =>
 					go( { opened: newOpened }, newLatest )
 				}
@@ -326,12 +323,12 @@ export default function MapPage() {
 								// The map can scroll to it, and the others link
 								// a verse to its place in the app.
 								onShow={
-									view === 'map'
+									! isBible
 										? () => setShowing( { id } )
 										: undefined
 								}
 								href={
-									view !== 'map' && ! isStrongs( id )
+									isBible && ! isStrongs( id )
 										? getPassageAddress(
 												toReference( id ),
 												versions.length
@@ -352,7 +349,7 @@ export default function MapPage() {
 					</ul>
 				) }
 				<div ref={ setControls } className={ styles.controls } />
-				{ renderLayouts() }
+				{ renderLinks() }
 			</header>
 			{ renderView() }
 		</div>

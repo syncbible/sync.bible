@@ -122,40 +122,6 @@ p.results {
 	}
 }
 
-.views {
-	display: flex;
-	flex-shrink: 0;
-	margin-left: auto;
-
-	button {
-		background: var(--background);
-		border: 1px solid var(--mid);
-		color: var(--color);
-		cursor: pointer;
-		font: inherit;
-		padding: 4px 10px;
-
-		&:first-child {
-			border-radius: 1em 0 0 1em;
-			border-right: 0;
-		}
-
-		&:last-child {
-			border-radius: 0 1em 1em 0;
-		}
-
-		&[aria-pressed="true"] {
-			background: var(--color);
-			color: var(--background);
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--color);
-			outline-offset: 1px;
-		}
-	}
-}
-
 // The same as the word tree's. A word's has its own colour.
 .pill {
 	align-items: center;

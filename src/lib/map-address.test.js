@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getMapAddress } from './cross-reference-map-address.js';
+import {
+	getMapAddress,
+	getVerseMapAddress,
+	getWordMapAddress,
+} from './cross-reference-map-address.js';
 import {
 	MOST_STOPS,
 	readMapPage,
@@ -67,45 +71,54 @@ test( "knows the verses that are only in the Hebrew and Greek text's chapters", 
 
 const john = [ { id: 'John.3.16', limit: 40 } ];
 
-test( 'the view, layout and whole Bible are read from the address', () => {
+test( 'the view, its links and the whole Bible are read from the address', () => {
 	assert.deepEqual(
 		readMapPage(
-			'?open=John.3.16&view=references&layout=line&all=1&versions=ESV,KJV'
+			'?open=John.3.16&view=line&links=words&all=1&versions=ESV,KJV'
 		),
 		{
 			opened: john,
 			hasUnknown: false,
-			view: 'references',
-			layout: 'line',
+			view: 'line',
+			links: 'words',
 			isAll: true,
 			most: 250,
 			versions: [ 'ESV', 'KJV' ],
 		}
 	);
-	assert.equal( readMapPage( '?open=G26&view=words' ).view, 'words' );
-	assert.equal( readMapPage( '?open=John.3.16&layout=3d' ).layout, '3d' );
+	[ '2d', '3d', 'circle', 'line' ].forEach( ( view ) =>
+		assert.equal( readMapPage( `?open=G26&view=${ view }` ).view, view )
+	);
+	[ 'references', 'words', 'shared' ].forEach( ( links ) =>
+		assert.equal(
+			readMapPage( `?open=G26&view=circle&links=${ links }` ).links,
+			links
+		)
+	);
 } );
 
-test( 'an address without them shows the map of verses and words', () => {
+test( 'an address without them shows the 2D map, and cross references in a circle or line', () => {
 	assert.deepEqual( readMapPage( '?open=John.3.16' ), {
 		opened: john,
 		hasUnknown: false,
-		view: 'map',
-		layout: null,
+		view: '2d',
+		links: 'references',
 		isAll: false,
 		most: 250,
 		versions: [],
 	} );
 } );
 
-test( "views, layouts and versions that aren't known are left out", () => {
+test( "views, links and versions that aren't known are left out", () => {
 	const page = readMapPage(
-		'?open=John.3.16&view=nope&layout=sideways&all=yes&versions=ESV,%2Fnope%26'
+		'?open=John.3.16&view=nope&links=sideways&all=yes&versions=ESV,%2Fnope%26'
 	);
-	assert.equal( page.view, 'map' );
-	assert.equal( page.layout, null );
+	assert.equal( page.view, '2d' );
+	assert.equal( page.links, 'references' );
 	assert.equal( page.isAll, false );
 	assert.deepEqual( page.versions, [ 'ESV' ] );
+	// From before there were four views.
+	assert.equal( readMapPage( '?open=G26&view=words' ).view, '2d' );
 } );
 
 test( 'everything on the page is written to the address and read back', () => {
@@ -115,16 +128,16 @@ test( 'everything on the page is written to the address and read back', () => {
 			{ id: 'G26', limit: 80 },
 		],
 		hasUnknown: false,
-		view: 'references',
-		layout: 'line',
+		view: 'line',
+		links: 'shared',
 		isAll: true,
-		most: 250,
+		most: 1000,
 		versions: [ 'KJV', 'ESV' ],
 	};
 	const search = writeMapPage( page );
 	assert.equal(
 		search,
-		'?open=John.3.16,G26.80&view=references&layout=line&all=1&versions=KJV,ESV'
+		'?open=John.3.16,G26.80&view=line&links=shared&all=1&most=1000&versions=KJV,ESV'
 	);
 	assert.deepEqual( readMapPage( search ), page );
 } );
@@ -133,70 +146,96 @@ test( 'what the page starts with is left out of the address', () => {
 	assert.equal(
 		writeMapPage( {
 			opened: john,
-			view: 'map',
-			layout: null,
+			view: '2d',
+			links: 'references',
 			isAll: false,
 			most: 250,
 			versions: [],
 		} ),
 		'?open=John.3.16'
 	);
+	assert.equal(
+		writeMapPage( { opened: john, view: 'circle', links: 'references' } ),
+		'?open=John.3.16&view=circle'
+	);
 } );
 
-test( 'switching views keeps what is open, and how many verses each word shows', () => {
-	const page = readMapPage( '?open=G26.80,John.3.16&layout=3d' );
-	const search = writeMapPage( { ...page, view: 'words' } );
-	assert.equal( search, '?open=G26.80,John.3.16&view=words&layout=3d' );
+test( 'switching views keeps what is open, how many verses each word shows, and the links', () => {
+	const page = readMapPage(
+		'?open=G26.80,John.3.16&view=circle&links=words'
+	);
+	const search = writeMapPage( { ...page, view: 'line' } );
+	assert.equal( search, '?open=G26.80,John.3.16&view=line&links=words' );
 	assert.deepEqual( readMapPage( search ).opened, page.opened );
+	assert.equal( readMapPage( search ).links, 'words' );
 } );
 
 test( 'an empty map stays empty, and no address at all starts at the first verse', () => {
-	assert.deepEqual( readMapPage( '?open=&view=words' ).opened, [] );
+	assert.deepEqual( readMapPage( '?open=&view=circle' ).opened, [] );
 	assert.deepEqual(
 		readMapPage( '' ).opened.map( ( { id } ) => id ),
 		[ 'Genesis.1.1' ]
 	);
 } );
 
-test( 'the link from a verse in the app opens its cross references', () => {
+test( 'the link from a bookmark opens its cross references in a circle', () => {
 	const address = getMapAddress(
 		{ book: 'Song of Solomon', chapter: 1, verse: 2 },
 		[ 'KJV', 'original' ]
 	);
 	assert.equal(
 		address,
-		'map/?open=Song+of+Solomon.1.2&view=references&versions=KJV,original'
+		'map/?open=Song+of+Solomon.1.2&view=circle&versions=KJV,original'
 	);
 	assert.deepEqual( readMapPage( address.slice( address.indexOf( '?' ) ) ), {
 		opened: [ { id: 'Song of Solomon.1.2', limit: 40 } ],
 		hasUnknown: false,
-		view: 'references',
-		layout: null,
+		view: 'circle',
+		links: 'references',
 		isAll: false,
 		most: 250,
 		versions: [ 'KJV', 'original' ],
 	} );
 } );
 
-test( 'the verse view and how common its words can be are kept in the address', () => {
-	const page = readMapPage( '?open=John.3.16&view=verse&most=1000' );
-	assert.equal( page.view, 'verse' );
+test( "the link from a word opens where it's used in a circle", () => {
+	const address = getWordMapAddress( 'G26' );
+	assert.equal( address, 'map/?open=G26&view=circle&links=words' );
+	const page = readMapPage( address.slice( address.indexOf( '?' ) ) );
+	assert.equal( page.view, 'circle' );
+	assert.equal( page.links, 'words' );
+} );
+
+test( 'the link from a verse opens the 2D map', () => {
+	assert.equal(
+		getVerseMapAddress( { book: 'I John', chapter: 4, verse: 8 } ),
+		'map/?open=I+John.4.8'
+	);
+} );
+
+test( 'how common the shared words can be is kept in the address', () => {
+	const page = readMapPage(
+		'?open=John.3.16&view=circle&links=shared&most=1000'
+	);
+	assert.equal( page.links, 'shared' );
 	assert.equal( page.most, 1000 );
 	assert.equal(
 		writeMapPage( page ),
-		'?open=John.3.16&view=verse&most=1000'
+		'?open=John.3.16&view=circle&links=shared&most=1000'
 	);
 	// The default is left out.
 	assert.equal(
 		writeMapPage( { ...page, most: 250 } ),
-		'?open=John.3.16&view=verse'
+		'?open=John.3.16&view=circle&links=shared'
 	);
 } );
 
 test( "a cutoff that isn't one of the slider's falls back to the default", () => {
 	[ 'nope', '300', '-10', '0', '' ].forEach( ( most ) =>
 		assert.equal(
-			readMapPage( `?open=John.3.16&view=verse&most=${ most }` ).most,
+			readMapPage(
+				`?open=John.3.16&view=circle&links=shared&most=${ most }`
+			).most,
 			250
 		)
 	);

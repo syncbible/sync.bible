@@ -11,6 +11,7 @@ import StatsSvg from '../svg/stats';
 import CompareSvg from '../svg/compare';
 import HubSvg from '../svg/hub';
 import { addTray, setReferenceInfo } from '../../actions';
+import { getVerseMapAddress } from '../../lib/cross-reference-map-address';
 import { useTranslate } from '../../lib/i18n';
 import activateOnKey from '../../lib/activate-on-key';
 import Verse from './verse';
@@ -134,9 +135,7 @@ export default function VerseWrapper( {
 					<a
 						title={ t( 'Verse map' ) }
 						aria-label={ t( 'Verse map' ) }
-						href={ `map/?${ new URLSearchParams( {
-							open: `${ book }.${ chapter }.${ verse }`,
-						} ) }` }
+						href={ getVerseMapAddress( { book, chapter, verse } ) }
 						target="_blank"
 						rel="noreferrer"
 					>

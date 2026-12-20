@@ -77,17 +77,20 @@ export function readOpened( search ) {
 export const MOST_STOPS = [ 10, 25, 50, 100, 250, 500, 1000, 2500, 7000 ];
 const DEFAULT_MOST = 250;
 
-// The ways to show what's open. The first is the default.
-const VIEWS = [ 'map', 'references', 'words', 'verse' ];
-// 3D for the map, and a line for the others. Neither is the default.
-const LAYOUTS = [ '3d', 'line' ];
+// The ways to show what's open: a map of nodes in 2D or 3D, or every verse in
+// the Bible around a circle or along a line. The first is the default.
+const VIEWS = [ '2d', '3d', 'circle', 'line' ];
+// What the circle and line show: the open verses' cross references, where the
+// open words are used, or the verses that share the open verses' words. The
+// first is the default.
+const LINKS = [ 'references', 'words', 'shared' ];
 
 /**
  * Read the map page from its address.
  *
- * @param {string} search Such as ?open=John.3.16,G26&view=words.
+ * @param {string} search Such as ?open=John.3.16,G26&view=circle&links=words.
  * @return {Object} { opened, hasUnknown } as readOpened gives them, and view,
- *                  layout, isAll (whether to show every cross reference in the
+ *                  links, isAll (whether to show every cross reference in the
  *                  Bible), most (how many verses a word can be in for the verse
  *                  view to show it) and versions (the app's, for links back to
  *                  it).
@@ -95,12 +98,12 @@ const LAYOUTS = [ '3d', 'line' ];
 export function readMapPage( search ) {
 	const params = new URLSearchParams( search );
 	const view = params.get( 'view' );
-	const layout = params.get( 'layout' );
+	const links = params.get( 'links' );
 	const most = Number( params.get( 'most' ) );
 	return {
 		...readOpened( search ),
 		view: VIEWS.includes( view ) ? view : VIEWS[ 0 ],
-		layout: LAYOUTS.includes( layout ) ? layout : null,
+		links: LINKS.includes( links ) ? links : LINKS[ 0 ],
 		isAll: params.get( 'all' ) === '1',
 		most: MOST_STOPS.includes( most ) ? most : DEFAULT_MOST,
 		versions: ( params.get( 'versions' ) || '' )
@@ -115,7 +118,7 @@ export function readMapPage( search ) {
  * @param {Object}    page
  * @param {Array}     page.opened   What's open, as getVerseMap takes it.
  * @param {string=}   page.view     One of VIEWS.
- * @param {?string=}  page.layout   One of LAYOUTS, or null.
+ * @param {string=}   page.links    One of LINKS.
  * @param {boolean=}  page.isAll    Whether to show every cross reference.
  * @param {number=}   page.most     One of MOST_STOPS.
  * @param {string[]=} page.versions The app's versions.
@@ -124,7 +127,7 @@ export function readMapPage( search ) {
 export const writeMapPage = ( {
 	opened,
 	view = VIEWS[ 0 ],
-	layout = null,
+	links = LINKS[ 0 ],
 	isAll = false,
 	most = DEFAULT_MOST,
 	versions = [],
@@ -140,7 +143,7 @@ export const writeMapPage = ( {
 			)
 			.join( ',' ) }`,
 		view !== VIEWS[ 0 ] && `view=${ view }`,
-		layout && `layout=${ layout }`,
+		links !== LINKS[ 0 ] && `links=${ links }`,
 		isAll && 'all=1',
 		most !== DEFAULT_MOST && `most=${ most }`,
 		versions.length > 0 && `versions=${ versions.join( ',' ) }`,

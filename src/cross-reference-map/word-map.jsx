@@ -53,7 +53,7 @@ export default function WordMap( {
 			opened: opened.some( ( item ) => item.id === id )
 				? opened
 				: [ ...opened, { id, limit: FIRST_VERSES } ],
-			view: 'references',
+			links: 'references',
 			isAll: false,
 		};
 	};

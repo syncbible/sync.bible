@@ -63,21 +63,6 @@ export default function Single( { bookmark, index } ) {
 					? t( 'Cross references:' )
 					: t( 'No cross references' ) }
 				<InlineResultsToggle />
-				{ bookmark.results.length > 0 && (
-					<div>
-						<a
-							className={ styles.mapLink }
-							href={ getMapAddress(
-								reference,
-								columns.map( ( { version } ) => version )
-							) }
-							target="_blank"
-							rel="noreferrer"
-						>
-							{ t( 'Cross reference map' ) }
-						</a>
-					</div>
-				) }
 				<div
 					dir={
 						bible.isRtlVersion( interfaceLanguage ) ? 'rtl' : 'ltr'
@@ -190,6 +175,10 @@ export default function Single( { bookmark, index } ) {
 			textToCopy={ bookmarkRef }
 			onRemove={ () => dispatch( removeFromList( bookmark ) ) }
 			reference={ reference }
+			mapAddress={ getMapAddress(
+				reference,
+				columns.map( ( { version } ) => version )
+			) }
 		>
 			<div ref={ bookmarkRef }>{ renderTabs() }</div>
 		</Collapsible>

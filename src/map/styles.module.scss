@@ -4,9 +4,14 @@
 	display: flex;
 	flex-shrink: 0;
 
-	a {
+	a,
+	button {
+		// Readable over the picture.
+		background: var(--background);
 		border: 1px solid var(--mid);
 		color: var(--color);
+		cursor: pointer;
+		font: inherit;
 		padding: 4px 12px;
 		text-decoration: none;
 		white-space: nowrap;
@@ -19,11 +24,13 @@
 			border-radius: 0 1em 1em 0;
 		}
 
-		& + a {
+		& + a,
+		& + button {
 			border-left: 0;
 		}
 
-		&[aria-current="page"] {
+		&[aria-current="page"],
+		&[aria-pressed="true"] {
 			background: var(--color);
 			color: var(--background);
 		}
@@ -40,7 +47,19 @@
 	display: contents;
 }
 
-// What the circle and line show, at the end of the header's row.
-.links {
-	margin-left: auto;
+// The switches, one above the other at the right.
+.switches {
+	align-items: flex-end;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	pointer-events: auto;
+}
+
+// In the window's bottom right when the view has no corner of its own.
+.floating {
+	bottom: 16px;
+	position: fixed;
+	right: 16px;
+	z-index: 10;
 }

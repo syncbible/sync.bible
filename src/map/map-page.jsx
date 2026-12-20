@@ -1,13 +1,12 @@
 // External
-import classnames from 'classnames';
 import memoize from 'lodash/memoize.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import storage from 'redux-persist-indexeddb-storage';
 
 // Internal
+import ConnectionMap from '../cross-reference-map/connection-map.jsx';
 import CrossReferenceMap from '../cross-reference-map/cross-reference-map.jsx';
-import SharedWordMap from '../cross-reference-map/shared-word-map.jsx';
-import WordMap from '../cross-reference-map/word-map.jsx';
 import { getPassageAddress } from '../lib/cross-reference-map.js';
 import { FIRST_VERSES, readMapPage, writeMapPage } from '../lib/map-address.js';
 import { indexWords, searchMap } from '../lib/map-search.js';
@@ -27,11 +26,10 @@ const VIEWS = [
 	{ view: 'circle', name: 'Circle' },
 	{ view: 'line', name: 'Line' },
 ];
-// What the circle and line show.
+// What the circle and line can show, each on or off.
 const LINKS = [
-	{ links: 'references', name: 'Cross references' },
-	{ links: 'words', name: 'Words' },
-	{ links: 'shared', name: 'Shared words' },
+	{ kind: 'references', name: 'Cross references' },
+	{ kind: 'words', name: 'Words' },
 ];
 
 const fetchJson = async ( path ) => {
@@ -74,6 +72,9 @@ export default function MapPage() {
 	const [ error, setError ] = useState( null );
 	// Where in the header a view puts its own buttons and count.
 	const [ controls, setControls ] = useState( null );
+	// Where in the picture a view puts the switches: its bottom right, beside
+	// any list. Null for the window's bottom right.
+	const [ corner, setCorner ] = useState( null );
 	const { opened, view, links, isAll, most, versions } = page;
 	// The circle and line, rather than the map of nodes.
 	const isBible = view === 'circle' || view === 'line';
@@ -179,10 +180,10 @@ export default function MapPage() {
 			: { type: 'verse', label: getReferenceText( toReference( id ) ) };
 
 	const viewName = isBible
-		? LINKS.find( ( item ) => item.links === links ).name
+		? VIEWS.find( ( item ) => item.view === view ).name
 		: 'Map';
 	const names =
-		isBible && links === 'references' && isAll
+		isBible && isAll
 			? 'The whole Bible'
 			: opened
 					.map( ( { id } ) => getName( getPillNode( id ) ) )
@@ -193,27 +194,47 @@ export default function MapPage() {
 			.join( ' · ' );
 	}, [ names, viewName ] );
 
-	// The second switch, for what the circle and line show.
+	// Above the views, for what the circle and line show.
 	const renderLinks = () =>
 		isBible && (
-			<nav
-				className={ classnames( styles.switch, styles.links ) }
-				aria-label="Links"
-			>
-				{ LINKS.map( ( item ) => (
-					<a
-						key={ item.links }
-						href={ getHref( { links: item.links } ) }
-						aria-current={
-							item.links === links ? 'page' : undefined
+			<div className={ styles.switch } role="group" aria-label="Links">
+				{ LINKS.map( ( { kind, name } ) => (
+					<button
+						key={ kind }
+						type="button"
+						aria-pressed={ links.includes( kind ) }
+						onClick={ () =>
+							go( {
+								links: links.includes( kind )
+									? links.filter( ( item ) => item !== kind )
+									: [ ...links, kind ],
+							} )
 						}
+					>
+						{ name }
+					</button>
+				) ) }
+			</div>
+		);
+
+	// What the circle and line show above how what's open is drawn.
+	const switches = (
+		<div className={ styles.switches }>
+			{ renderLinks() }
+			<nav className={ styles.switch } aria-label="View">
+				{ VIEWS.map( ( item ) => (
+					<a
+						key={ item.view }
+						href={ getHref( { view: item.view } ) }
+						aria-current={ item.view === view ? 'page' : undefined }
 						onClick={ onGo }
 					>
 						{ item.name }
 					</a>
 				) ) }
 			</nav>
-		);
+		</div>
+	);
 
 	const renderView = () => {
 		if ( error ) {
@@ -222,42 +243,32 @@ export default function MapPage() {
 		if ( ! data ) {
 			return <p className={ verseMapStyles.message }>Loading…</p>;
 		}
-		if ( isBible && links === 'references' ) {
+		// The whole Bible's cross references, for now only from the address.
+		if ( isBible && isAll ) {
 			return (
 				<CrossReferenceMap
 					opened={ opened }
 					isAll={ isAll }
 					isCircle={ view === 'circle' }
 					controls={ controls }
+					setCorner={ setCorner }
 					getHref={ getHref }
 					go={ go }
 					onGo={ onGo }
 				/>
 			);
 		}
-		if ( isBible && links === 'shared' ) {
+		if ( isBible ) {
 			return (
-				<SharedWordMap
+				<ConnectionMap
 					data={ data }
 					opened={ opened }
+					links={ links }
 					most={ most }
 					getColor={ getColor }
 					isCircle={ view === 'circle' }
 					controls={ controls }
-					getHref={ getHref }
-					go={ go }
-					onGo={ onGo }
-				/>
-			);
-		}
-		if ( isBible && links === 'words' ) {
-			return (
-				<WordMap
-					data={ data }
-					opened={ opened }
-					getColor={ getColor }
-					isCircle={ view === 'circle' }
-					controls={ controls }
+					setCorner={ setCorner }
 					getHref={ getHref }
 					go={ go }
 					onGo={ onGo }
@@ -289,20 +300,6 @@ export default function MapPage() {
 				>
 					<img src="../syncbible.svg" alt="sync.bible" />
 				</a>
-				<nav className={ styles.switch } aria-label="View">
-					{ VIEWS.map( ( item ) => (
-						<a
-							key={ item.view }
-							href={ getHref( { view: item.view } ) }
-							aria-current={
-								item.view === view ? 'page' : undefined
-							}
-							onClick={ onGo }
-						>
-							{ item.name }
-						</a>
-					) ) }
-				</nav>
 				<AddBox
 					isDisabled={ ! data }
 					openIds={ openIds }
@@ -349,9 +346,13 @@ export default function MapPage() {
 					</ul>
 				) }
 				<div ref={ setControls } className={ styles.controls } />
-				{ renderLinks() }
 			</header>
 			{ renderView() }
+			{ corner ? (
+				createPortal( switches, corner )
+			) : (
+				<div className={ styles.floating }>{ switches }</div>
+			) }
 		</div>
 	);
 }

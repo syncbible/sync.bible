@@ -80,7 +80,7 @@ test( 'the view, its links and the whole Bible are read from the address', () =>
 			opened: john,
 			hasUnknown: false,
 			view: 'line',
-			links: 'words',
+			links: [ 'words' ],
 			isAll: true,
 			most: 250,
 			versions: [ 'ESV', 'KJV' ],
@@ -89,10 +89,17 @@ test( 'the view, its links and the whole Bible are read from the address', () =>
 	[ '2d', '3d', 'circle', 'line' ].forEach( ( view ) =>
 		assert.equal( readMapPage( `?open=G26&view=${ view }` ).view, view )
 	);
-	[ 'references', 'words', 'shared' ].forEach( ( links ) =>
-		assert.equal(
-			readMapPage( `?open=G26&view=circle&links=${ links }` ).links,
-			links
+	// Which kinds of links are drawn: both, one or none.
+	[
+		[ '', [ 'references', 'words' ] ],
+		[ '&links=references', [ 'references' ] ],
+		[ '&links=words', [ 'words' ] ],
+		[ '&links=words,references', [ 'references', 'words' ] ],
+		[ '&links=', [] ],
+	].forEach( ( [ links, expected ] ) =>
+		assert.deepEqual(
+			readMapPage( `?open=G26&view=circle${ links }` ).links,
+			expected
 		)
 	);
 } );
@@ -102,7 +109,7 @@ test( 'an address without them shows the 2D map, and cross references in a circl
 		opened: john,
 		hasUnknown: false,
 		view: '2d',
-		links: 'references',
+		links: [ 'references', 'words' ],
 		isAll: false,
 		most: 250,
 		versions: [],
@@ -114,7 +121,12 @@ test( "views, links and versions that aren't known are left out", () => {
 		'?open=John.3.16&view=nope&links=sideways&all=yes&versions=ESV,%2Fnope%26'
 	);
 	assert.equal( page.view, '2d' );
-	assert.equal( page.links, 'references' );
+	assert.deepEqual( page.links, [ 'references', 'words' ] );
+	// Shared words are now part of words, so the old name is left out.
+	assert.deepEqual(
+		readMapPage( '?open=G26&view=circle&links=shared,references' ).links,
+		[ 'references' ]
+	);
 	assert.equal( page.isAll, false );
 	assert.deepEqual( page.versions, [ 'ESV' ] );
 	// From before there were four views.
@@ -129,7 +141,7 @@ test( 'everything on the page is written to the address and read back', () => {
 		],
 		hasUnknown: false,
 		view: 'line',
-		links: 'shared',
+		links: [ 'words' ],
 		isAll: true,
 		most: 1000,
 		versions: [ 'KJV', 'ESV' ],
@@ -137,7 +149,7 @@ test( 'everything on the page is written to the address and read back', () => {
 	const search = writeMapPage( page );
 	assert.equal(
 		search,
-		'?open=John.3.16,G26.80&view=line&links=shared&all=1&most=1000&versions=KJV,ESV'
+		'?open=John.3.16,G26.80&view=line&links=words&all=1&most=1000&versions=KJV,ESV'
 	);
 	assert.deepEqual( readMapPage( search ), page );
 } );
@@ -147,7 +159,7 @@ test( 'what the page starts with is left out of the address', () => {
 		writeMapPage( {
 			opened: john,
 			view: '2d',
-			links: 'references',
+			links: [ 'references', 'words' ],
 			isAll: false,
 			most: 250,
 			versions: [],
@@ -155,8 +167,21 @@ test( 'what the page starts with is left out of the address', () => {
 		'?open=John.3.16'
 	);
 	assert.equal(
-		writeMapPage( { opened: john, view: 'circle', links: 'references' } ),
+		writeMapPage( {
+			opened: john,
+			view: 'circle',
+			links: [ 'words', 'references' ],
+		} ),
 		'?open=John.3.16&view=circle'
+	);
+	// Neither is kept too.
+	assert.equal(
+		writeMapPage( { opened: john, view: 'circle', links: [] } ),
+		'?open=John.3.16&view=circle&links='
+	);
+	assert.deepEqual(
+		readMapPage( '?open=John.3.16&view=circle&links=' ).links,
+		[]
 	);
 } );
 
@@ -167,7 +192,7 @@ test( 'switching views keeps what is open, how many verses each word shows, and 
 	const search = writeMapPage( { ...page, view: 'line' } );
 	assert.equal( search, '?open=G26.80,John.3.16&view=line&links=words' );
 	assert.deepEqual( readMapPage( search ).opened, page.opened );
-	assert.equal( readMapPage( search ).links, 'words' );
+	assert.deepEqual( readMapPage( search ).links, [ 'words' ] );
 } );
 
 test( 'an empty map stays empty, and no address at all starts at the first verse', () => {
@@ -191,7 +216,7 @@ test( 'the link from a bookmark opens its cross references in a circle', () => {
 		opened: [ { id: 'Song of Solomon.1.2', limit: 40 } ],
 		hasUnknown: false,
 		view: 'circle',
-		links: 'references',
+		links: [ 'references', 'words' ],
 		isAll: false,
 		most: 250,
 		versions: [ 'KJV', 'original' ],
@@ -200,10 +225,10 @@ test( 'the link from a bookmark opens its cross references in a circle', () => {
 
 test( "the link from a word opens where it's used in a circle", () => {
 	const address = getWordMapAddress( 'G26' );
-	assert.equal( address, 'map/?open=G26&view=circle&links=words' );
+	assert.equal( address, 'map/?open=G26&view=circle' );
 	const page = readMapPage( address.slice( address.indexOf( '?' ) ) );
 	assert.equal( page.view, 'circle' );
-	assert.equal( page.links, 'words' );
+	assert.deepEqual( page.links, [ 'references', 'words' ] );
 } );
 
 test( 'the link from a verse opens the 2D map', () => {
@@ -215,18 +240,18 @@ test( 'the link from a verse opens the 2D map', () => {
 
 test( 'how common the shared words can be is kept in the address', () => {
 	const page = readMapPage(
-		'?open=John.3.16&view=circle&links=shared&most=1000'
+		'?open=John.3.16&view=circle&links=words&most=1000'
 	);
-	assert.equal( page.links, 'shared' );
+	assert.deepEqual( page.links, [ 'words' ] );
 	assert.equal( page.most, 1000 );
 	assert.equal(
 		writeMapPage( page ),
-		'?open=John.3.16&view=circle&links=shared&most=1000'
+		'?open=John.3.16&view=circle&links=words&most=1000'
 	);
 	// The default is left out.
 	assert.equal(
 		writeMapPage( { ...page, most: 250 } ),
-		'?open=John.3.16&view=circle&links=shared'
+		'?open=John.3.16&view=circle&links=words'
 	);
 } );
 
@@ -234,7 +259,7 @@ test( "a cutoff that isn't one of the slider's falls back to the default", () =>
 	[ 'nope', '300', '-10', '0', '' ].forEach( ( most ) =>
 		assert.equal(
 			readMapPage(
-				`?open=John.3.16&view=circle&links=shared&most=${ most }`
+				`?open=John.3.16&view=circle&links=words&most=${ most }`
 			).most,
 			250
 		)

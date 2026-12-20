@@ -32,8 +32,10 @@ const getBow = ( { fan = 0, fans = 1 } ) =>
 	1 + ( fan - ( fans - 1 ) / 2 ) * FAN_STEP;
 
 // Where a verse is, and each arc's path, where it ends and where to name it.
-const getLineArcs = ( size, arcs ) => {
-	const scale = getScale( size, TOP + MIN_RISE );
+// Top is how high the arcs may go, and the line is where the word lines put it
+// if they're under the arcs.
+const getLineArcs = ( size, arcs, top ) => {
+	const scale = getScale( size, top === TOP ? TOP + MIN_RISE : top );
 	const { line, toX } = scale;
 	const getDistance = ( { from, to } ) => Math.abs( to - from );
 	const furthest = Math.max( ...arcs.map( getDistance ) );
@@ -45,8 +47,8 @@ const getLineArcs = ( size, arcs ) => {
 			const to = toX( arc.to + 0.5 );
 			const share = getDistance( arc ) / furthest;
 			const rise = Math.min(
-				Math.max( share * ( line - TOP ), MIN_RISE ) * getBow( arc ),
-				line - TOP
+				Math.max( share * ( line - top ), MIN_RISE ) * getBow( arc ),
+				line - top
 			);
 			const radius = Math.abs( to - from ) / 2;
 			return {
@@ -98,6 +100,8 @@ export default function Arcs( {
 	positions,
 	meetings = [],
 	isCircle,
+	isOver = false,
+	top = TOP,
 	getSearchWith,
 	active,
 	setActive,
@@ -111,10 +115,10 @@ export default function Arcs( {
 			return null;
 		}
 		return {
-			...( isCircle ? getCircleArcs : getLineArcs )( size, arcs ),
+			...( isCircle ? getCircleArcs : getLineArcs )( size, arcs, top ),
 			listedPositions: listed.map( ( { position } ) => position ),
 		};
-	}, [ size, arcs, listed, isCircle ] );
+	}, [ size, arcs, listed, isCircle, top ] );
 
 	const isActive = ( { id, from, to, strongs } ) => {
 		if ( active.strongs ) {
@@ -152,8 +156,11 @@ export default function Arcs( {
 			text: getName( active.position ),
 		};
 	};
-	// A word's arcs are named in the list.
-	const activeName = layout && active && ! active.strongs && getActiveName();
+	// A word's arcs are named in the list, and the word lines name their own.
+	const activeName =
+		layout &&
+		( active?.arc || active?.position !== undefined ) &&
+		getActiveName();
 
 	const renderArc = ( arc ) => (
 		<a
@@ -201,7 +208,8 @@ export default function Arcs( {
 			ref={ svgRef }
 			className={ classnames(
 				styles.arcs,
-				arcs.length > MANY && styles.many
+				arcs.length > MANY && styles.many,
+				isOver && styles.over
 			) }
 			aria-hidden="true"
 		>
@@ -313,6 +321,11 @@ Arcs.propTypes = {
 	listed: PropTypes.array.isRequired,
 	// Where the verses on the map are.
 	positions: PropTypes.arrayOf( PropTypes.number ).isRequired,
+	// Whether it's over the word lines, which have the pointer except on its
+	// arcs and dots.
+	isOver: PropTypes.bool,
+	// How high the arcs may go along a line.
+	top: PropTypes.number,
 	// Where to put a dot for a verse linked by two or more words.
 	meetings: PropTypes.arrayOf( PropTypes.number ),
 	isCircle: PropTypes.bool.isRequired,

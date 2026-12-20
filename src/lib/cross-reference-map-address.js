@@ -19,7 +19,6 @@ export const getWordMapAddress = ( strongs ) =>
 	writeMapPage( {
 		opened: [ { id: strongs } ],
 		view: 'circle',
-		links: 'words',
 	} );
 
 // The map of a verse and its words, from the verse in the main app.

@@ -256,6 +256,42 @@
 	width: 100%;
 }
 
+// The picture beside or above its list, with a corner for the page's switches.
+.picture {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+	position: relative;
+}
+
+.corner {
+	bottom: 12px;
+	pointer-events: none;
+	position: absolute;
+	right: 12px;
+	z-index: 1;
+}
+
+// Word lines under arcs, in the same place.
+.under {
+	height: 100%;
+	left: 0;
+	position: absolute;
+	top: 0;
+}
+
+// The arcs over them let the pointer through, except on arcs and dots.
+.over {
+	pointer-events: none;
+	position: relative;
+
+	.meeting {
+		pointer-events: auto;
+	}
+}
+
 .book {
 	fill: var(--color-dimmed);
 	opacity: 0.35;
@@ -519,11 +555,6 @@
 @media (min-width: 900px) {
 	.circleMap {
 		flex-direction: row;
-
-		.arcs {
-			height: 100%;
-			width: auto;
-		}
 
 		.lists {
 			max-height: none;

@@ -18,6 +18,8 @@ const WORDS_SHARE = 0.45;
 // Above the line of books, the row of words.
 const WORD_ROW = 40;
 const TOP = 120;
+// Below the row of words, for anything else drawn along the line.
+export const WORDS_TOP = TOP;
 // How near the pointer has to be to a line to pick it out.
 const REACH = 8;
 // Half the widest name, to keep it within the page.
@@ -109,6 +111,7 @@ export default function WordLines( {
 	dictionary,
 	getColor,
 	isCircle,
+	isUnder = false,
 	active,
 	setActive,
 	onChoose,
@@ -163,7 +166,10 @@ export default function WordLines( {
 		line.position === active?.position;
 	const activeLines = active && layout ? layout.lines.filter( isActive ) : [];
 	const activeLine = activeLines.find( ( { id } ) => id === active?.line );
-	const namedPosition = activeLine?.position ?? active?.position;
+	// Under the arcs, which name the verses.
+	const namedPosition = isUnder
+		? activeLine?.position
+		: activeLine?.position ?? active?.position;
 
 	// The line nearest the pointer, if it's near enough.
 	const getNearest = ( event ) => {
@@ -215,7 +221,8 @@ export default function WordLines( {
 			ref={ svgRef }
 			className={ classnames(
 				styles.arcs,
-				active?.line && styles.pointing
+				active?.line && styles.pointing,
+				isUnder && styles.under
 			) }
 			aria-hidden="true"
 			onPointerMove={ ( event ) => {
@@ -251,20 +258,22 @@ export default function WordLines( {
 		>
 			{ layout && (
 				<>
-					{ layout.circle ? (
-						<CircleBooks
-							circle={ layout.circle }
-							positions={ layout.positions }
-							own={ [] }
-						/>
-					) : (
-						<Books
-							scale={ layout.scale }
-							width={ size.width }
-							positions={ layout.positions }
-							own={ [] }
-						/>
-					) }
+					{ /* Under the arcs, which draw the books. */ }
+					{ ! isUnder &&
+						( layout.circle ? (
+							<CircleBooks
+								circle={ layout.circle }
+								positions={ layout.positions }
+								own={ [] }
+							/>
+						) : (
+							<Books
+								scale={ layout.scale }
+								width={ size.width }
+								positions={ layout.positions }
+								own={ [] }
+							/>
+						) ) }
 					<g
 						className={ classnames(
 							styles.wordLines,
@@ -302,7 +311,8 @@ export default function WordLines( {
 							</g>
 						) ) }
 					</g>
-					{ meetings.map( ( position ) => {
+					{ /* Under the arcs, which have the dots. */ }
+					{ ( isUnder ? [] : meetings ).map( ( position ) => {
 						const { x, y } = layout.toPoint( position );
 						return (
 							<circle
@@ -387,6 +397,9 @@ WordLines.propTypes = {
 	dictionary: PropTypes.object,
 	getColor: PropTypes.func.isRequired,
 	isCircle: PropTypes.bool.isRequired,
+	// Whether it's under the arcs, which draw the books, the dots and the
+	// verses' names.
+	isUnder: PropTypes.bool,
 	// { line }, { strongs } or { position }.
 	active: PropTypes.object,
 	setActive: PropTypes.func.isRequired,

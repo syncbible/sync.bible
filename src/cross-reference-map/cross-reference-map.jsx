@@ -64,6 +64,7 @@ export default function CrossReferenceMap( {
 	isAll,
 	isCircle,
 	controls,
+	setCorner,
 	getHref,
 	go,
 	onGo,
@@ -240,16 +241,19 @@ export default function CrossReferenceMap( {
 						isCircle && styles.circleMap
 					) }
 				>
-					<Arcs
-						arcs={ links.arcs }
-						listed={ links.listed }
-						positions={ positions }
-						isCircle={ isCircle }
-						getSearchWith={ getSearchWith }
-						active={ active }
-						setActive={ setActive }
-						onGo={ onGo }
-					/>
+					<div className={ styles.picture }>
+						<Arcs
+							arcs={ links.arcs }
+							listed={ links.listed }
+							positions={ positions }
+							isCircle={ isCircle }
+							getSearchWith={ getSearchWith }
+							active={ active }
+							setActive={ setActive }
+							onGo={ onGo }
+						/>
+						<div ref={ setCorner } className={ styles.corner } />
+					</div>
 					<div className={ styles.lists }>
 						{ colorKey }
 						{ renderList(
@@ -269,11 +273,14 @@ export default function CrossReferenceMap( {
 			) }
 			{ allLinks && (
 				<>
-					<AllArcs
-						key={ isCircle }
-						links={ allLinks }
-						isCircle={ isCircle }
-					/>
+					<div className={ styles.picture }>
+						<AllArcs
+							key={ isCircle }
+							links={ allLinks }
+							isCircle={ isCircle }
+						/>
+						<div ref={ setCorner } className={ styles.corner } />
+					</div>
 					{ colorKey }
 				</>
 			) }
@@ -288,6 +295,9 @@ CrossReferenceMap.propTypes = {
 	// Whether to show every cross reference in the Bible.
 	isAll: PropTypes.bool.isRequired,
 	isCircle: PropTypes.bool.isRequired,
+	// Called with where the page puts its switches, at the picture's bottom
+	// right.
+	setCorner: PropTypes.func,
 	// Where in the header to put the button for the whole Bible and the count.
 	controls: PropTypes.object,
 	// The address of the page with some of it changed.

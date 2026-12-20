@@ -95,11 +95,19 @@ $verse-padding-end: 10px;
 .chapter-title {
 	padding-inline-start: $verse-padding-start + $verse-actions-width + $column-padding;
 	text-align: start;
+
+	// When there isn't room for the buttons beside the title they wrap onto a
+	// line above it rather than below, so the gap stays between the end of the
+	// previous chapter and the title, and the title stays next to its verses.
+	align-items: center;
+	column-gap: 20px;
+	display: flex;
+	flex-wrap: wrap-reverse;
 }
 
 .heading {
-	// The buttons follow the title on its line, and wrap onto the next line
-	// together when there isn't room. They're hidden rather than removed until
+	// The buttons follow the title on its line, and wrap together when there
+	// isn't room. They're hidden rather than removed until
 	// the title is hovered, so their space is always kept and the title doesn't
 	// change height when they appear.
 	.copy-hidden {
@@ -109,7 +117,6 @@ $verse-padding-end: 10px;
 	.title-buttons {
 		display: inline-flex;
 		gap: 5px;
-		margin-inline-start: 20px;
 		vertical-align: middle;
 
 		@include theme-icons;

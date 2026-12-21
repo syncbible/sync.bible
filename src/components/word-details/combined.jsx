@@ -16,6 +16,7 @@ const CombinedResults = ( { type } ) => {
 	const t = useTranslate();
 	const [ open, setOpen ] = useState( false );
 	const collapsibleRef = useRef( null );
+	const textToCopy = useRef( null );
 	const words = useSelector(
 		( state ) => state.list.filter( ( { listType } ) => listType === type ),
 		// The filter makes a new array each time, so compare its items, or
@@ -59,6 +60,7 @@ const CombinedResults = ( { type } ) => {
 			open={ open }
 			onToggle={ () => setOpen( ! open ) }
 			className="collapse"
+			textToCopy={ textToCopy }
 			header={ <div>{ t( 'Combined' ) }</div> }
 		>
 			<div className={ styles.tabs }>
@@ -66,14 +68,16 @@ const CombinedResults = ( { type } ) => {
 					<JoinInner />
 				</span>
 			</div>
-			<SortGroupResults
-				type={ type }
-				initialGroup="verse"
-				initialSort="desc"
-				allowPreview={ true }
-				minCountToShow={ 2 }
-				precomputedResults={ precomputedData }
-			/>
+			<div ref={ textToCopy }>
+				<SortGroupResults
+					type={ type }
+					initialGroup="verse"
+					initialSort="desc"
+					allowPreview={ true }
+					minCountToShow={ 2 }
+					precomputedResults={ precomputedData }
+				/>
+			</div>
 		</Collapsible>
 	);
 };

@@ -5,11 +5,24 @@ const copyToClipboardHelper = ( textToCopy ) => {
 		const parentElement = textToCopy.current.parentElement;
 		const savedDisplay = parentElement.style.display;
 		parentElement.style.display = 'block';
+
+		// Leave dropdowns and their labels out of the copied text.
+		const controls = [
+			...textToCopy.current.querySelectorAll( 'select, label' ),
+		].map( ( element ) => [ element, element.style.display ] );
+		controls.forEach( ( [ element ] ) => {
+			element.style.display = 'none';
+		} );
+
+		// A line holding only a verse number joins the verse after it.
 		finalText = textToCopy.current.innerText.replace(
-			/([0-9]+)/g,
-			'\r\n$1. '
+			/^([0-9]+)\n/gm,
+			'$1. '
 		);
-		//finalText = textToCopy.current.innerText.replace(/([0-9])(?:\r\n|\r|\n)/g, '$1. ' );
+
+		controls.forEach( ( [ element, display ] ) => {
+			element.style.display = display;
+		} );
 		parentElement.style.display = savedDisplay;
 	}
 

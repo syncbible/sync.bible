@@ -89,6 +89,29 @@
 	white-space: nowrap;
 }
 
+// Switches a list of words between verses using more than one and all uses.
+.combine-references {
+	// The dock styles its buttons, so these need to win.
+	background: var(--mid) !important;
+	border: none !important;
+	border-radius: 1em !important;
+	cursor: pointer;
+	// As tall as a word pill: its 1.4em remove button, at the pill's
+	// button font size (1.4em of this .9em), plus the pill's padding.
+	height: calc( 1.96em + 4px ) !important;
+	padding: 2px 10px !important;
+
+	svg {
+		fill: var(--color);
+		height: 1.4em;
+		width: 1.4em;
+	}
+
+	&:hover {
+		background: var(--background) !important;
+	}
+}
+
 .remove-pill {
 	align-items: center;
 	background: none !important;

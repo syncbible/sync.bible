@@ -52,6 +52,9 @@ const initialState = {
 	darkMode: null,
 	targetColumn: 0,
 	sidebarWidth: null,
+	// Combined panels list references in more than one panel ('overlap'), or
+	// every reference in the group ('all').
+	combineReferences: 'overlap',
 	// Offer every version with Strong's numbers (marked * in the lists).
 	versions: Object.keys( bible.Data.supportedVersions ).filter(
 		( version ) => bible.Data.supportedVersions[ version ].strongs

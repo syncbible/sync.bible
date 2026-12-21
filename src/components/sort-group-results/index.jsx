@@ -31,6 +31,7 @@ const SortGroupResults = ( {
 	results = null,
 	minCountToShow = 1,
 	precomputedResults = null,
+	showCountBars = true,
 } ) => {
 	const dispatch = useDispatch();
 	const t = useTranslate();
@@ -318,13 +319,15 @@ const SortGroupResults = ( {
 						className={ styles.sortGroupResult }
 						title={ title }
 					>
-						<span
-							className={ classnames(
-								styles.sortGroupResultCount,
-								strongsNumber
-							) }
-							style={ { width: percent + '%' } }
-						></span>
+						{ showCountBars && (
+							<span
+								className={ classnames(
+									styles.sortGroupResultCount,
+									strongsNumber
+								) }
+								style={ { width: percent + '%' } }
+							></span>
+						) }
 						<a
 							className={ styles.sortGroupResultText }
 							onClick={ goToResult }
@@ -364,6 +367,7 @@ SortGroupResults.propTypes = {
 	results: PropTypes.array,
 	minCountToShow: PropTypes.number,
 	precomputedResults: PropTypes.array,
+	showCountBars: PropTypes.bool,
 };
 
 const MemoizedSortGroupResults = React.memo( SortGroupResults );

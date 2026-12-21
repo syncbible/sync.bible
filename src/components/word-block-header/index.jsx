@@ -22,6 +22,7 @@ export default function WordBlockHeader( {
 	onShowWordList,
 	showWordListTitle,
 	wordListMode,
+	buttons,
 	onToggle,
 	open,
 } ) {
@@ -43,6 +44,7 @@ export default function WordBlockHeader( {
 				children
 			) }
 			<span className={ styles.buttons }>
+				{ buttons }
 				{ reference && (
 					<ReferenceLink reference={ reference } isIcon={ true } />
 				) }
@@ -91,6 +93,7 @@ WordBlockHeader.propTypes = {
 	onShowWordList: PropTypes.func,
 	showWordListTitle: PropTypes.string,
 	wordListMode: PropTypes.oneOf( [ 'replace', 'add', 'remove' ] ),
+	buttons: PropTypes.node,
 	onToggle: PropTypes.func,
 	open: PropTypes.bool,
 };

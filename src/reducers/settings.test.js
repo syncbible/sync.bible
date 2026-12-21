@@ -86,3 +86,18 @@ test( 'moving around un-synced columns leaves them un-synced', () => {
 	);
 	assert.equal( newState.inSync, false );
 } );
+
+test( 'combined panels show references in more than one panel by default', () => {
+	assert.equal(
+		settings( undefined, { type: 'INIT' } ).combineReferences,
+		'overlap'
+	);
+} );
+
+test( 'combined panels can be set to show all references', () => {
+	const newState = settings( undefined, {
+		type: 'SETTINGS_CHANGE',
+		combineReferences: 'all',
+	} );
+	assert.equal( newState.combineReferences, 'all' );
+} );

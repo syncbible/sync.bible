@@ -89,6 +89,18 @@
 	white-space: nowrap;
 }
 
+// Switches a list of words between verses using more than one and all uses.
+.combine-references {
+	align-items: center;
+	cursor: pointer;
+	display: inline-flex;
+	flex-shrink: 0;
+
+	svg {
+		fill: var(--color);
+	}
+}
+
 .remove-pill {
 	align-items: center;
 	background: none !important;

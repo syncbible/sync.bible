@@ -9,10 +9,8 @@ import SortGroupResults from '../sort-group-results';
 import { getCombinedResults } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
-import { goToWordAction, settingsChange } from '../../actions';
-import activateOnKey from '../../lib/activate-on-key';
-import JoinFull from '../svg/join-full';
-import JoinInner from '../svg/join-inner';
+import { goToWordAction } from '../../actions';
+import CombineReferencesToggle from '../combine-references-toggle';
 
 const CombinedResults = ( { type } ) => {
 	const t = useTranslate();
@@ -61,10 +59,6 @@ const CombinedResults = ( { type } ) => {
 	}
 
 	const showAll = combineReferences === 'all';
-	const toggleCombineReferences = () =>
-		dispatch(
-			settingsChange( 'combineReferences', showAll ? 'overlap' : 'all' )
-		);
 
 	return (
 		<Collapsible
@@ -88,22 +82,7 @@ const CombinedResults = ( { type } ) => {
 				wordListMode: 'replace',
 			} ) }
 			header={ <div>{ t( 'Combined' ) }</div> }
-			buttons={
-				<a
-					onClick={ ( event ) => {
-						event.stopPropagation();
-						toggleCombineReferences();
-					} }
-					onKeyDown={ activateOnKey( toggleCombineReferences ) }
-					role="button"
-					tabIndex={ 0 }
-					title={ t( 'Combine all references' ) }
-					aria-label={ t( 'Combine all references' ) }
-					aria-pressed={ showAll }
-				>
-					{ showAll ? <JoinFull /> : <JoinInner /> }
-				</a>
-			}
+			buttons={ <CombineReferencesToggle /> }
 		>
 			<div ref={ textToCopy }>
 				{ showAll || combinedData.hasOverlap ? (

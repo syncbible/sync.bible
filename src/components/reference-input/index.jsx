@@ -19,6 +19,7 @@ import {
 import stripPointing from '../../lib/strip-pointing.js';
 import { getClassNameWithSettings } from '../strongs-color';
 import RemoveSvg from '../svg/remove';
+import CombineReferencesToggle from '../combine-references-toggle';
 
 // Internal
 import styles from './styles.module.scss';
@@ -219,6 +220,11 @@ const ReferenceInput = ( { index } ) => {
 							</button>
 						</span>
 					) ) }
+				{ words?.length > 1 && (
+					<CombineReferencesToggle
+						className={ styles.combineReferences }
+					/>
+				) }
 				<input
 					type="text"
 					id="goToReference"

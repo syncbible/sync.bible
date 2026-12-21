@@ -82,3 +82,21 @@ export function placeWords( count, centre, spacing ) {
 		};
 	} );
 }
+
+/**
+ * The name of a link that a word makes to a verse, for when it's hovered.
+ *
+ * @param {string} verseName    Such as Isaiah 34:11.
+ * @param {string} strongs      The word's Strong's number.
+ * @param {Object} dictionary   Words by Strong's number, with their lemma.
+ * @param {Object} usualEnglish Usual English by Strong's number.
+ * @return {string} Such as Isaiah 34:11 · תֹּהוּ formless H8414.
+ */
+export const getLinkName = ( verseName, strongs, dictionary, usualEnglish ) =>
+	`${ verseName } · ${ [
+		dictionary?.[ strongs ]?.lemma,
+		usualEnglish?.[ strongs ],
+		strongs,
+	]
+		.filter( Boolean )
+		.join( ' ' ) }`;

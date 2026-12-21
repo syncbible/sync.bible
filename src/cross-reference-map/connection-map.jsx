@@ -21,7 +21,7 @@ import {
 } from '../lib/map-address.js';
 import { getSharedWordLinks, indexWordVerses } from '../lib/shared-words.js';
 import { getVerseId } from '../lib/verse-map.js';
-import { getWordLines } from '../lib/word-map.js';
+import { getLinkName, getWordLines } from '../lib/word-map.js';
 import { isStrongs } from '../lib/word.js';
 import Arcs from './arcs.jsx';
 import styles from './styles.module.scss';
@@ -130,8 +130,22 @@ export default function ConnectionMap( {
 		[ words, data ]
 	);
 
-	const arcs = useMemo(
-		() => [
+	const arcs = useMemo( () => {
+		// Clicking a word's arc adds the word, once for each word.
+		const wordHrefs = new Map(
+			shared.words
+				.filter( ( { strongs } ) => ! words.includes( strongs ) )
+				.map( ( { strongs } ) => [
+					strongs,
+					getHref( {
+						opened: [
+							...opened,
+							{ id: strongs, limit: FIRST_VERSES },
+						],
+					} ),
+				] )
+		);
+		return [
 			...referenceLinks.arcs.map( ( arc ) => ( {
 				...arc,
 				color: REFERENCE_COLOR,
@@ -139,10 +153,13 @@ export default function ConnectionMap( {
 			...shared.arcs.map( ( arc ) => ( {
 				...arc,
 				color: getColor( arc.strongs ),
+				href: wordHrefs.get( arc.strongs ),
 			} ) ),
-		],
-		[ referenceLinks, shared, getColor ]
-	);
+		];
+	}, [ referenceLinks, shared, getColor, words, opened, getHref ] );
+	// A link a word makes is named by its verse and the word.
+	const nameLink = ( verseName, strongs ) =>
+		getLinkName( verseName, strongs, data.dictionary, data.usualEnglish );
 
 	// Every verse that's linked to, once, with whether it's a cross reference
 	// and the words that link to it.
@@ -401,6 +418,7 @@ export default function ConnectionMap( {
 								lines={ wordLines.lines }
 								verses={ wordLines.verses }
 								dictionary={ data.dictionary }
+								nameLink={ nameLink }
 								getColor={ getColor }
 								isCircle={ isCircle }
 								isUnder={ true }
@@ -428,6 +446,7 @@ export default function ConnectionMap( {
 							isOver={ hasLines }
 							top={ hasLines ? WORDS_TOP : undefined }
 							getSearchWith={ getSearchWith }
+							nameLink={ nameLink }
 							active={ active }
 							setActive={ setActive }
 							onGo={ onGo }

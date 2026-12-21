@@ -24,6 +24,8 @@ export const WORDS_TOP = TOP;
 const REACH = 8;
 // Half the widest name, to keep it within the page.
 const NAME_SPACE = 90;
+// Half the widest name with its word.
+const WORD_NAME_SPACE = 170;
 const NAME_RISE = 14;
 
 // The lines are fainter the more there are, so they don't become a blur.
@@ -110,6 +112,7 @@ export default function WordLines( {
 	verses,
 	dictionary,
 	getColor,
+	nameLink,
 	isCircle,
 	isUnder = false,
 	active,
@@ -201,17 +204,20 @@ export default function WordLines( {
 
 	const renderName = () => {
 		const { x, y } = layout.toPoint( namedPosition );
+		const verseName = getVerseName( getReferenceAt( namedPosition ) );
+		// A line is named with its word too.
+		const isWord = activeLine && nameLink;
+		const space = isWord ? WORD_NAME_SPACE : NAME_SPACE;
 		return (
 			<text
 				className={ styles.name }
-				x={ Math.max(
-					NAME_SPACE,
-					Math.min( x, size.width - NAME_SPACE )
-				) }
+				x={ Math.max( space, Math.min( x, size.width - space ) ) }
 				y={ y - NAME_RISE }
 				textAnchor="middle"
 			>
-				{ getVerseName( getReferenceAt( namedPosition ) ) }
+				{ isWord
+					? nameLink( verseName, activeLine.strongs )
+					: verseName }
 			</text>
 		);
 	};
@@ -395,6 +401,9 @@ WordLines.propTypes = {
 	lines: PropTypes.array.isRequired,
 	verses: PropTypes.array.isRequired,
 	dictionary: PropTypes.object,
+	// Called with a verse's name and a word's Strong's number, for the name
+	// of a line.
+	nameLink: PropTypes.func,
 	getColor: PropTypes.func.isRequired,
 	isCircle: PropTypes.bool.isRequired,
 	// Whether it's under the arcs, which draw the books, the dots and the

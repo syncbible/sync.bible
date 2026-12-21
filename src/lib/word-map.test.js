@@ -6,6 +6,7 @@ import { getStrongsColor } from '../components/strongs-color.js';
 import { getReferencePosition } from './cross-references.js';
 import { getWordVerses } from './verse-map.js';
 import {
+	getLinkName,
 	getMeetings,
 	getWordColor,
 	getWordLines,
@@ -177,4 +178,25 @@ test( 'several words go around the middle, the same distance apart', () => {
 
 test( 'no words have no places', () => {
 	assert.deepEqual( placeWords( 0, { x: 0, y: 0 }, 40 ), [] );
+} );
+
+test( 'a link made by a word is named by its verse, then the word', () => {
+	const dictionary = {
+		H8414: { lemma: 'תֹּהוּ' },
+		H922: { lemma: 'בֹּהוּ' },
+	};
+	const usualEnglish = { H8414: 'formless' };
+	assert.equal(
+		getLinkName( 'Isaiah 34:11', 'H8414', dictionary, usualEnglish ),
+		'Isaiah 34:11 · תֹּהוּ formless H8414'
+	);
+	// Without its usual English, or without it in the dictionary.
+	assert.equal(
+		getLinkName( 'Isaiah 34:11', 'H922', dictionary, usualEnglish ),
+		'Isaiah 34:11 · בֹּהוּ H922'
+	);
+	assert.equal(
+		getLinkName( 'John 3:16', 'G9999', dictionary, usualEnglish ),
+		'John 3:16 · G9999'
+	);
 } );

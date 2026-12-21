@@ -103,6 +103,7 @@ export default function Arcs( {
 	isOver = false,
 	top = TOP,
 	getSearchWith,
+	nameLink,
 	active,
 	setActive,
 	onGo,
@@ -138,15 +139,19 @@ export default function Arcs( {
 		if ( active.arc || ( found.length === 1 && ! isOwnActive ) ) {
 			const [ arc ] = found;
 			const isPair = active.arc && positions.length > 1;
-			return (
-				arc && {
-					...arc.name,
-					space: isPair ? PAIR_SPACE : NAME_SPACE,
-					text: isPair
-						? `${ getName( arc.from ) } – ${ getName( arc.to ) }`
-						: getName( arc.to ),
-				}
-			);
+			if ( ! arc ) {
+				return null;
+			}
+			const verseName = isPair
+				? `${ getName( arc.from ) } – ${ getName( arc.to ) }`
+				: getName( arc.to );
+			// With the word that makes it, if a word does.
+			const isWord = arc.strongs && nameLink;
+			return {
+				...arc.name,
+				space: isPair || isWord ? PAIR_SPACE : NAME_SPACE,
+				text: isWord ? nameLink( verseName, arc.strongs ) : verseName,
+			};
 		}
 		const { x, y } = layout.toPoint( active.position );
 		return {
@@ -162,14 +167,20 @@ export default function Arcs( {
 		( active?.arc || active?.position !== undefined ) &&
 		getActiveName();
 
+	// A word's arc adds the word, and others add the verse they go to.
+	const getArcHref = ( arc ) => {
+		if ( arc.href ) {
+			return arc.href;
+		}
+		return positions.includes( arc.to )
+			? undefined
+			: getSearchWith( arc.reference );
+	};
+
 	const renderArc = ( arc ) => (
 		<a
 			key={ arc.id }
-			href={
-				positions.includes( arc.to )
-					? undefined
-					: getSearchWith( arc.reference )
-			}
+			href={ getArcHref( arc ) }
 			className={ classnames(
 				styles.arc,
 				active && ! isActive( arc ) && styles.faded
@@ -192,7 +203,7 @@ export default function Arcs( {
 				if ( active?.arc !== arc.id ) {
 					event.preventDefault();
 					setActive( { arc: arc.id } );
-				} else if ( ! positions.includes( arc.to ) ) {
+				} else if ( getArcHref( arc ) ) {
 					onGo( event );
 				}
 			} }
@@ -331,6 +342,9 @@ Arcs.propTypes = {
 	isCircle: PropTypes.bool.isRequired,
 	// Gives the address with another verse added.
 	getSearchWith: PropTypes.func.isRequired,
+	// Called with a verse's name and a word's Strong's number, for the name
+	// of an arc a word makes.
+	nameLink: PropTypes.func,
 	// { arc }, { position } or { strongs }.
 	active: PropTypes.object,
 	setActive: PropTypes.func.isRequired,

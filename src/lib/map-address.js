@@ -119,7 +119,7 @@ const DEFAULT_MOST = 250;
 
 // The ways to show what's open: a map of nodes in 2D or 3D, or every verse in
 // the Bible around a circle or along a line. The first is the default.
-const VIEWS = [ '2d', '3d', 'circle', 'line' ];
+const VIEWS = [ '2d', '3d', 'circle', 'line', 'venn' ];
 // What the circle and line can show: the open verses' cross references, and
 // links made by words, from the open words to where they're used, and from the
 // open verses to the verses that share their words. Both, by default.

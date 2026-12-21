@@ -25,6 +25,7 @@ const VIEWS = [
 	{ view: '3d', name: '3D' },
 	{ view: 'circle', name: 'Circle' },
 	{ view: 'line', name: 'Line' },
+	{ view: 'venn', name: 'Venn' },
 ];
 // What the circle and line can show, each on or off.
 const LINKS = [
@@ -77,7 +78,7 @@ export default function MapPage() {
 	const [ corner, setCorner ] = useState( null );
 	const { opened, view, links, isAll, most, versions } = page;
 	// The circle and line, rather than the map of nodes.
-	const isBible = view === 'circle' || view === 'line';
+	const isBible = view === 'circle' || view === 'line' || view === 'venn';
 
 	useEffect( () => {
 		Promise.all( [
@@ -198,6 +199,7 @@ export default function MapPage() {
 	// The open words always show where they're used.
 	const renderLinks = () =>
 		isBible &&
+		view !== 'venn' &&
 		opened.some( ( { id } ) => ! isStrongs( id ) ) && (
 			<div className={ styles.switch } role="group" aria-label="Links">
 				{ LINKS.map( ( { kind, name } ) => (
@@ -246,7 +248,7 @@ export default function MapPage() {
 			return <p className={ verseMapStyles.message }>Loading…</p>;
 		}
 		// The whole Bible's cross references, for now only from the address.
-		if ( isBible && isAll ) {
+		if ( isBible && isAll && view !== 'venn' ) {
 			return (
 				<CrossReferenceMap
 					opened={ opened }
@@ -269,6 +271,7 @@ export default function MapPage() {
 					most={ most }
 					getColor={ getColor }
 					isCircle={ view === 'circle' }
+					isVenn={ view === 'venn' }
 					controls={ controls }
 					setCorner={ setCorner }
 					getHref={ getHref }

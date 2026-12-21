@@ -89,7 +89,7 @@ test( 'the view, its links and the whole Bible are read from the address', () =>
 			versions: [ 'ESV', 'KJV' ],
 		}
 	);
-	[ '2d', '3d', 'circle', 'line' ].forEach( ( view ) =>
+	[ '2d', '3d', 'circle', 'line', 'venn' ].forEach( ( view ) =>
 		assert.equal( readMapPage( `?open=G26&view=${ view }` ).view, view )
 	);
 	// Which kinds of links are drawn: both, one or none.

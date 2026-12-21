@@ -21,9 +21,11 @@ import {
 } from '../lib/map-address.js';
 import { getSharedWordLinks, indexWordVerses } from '../lib/shared-words.js';
 import { getVerseId } from '../lib/verse-map.js';
+import { getVennSets } from '../lib/venn.js';
 import { getLinkName, getWordLines } from '../lib/word-map.js';
 import { isStrongs } from '../lib/word.js';
 import Arcs from './arcs.jsx';
+import VennDiagram from './venn-diagram.jsx';
 import styles from './styles.module.scss';
 import WordLines, { WORDS_TOP } from './word-lines.jsx';
 
@@ -53,6 +55,7 @@ export default function ConnectionMap( {
 	most,
 	getColor,
 	isCircle,
+	isVenn = false,
 	controls,
 	setCorner,
 	getHref,
@@ -65,8 +68,9 @@ export default function ConnectionMap( {
 	const [ active, setActive ] = useState( null );
 	// Over the arcs, for the open words.
 	const [ overlay, setOverlay ] = useState( null );
-	const hasReferences = links.includes( 'references' );
-	const hasWords = links.includes( 'words' );
+	// The Venn view is only for the open words.
+	const hasReferences = ! isVenn && links.includes( 'references' );
+	const hasWords = ! isVenn && links.includes( 'words' );
 
 	const references = useMemo(
 		() =>
@@ -159,6 +163,25 @@ export default function ConnectionMap( {
 			} ) ),
 		];
 	}, [ referenceLinks, shared, getColor, words, opened, getHref ] );
+	// For the Venn view, each open word's verses, in the order they're open,
+	// with its name and colour.
+	const vennSets = useMemo(
+		() =>
+			isVenn
+				? getVennSets( words, wordLines.lines ).map( ( set ) => ( {
+						...set,
+						name: [
+							data.dictionary[ set.id ]?.lemma,
+							data.usualEnglish[ set.id ],
+							set.id,
+						]
+							.filter( Boolean )
+							.join( ' ' ),
+						color: getColor( set.id ),
+				  } ) )
+				: [],
+		[ isVenn, words, data, wordLines, getColor ]
+	);
 	// A link a word makes is named by its verse and the word.
 	const nameLink = ( verseName, strongs ) =>
 		getLinkName( verseName, strongs, data.dictionary, data.usualEnglish );
@@ -220,10 +243,14 @@ export default function ConnectionMap( {
 			),
 		} );
 
-	const count = listed.length;
+	// The Venn view only shows the open words' verses.
+	const count = isVenn ? wordLines.verses.length : listed.length;
 	const isLoading =
 		hasReferences && references.length > 0 && ! crossReferences;
 	const getMessage = () => {
+		if ( isVenn && ! words.length ) {
+			return 'Add a word above to see the verses it’s in.';
+		}
 		if ( ! references.length && ! words.length ) {
 			return 'Add a verse or word above to see what it’s linked to.';
 		}
@@ -427,7 +454,21 @@ export default function ConnectionMap( {
 					{ wordKey }
 				</>
 			) }
-			{ count > 0 && (
+			{ count > 0 && isVenn && (
+				<div className={ styles.map }>
+					<div className={ styles.picture }>
+						<VennDiagram
+							sets={ vennSets }
+							isOnMap={ isOnMap }
+							getSearchWith={ getSearchWith }
+							getSearchWithout={ getSearchWithout }
+							onGo={ onGo }
+						/>
+						<div ref={ setCorner } className={ styles.corner } />
+					</div>
+				</div>
+			) }
+			{ count > 0 && ! isVenn && (
 				<div
 					className={ classnames(
 						styles.map,
@@ -522,6 +563,8 @@ ConnectionMap.propTypes = {
 	// A word's colour, as in the app.
 	getColor: PropTypes.func.isRequired,
 	isCircle: PropTypes.bool.isRequired,
+	// Whether to draw an Euler diagram of the open words' verses instead.
+	isVenn: PropTypes.bool,
 	// Where in the header to put the slider and the count.
 	controls: PropTypes.object,
 	// Called with where the page puts its switches, at the picture's bottom

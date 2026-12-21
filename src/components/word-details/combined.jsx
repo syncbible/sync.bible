@@ -114,6 +114,7 @@ const CombinedResults = ( { type } ) => {
 						allowPreview={ true }
 						minCountToShow={ showAll ? 1 : 2 }
 						precomputedResults={ combinedData.results }
+						showCountBars={ false }
 					/>
 				) : (
 					<p>{ t( 'No references are in more than one panel.' ) }</p>

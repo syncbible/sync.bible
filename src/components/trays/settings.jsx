@@ -27,6 +27,7 @@ const SettingsTray = () => {
 		fontFamily,
 		fontSize,
 		highlightWordsWith,
+		combineReferences,
 		targetColumn,
 		expandedSearchResults,
 		darkMode,
@@ -39,6 +40,7 @@ const SettingsTray = () => {
 			fontFamily: state.settings.fontFamily,
 			fontSize: state.settings.fontSize,
 			highlightWordsWith: state.settings.highlightWordsWith,
+			combineReferences: state.settings.combineReferences,
 			targetColumn: state.settings.targetColumn,
 			expandedSearchResults: state.settings.expandedSearchResults,
 			darkMode: state.settings.darkMode,
@@ -151,6 +153,20 @@ const SettingsTray = () => {
 									<option value="family">
 										{ t( 'Same family' ) }
 									</option>
+								</select>
+							</li>
+							<li className={ styles.settingsLi }>
+								<label>{ t( 'Combine references:' ) }</label>
+								<select
+									value={ combineReferences ?? 'overlap' }
+									id="combineReferences"
+									name="combineReferences"
+									onChange={ changeSetting }
+								>
+									<option value="overlap">
+										{ t( 'In more than one panel' ) }
+									</option>
+									<option value="all">{ t( 'All' ) }</option>
 								</select>
 							</li>
 							<li className={ styles.settingsLi }>

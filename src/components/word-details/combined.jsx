@@ -1,6 +1,6 @@
 // External
 import React, { useState, useMemo, useRef } from 'react';
-import { useSelector, shallowEqual } from 'react-redux';
+import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import PropTypes from 'prop-types';
 
 // Internal
@@ -9,6 +9,9 @@ import SortGroupResults from '../sort-group-results';
 import { getCombinedResults } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
+import { settingsChange } from '../../actions';
+import activateOnKey from '../../lib/activate-on-key';
+import JoinFull from '../svg/join-full';
 import JoinInner from '../svg/join-inner';
 import styles from './styles.module.scss';
 
@@ -17,6 +20,10 @@ const CombinedResults = ( { type } ) => {
 	const [ open, setOpen ] = useState( false );
 	const collapsibleRef = useRef( null );
 	const textToCopy = useRef( null );
+	const dispatch = useDispatch();
+	const combineReferences = useSelector(
+		( state ) => state.settings.combineReferences
+	);
 	const words = useSelector(
 		( state ) => state.list.filter( ( { listType } ) => listType === type ),
 		// The filter makes a new array each time, so compare its items, or
@@ -27,9 +34,10 @@ const CombinedResults = ( { type } ) => {
 	// Scroll into view when this panel is opened
 	useScrollIntoView( collapsibleRef, open );
 
-	// Compute combined results once here and check if there's displayable content
-	// Pass the precomputed results to SortGroupResults to avoid duplicate computation
-	const precomputedData = useMemo( () => {
+	// Compute combined results once here and check whether any reference is
+	// in more than one panel. Pass the results to SortGroupResults to avoid
+	// computing them twice.
+	const combinedData = useMemo( () => {
 		if ( words.length < 2 ) {
 			return null;
 		}
@@ -37,22 +45,27 @@ const CombinedResults = ( { type } ) => {
 		const _results = words.map( ( { results } ) => results );
 		const combined = getCombinedResults( _results, 'verse' );
 
-		// Count occurrences to check if any reference appears at least twice (minCountToShow = 2)
 		const referenceCounts = {};
 		combined.forEach( ( ref ) => {
 			referenceCounts[ ref ] = ( referenceCounts[ ref ] || 0 ) + 1;
 		} );
 
-		const hasDisplayable = Object.values( referenceCounts ).some(
+		const hasOverlap = Object.values( referenceCounts ).some(
 			( count ) => count >= 2
 		);
 
-		return hasDisplayable ? _results : null;
+		return { results: _results, hasOverlap };
 	}, [ words ] );
 
-	if ( ! precomputedData ) {
+	if ( ! combinedData ) {
 		return null;
 	}
+
+	const showAll = combineReferences === 'all';
+	const toggleCombineReferences = () =>
+		dispatch(
+			settingsChange( 'combineReferences', showAll ? 'overlap' : 'all' )
+		);
 
 	return (
 		<Collapsible
@@ -64,19 +77,32 @@ const CombinedResults = ( { type } ) => {
 			header={ <div>{ t( 'Combined' ) }</div> }
 		>
 			<div className={ styles.tabs }>
-				<span className={ styles.singleTab } aria-hidden="true">
-					<JoinInner />
-				</span>
+				<a
+					className={ styles.singleTab }
+					onClick={ toggleCombineReferences }
+					onKeyDown={ activateOnKey( toggleCombineReferences ) }
+					role="button"
+					tabIndex={ 0 }
+					title={ t( 'Combine all references' ) }
+					aria-label={ t( 'Combine all references' ) }
+					aria-pressed={ showAll }
+				>
+					{ showAll ? <JoinFull /> : <JoinInner /> }
+				</a>
 			</div>
 			<div ref={ textToCopy }>
-				<SortGroupResults
-					type={ type }
-					initialGroup="verse"
-					initialSort="desc"
-					allowPreview={ true }
-					minCountToShow={ 2 }
-					precomputedResults={ precomputedData }
-				/>
+				{ showAll || combinedData.hasOverlap ? (
+					<SortGroupResults
+						type={ type }
+						initialGroup="verse"
+						initialSort="desc"
+						allowPreview={ true }
+						minCountToShow={ showAll ? 1 : 2 }
+						precomputedResults={ combinedData.results }
+					/>
+				) : (
+					<p>{ t( 'No references are in more than one panel.' ) }</p>
+				) }
 			</div>
 		</Collapsible>
 	);

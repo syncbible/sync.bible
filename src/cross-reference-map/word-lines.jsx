@@ -2,6 +2,7 @@
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import { memo, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 // Internal
 import { getAngle, getPoint } from '../lib/circle.js';
@@ -115,6 +116,7 @@ export default function WordLines( {
 	nameLink,
 	isCircle,
 	isUnder = false,
+	overlay = null,
 	active,
 	setActive,
 	onChoose,
@@ -222,7 +224,65 @@ export default function WordLines( {
 		);
 	};
 
-	return (
+	// The words and the name of what's hovered, which go over the arcs if
+	// there are any.
+	const renderTop = () => (
+		<>
+			{ words.map( ( strongs ) => {
+				const { x, y } = layout.placeOf[ strongs ];
+				// Away from the other words: above those at the top of
+				// a ring.
+				const isAbove = layout.circle && y < layout.circle.y - 1;
+				return (
+					<g
+						key={ strongs }
+						className={ classnames(
+							styles.wordNode,
+							active?.strongs &&
+								active.strongs !== strongs &&
+								styles.faded
+						) }
+						onPointerEnter={ ( event ) =>
+							event.pointerType === 'mouse' &&
+							setActive( { strongs } )
+						}
+						// Over the arcs, away from the lines' own
+						// hovering.
+						onPointerLeave={ ( event ) =>
+							overlay &&
+							event.pointerType === 'mouse' &&
+							setActive( null )
+						}
+					>
+						<circle
+							cx={ x }
+							cy={ y }
+							r={ 11 }
+							style={ { fill: getColor( strongs ) } }
+						/>
+						<text
+							x={ x }
+							y={ isAbove ? y - 36 : y + 28 }
+							textAnchor="middle"
+						>
+							{ strongs }
+						</text>
+						<text
+							className={ styles.lemma }
+							x={ x }
+							y={ isAbove ? y - 18 : y + 46 }
+							textAnchor="middle"
+						>
+							{ dictionary?.[ strongs ]?.lemma }
+						</text>
+					</g>
+				);
+			} ) }
+			{ namedPosition !== undefined && renderName() }
+		</>
+	);
+
+	const drawing = (
 		<svg
 			ref={ svgRef }
 			className={ classnames(
@@ -344,54 +404,16 @@ export default function WordLines( {
 							/>
 						);
 					} ) }
-					{ words.map( ( strongs ) => {
-						const { x, y } = layout.placeOf[ strongs ];
-						// Away from the other words: above those at the top of
-						// a ring.
-						const isAbove =
-							layout.circle && y < layout.circle.y - 1;
-						return (
-							<g
-								key={ strongs }
-								className={ classnames(
-									styles.wordNode,
-									active?.strongs &&
-										active.strongs !== strongs &&
-										styles.faded
-								) }
-								onPointerEnter={ ( event ) =>
-									event.pointerType === 'mouse' &&
-									setActive( { strongs } )
-								}
-							>
-								<circle
-									cx={ x }
-									cy={ y }
-									r={ 11 }
-									style={ { fill: getColor( strongs ) } }
-								/>
-								<text
-									x={ x }
-									y={ isAbove ? y - 36 : y + 28 }
-									textAnchor="middle"
-								>
-									{ strongs }
-								</text>
-								<text
-									className={ styles.lemma }
-									x={ x }
-									y={ isAbove ? y - 18 : y + 46 }
-									textAnchor="middle"
-								>
-									{ dictionary?.[ strongs ]?.lemma }
-								</text>
-							</g>
-						);
-					} ) }
-					{ namedPosition !== undefined && renderName() }
+					{ ! overlay && renderTop() }
 				</>
 			) }
 		</svg>
+	);
+	return (
+		<>
+			{ drawing }
+			{ overlay && layout && createPortal( renderTop(), overlay ) }
+		</>
 	);
 }
 
@@ -409,6 +431,9 @@ WordLines.propTypes = {
 	// Whether it's under the arcs, which draw the books, the dots and the
 	// verses' names.
 	isUnder: PropTypes.bool,
+	// An svg over the arcs, the same size, to draw the words and the name of
+	// what's hovered in.
+	overlay: PropTypes.object,
 	// { line }, { strongs } or { position }.
 	active: PropTypes.object,
 	setActive: PropTypes.func.isRequired,

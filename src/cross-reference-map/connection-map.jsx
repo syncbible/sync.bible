@@ -63,6 +63,8 @@ export default function ConnectionMap( {
 	const [ error, setError ] = useState( null );
 	// What's hovered or focused: { arc }, { line }, { position } or { strongs }.
 	const [ active, setActive ] = useState( null );
+	// Over the arcs, for the open words.
+	const [ overlay, setOverlay ] = useState( null );
 	const hasReferences = links.includes( 'references' );
 	const hasWords = links.includes( 'words' );
 
@@ -443,6 +445,7 @@ export default function ConnectionMap( {
 								getColor={ getColor }
 								isCircle={ isCircle }
 								isUnder={ true }
+								overlay={ overlay }
 								active={ active }
 								setActive={ setActive }
 								onChoose={ ( reference ) =>
@@ -472,6 +475,17 @@ export default function ConnectionMap( {
 							setActive={ setActive }
 							onGo={ onGo }
 						/>
+						{ hasLines && (
+							<svg
+								ref={ setOverlay }
+								className={ classnames(
+									styles.arcs,
+									styles.under,
+									styles.overlay
+								) }
+								aria-hidden="true"
+							/>
+						) }
 						<div ref={ setCorner } className={ styles.corner } />
 					</div>
 					<div className={ styles.lists }>

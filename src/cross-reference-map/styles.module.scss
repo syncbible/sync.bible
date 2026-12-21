@@ -282,6 +282,15 @@
 	top: 0;
 }
 
+// The open words over the arcs, which only take the pointer themselves.
+.overlay {
+	pointer-events: none;
+
+	.wordNode {
+		pointer-events: auto;
+	}
+}
+
 // The arcs over them let the pointer through, except on arcs and dots.
 .over {
 	pointer-events: none;

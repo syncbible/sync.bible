@@ -13,7 +13,6 @@ import { goToWordAction, settingsChange } from '../../actions';
 import activateOnKey from '../../lib/activate-on-key';
 import JoinFull from '../svg/join-full';
 import JoinInner from '../svg/join-inner';
-import styles from './styles.module.scss';
 
 const CombinedResults = ( { type } ) => {
 	const t = useTranslate();
@@ -89,11 +88,12 @@ const CombinedResults = ( { type } ) => {
 				wordListMode: 'replace',
 			} ) }
 			header={ <div>{ t( 'Combined' ) }</div> }
-		>
-			<div className={ styles.tabs }>
+			buttons={
 				<a
-					className={ styles.singleTab }
-					onClick={ toggleCombineReferences }
+					onClick={ ( event ) => {
+						event.stopPropagation();
+						toggleCombineReferences();
+					} }
 					onKeyDown={ activateOnKey( toggleCombineReferences ) }
 					role="button"
 					tabIndex={ 0 }
@@ -103,7 +103,8 @@ const CombinedResults = ( { type } ) => {
 				>
 					{ showAll ? <JoinFull /> : <JoinInner /> }
 				</a>
-			</div>
+			}
+		>
 			<div ref={ textToCopy }>
 				{ showAll || combinedData.hasOverlap ? (
 					<SortGroupResults

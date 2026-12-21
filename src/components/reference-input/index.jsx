@@ -222,7 +222,11 @@ const ReferenceInput = ( { index } ) => {
 					) ) }
 				{ words?.length > 1 && (
 					<CombineReferencesToggle
-						className={ styles.combineReferences }
+						className={ classnames(
+							styles.pill,
+							styles.combineReferences
+						) }
+						asButton
 					/>
 				) }
 				<input

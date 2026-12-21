@@ -10,7 +10,7 @@ import JoinFull from '../svg/join-full';
 import JoinInner from '../svg/join-inner';
 
 /** Switches the "Combine references" setting between overlap and all. */
-export default function CombineReferencesToggle( { className } ) {
+export default function CombineReferencesToggle( { className, asButton } ) {
 	const dispatch = useDispatch();
 	const t = useTranslate();
 	const showAll = useSelector(
@@ -21,25 +21,41 @@ export default function CombineReferencesToggle( { className } ) {
 			settingsChange( 'combineReferences', showAll ? 'overlap' : 'all' )
 		);
 
+	const props = {
+		className,
+		title: t( 'Combine all references' ),
+		'aria-label': t( 'Combine all references' ),
+		'aria-pressed': showAll,
+		onClick: ( event ) => {
+			event.stopPropagation();
+			toggle();
+		},
+	};
+	const icon = showAll ? <JoinFull /> : <JoinInner />;
+
+	// A real button where it sits beside other buttons, such as the word
+	// pills, so it is sized like them.
+	if ( asButton ) {
+		return (
+			<button type="button" { ...props }>
+				{ icon }
+			</button>
+		);
+	}
+
 	return (
 		<a
-			className={ className }
-			onClick={ ( event ) => {
-				event.stopPropagation();
-				toggle();
-			} }
+			{ ...props }
 			onKeyDown={ activateOnKey( toggle ) }
 			role="button"
 			tabIndex={ 0 }
-			title={ t( 'Combine all references' ) }
-			aria-label={ t( 'Combine all references' ) }
-			aria-pressed={ showAll }
 		>
-			{ showAll ? <JoinFull /> : <JoinInner /> }
+			{ icon }
 		</a>
 	);
 }
 
 CombineReferencesToggle.propTypes = {
 	className: PropTypes.string,
+	asButton: PropTypes.bool,
 };

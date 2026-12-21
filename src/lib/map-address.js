@@ -72,9 +72,10 @@ export function readOpened( search ) {
 	};
 }
 
-// The slider's choices of how many verses a word can be in for the verse view
-// to show it. The last is every word.
-export const MOST_STOPS = [ 10, 25, 50, 100, 250, 500, 1000, 2500, 7000 ];
+// The most the slider goes up to, of how many verses a word can be in for its
+// links to be shown, one verse at a time. It's more than any word is in, so it's
+// every word.
+export const MOST_VERSES = 7000;
 const DEFAULT_MOST = 250;
 
 // The ways to show what's open: a map of nodes in 2D or 3D, or every verse in
@@ -115,7 +116,10 @@ export function readMapPage( search ) {
 		view: VIEWS.includes( view ) ? view : VIEWS[ 0 ],
 		links: readLinks( params.get( 'links' ) ),
 		isAll: params.get( 'all' ) === '1',
-		most: MOST_STOPS.includes( most ) ? most : DEFAULT_MOST,
+		most:
+			Number.isInteger( most ) && most >= 1 && most <= MOST_VERSES
+				? most
+				: DEFAULT_MOST,
 		versions: ( params.get( 'versions' ) || '' )
 			.split( ',' )
 			.filter( ( version ) =>
@@ -130,7 +134,7 @@ export function readMapPage( search ) {
  * @param {string=}   page.view     One of VIEWS.
  * @param {string[]=} page.links   Some of LINKS.
  * @param {boolean=}  page.isAll    Whether to show every cross reference.
- * @param {number=}   page.most     One of MOST_STOPS.
+ * @param {number=}   page.most     From 1 to MOST_VERSES.
  * @param {string[]=} page.versions The app's versions.
  * @return {string} The end of the page's address, which readMapPage reads.
  */

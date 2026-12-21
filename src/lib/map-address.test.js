@@ -7,7 +7,7 @@ import {
 	getWordMapAddress,
 } from './cross-reference-map-address.js';
 import {
-	MOST_STOPS,
+	MOST_VERSES,
 	readMapPage,
 	readOpened,
 	writeMapPage,
@@ -255,17 +255,25 @@ test( 'how common the shared words can be is kept in the address', () => {
 	);
 } );
 
-test( "a cutoff that isn't one of the slider's falls back to the default", () => {
-	[ 'nope', '300', '-10', '0', '' ].forEach( ( most ) =>
+test( 'any whole number of verses up to the most is kept', () => {
+	[ 1, 2, 300, 6999, 7000 ].forEach( ( most ) =>
+		assert.equal(
+			readMapPage(
+				`?open=John.3.16&view=circle&links=words&most=${ most }`
+			).most,
+			most
+		)
+	);
+	assert.equal( MOST_VERSES, 7000 );
+} );
+
+test( "a cutoff the slider can't give falls back to the default", () => {
+	[ 'nope', '-10', '0', '', '2.5', '7001' ].forEach( ( most ) =>
 		assert.equal(
 			readMapPage(
 				`?open=John.3.16&view=circle&links=words&most=${ most }`
 			).most,
 			250
 		)
-	);
-	assert.deepEqual(
-		MOST_STOPS,
-		[ 10, 25, 50, 100, 250, 500, 1000, 2500, 7000 ]
 	);
 } );

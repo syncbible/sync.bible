@@ -194,9 +194,11 @@ export default function MapPage() {
 			.join( ' · ' );
 	}, [ names, viewName ] );
 
-	// Above the views, for what the circle and line show.
+	// Above the views, for what the circle and line show from the open verses.
+	// The open words always show where they're used.
 	const renderLinks = () =>
-		isBible && (
+		isBible &&
+		opened.some( ( { id } ) => ! isStrongs( id ) ) && (
 			<div className={ styles.switch } role="group" aria-label="Links">
 				{ LINKS.map( ( { kind, name } ) => (
 					<button

@@ -12,7 +12,7 @@ import {
 	getVerseName,
 } from '../lib/cross-reference-map.js';
 import { getReferencePosition } from '../lib/cross-references.js';
-import { FIRST_VERSES, MOST_STOPS } from '../lib/map-address.js';
+import { FIRST_VERSES, MOST_VERSES } from '../lib/map-address.js';
 import { getSharedWordLinks, indexWordVerses } from '../lib/shared-words.js';
 import { getVerseId } from '../lib/verse-map.js';
 import { getWordLines } from '../lib/word-map.js';
@@ -22,7 +22,6 @@ import styles from './styles.module.scss';
 import WordLines, { WORDS_TOP } from './word-lines.jsx';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
-const EVERY_WORD = MOST_STOPS[ MOST_STOPS.length - 1 ];
 // Cross references are grey, and links made by words are in the word's colour.
 const REFERENCE_COLOR = 'var(--color-dimmed)';
 
@@ -118,12 +117,11 @@ export default function ConnectionMap( {
 				: { words: [], arcs: [], listed: [] },
 		[ hasWords, references, data, most ]
 	);
+	// The open words are always linked to their verses: the switches are for
+	// the open verses.
 	const wordLines = useMemo(
-		() =>
-			hasWords
-				? getWordLines( words, data.text )
-				: { verses: [], lines: [] },
-		[ hasWords, words, data ]
+		() => getWordLines( words, data.text ),
+		[ words, data ]
 	);
 
 	const arcs = useMemo(
@@ -204,8 +202,8 @@ export default function ConnectionMap( {
 		if ( ! references.length && ! words.length ) {
 			return 'Add a verse or word above to see what it’s linked to.';
 		}
-		if ( ! links.length ) {
-			return 'Turn on cross references or words to see links.';
+		if ( ! links.length && ! words.length ) {
+			return 'Turn on cross references or words to see the verses’ links.';
 		}
 		if ( error && ! count ) {
 			return error;
@@ -222,33 +220,28 @@ export default function ConnectionMap( {
 		active?.line &&
 		wordLines.lines.find( ( { id } ) => id === active.line );
 
-	const stop = MOST_STOPS.indexOf( most );
 	const slider = (
 		<label className={ styles.slider }>
 			Words in up to
 			<input
 				type="range"
-				min={ 0 }
-				max={ MOST_STOPS.length - 1 }
+				min={ 1 }
+				max={ MOST_VERSES }
 				step={ 1 }
-				value={ stop }
+				value={ most }
 				aria-valuetext={
-					most === EVERY_WORD
+					most === MOST_VERSES
 						? 'Every word'
 						: `${ most.toLocaleString( 'en' ) } verses`
 				}
 				// Each step replaces the last, so Back doesn't go through them
 				// all.
 				onChange={ ( event ) =>
-					go(
-						{ most: MOST_STOPS[ Number( event.target.value ) ] },
-						null,
-						true
-					)
+					go( { most: Number( event.target.value ) }, null, true )
 				}
 			/>
 			<span className={ styles.sliderValue }>
-				{ most === EVERY_WORD
+				{ most === MOST_VERSES
 					? 'any number of verses'
 					: `${ most.toLocaleString( 'en' ) } verses` }
 			</span>
@@ -455,7 +448,7 @@ ConnectionMap.propTypes = {
 	// Which kinds of links to draw: 'references' and 'words'.
 	links: PropTypes.arrayOf( PropTypes.string ).isRequired,
 	// How many verses a word can be in for its links between verses to be
-	// drawn: one of MOST_STOPS.
+	// drawn: from 1 to MOST_VERSES.
 	most: PropTypes.number.isRequired,
 	// A word's colour, as in the app.
 	getColor: PropTypes.func.isRequired,

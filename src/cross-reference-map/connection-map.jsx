@@ -281,6 +281,7 @@ export default function ConnectionMap( {
 	);
 
 	// The open verses' words, which link them to the verses that share them.
+	// Clicking one adds it to the map, or takes it off if it's on it.
 	const wordKey = shared.words.length > 0 && (
 		<ul className={ styles.wordKey } aria-label="Words">
 			{ shared.words.map( ( { strongs, count: verses, isShown } ) => (
@@ -293,17 +294,37 @@ export default function ConnectionMap( {
 					onPointerEnter={ () => isShown && setActive( { strongs } ) }
 					onPointerLeave={ () => setActive( null ) }
 				>
-					<span
-						className={ styles.swatch }
-						style={ { '--link': getColor( strongs ) } }
-					/>
-					<span className={ styles.lemma }>
-						{ data.dictionary[ strongs ]?.lemma }
-					</span>
-					{ data.usualEnglish[ strongs ] }
-					<span className={ styles.number }>
-						{ strongs } · { verses.toLocaleString( 'en' ) }
-					</span>
+					<a
+						href={ getHref( {
+							opened: words.includes( strongs )
+								? opened.filter( ( { id } ) => id !== strongs )
+								: [
+										...opened,
+										{ id: strongs, limit: FIRST_VERSES },
+								  ],
+						} ) }
+						title={
+							words.includes( strongs )
+								? 'Remove from the map'
+								: 'Add to the map'
+						}
+						onFocus={ () => isShown && setActive( { strongs } ) }
+						onBlur={ () => setActive( null ) }
+						onClick={ onGo }
+					>
+						<span
+							className={ styles.swatch }
+							style={ { '--link': getColor( strongs ) } }
+						/>
+						<span className={ styles.lemma }>
+							{ data.dictionary[ strongs ]?.lemma }
+						</span>
+						{ data.usualEnglish[ strongs ] }
+						<span className={ styles.number }>
+							{ strongs } · { verses.toLocaleString( 'en' ) }
+						</span>
+						{ words.includes( strongs ) && ' ✓' }
+					</a>
 				</li>
 			) ) }
 		</ul>

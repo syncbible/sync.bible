@@ -9,6 +9,8 @@ import SortGroupResults from '../sort-group-results';
 import { getCombinedResults } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
+import JoinFull from '../svg/join-full';
+import styles from './styles.module.scss';
 
 const CombinedResults = ( { type } ) => {
 	const t = useTranslate();
@@ -59,6 +61,11 @@ const CombinedResults = ( { type } ) => {
 			className="collapse"
 			header={ <div>{ t( 'Combined' ) }</div> }
 		>
+			<div className={ styles.tabs }>
+				<span className={ styles.singleTab } aria-hidden="true">
+					<JoinFull />
+				</span>
+			</div>
 			<SortGroupResults
 				type={ type }
 				initialGroup="verse"

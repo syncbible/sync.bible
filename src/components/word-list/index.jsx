@@ -15,7 +15,11 @@ import {
 	mapVersionToData,
 	sortReferences,
 } from '../../lib/reference';
-import { getVersesToReveal, getWordListRows } from '../../lib/word-list-rows';
+import {
+	getVersesToReveal,
+	getWordListMatches,
+	getWordListRows,
+} from '../../lib/word-list-rows';
 import { getHighlight } from '../strongs-color';
 import Title from '../reference/title';
 import VerseWrapper from '../reference/verse-wrapper';
@@ -59,6 +63,9 @@ const WordList = ( { word, columns } ) => {
 	const highlightWordsWith = useSelector(
 		( state ) => state.settings.highlightWordsWith
 	);
+	const combineReferences = useSelector(
+		( state ) => state.settings.combineReferences
+	);
 	const strongsObjectWithFamilies = useSelector(
 		( state ) => state.data.strongsObjectWithFamilies
 	);
@@ -83,7 +90,13 @@ const WordList = ( { word, columns } ) => {
 				isLoaded( versionData )
 					? getWords( word )
 							.flatMap( ( strongsNumber ) =>
-								getResultsForWord( versionData, strongsNumber )
+								getResultsForWord(
+									versionData,
+									strongsNumber
+								).map( ( result ) => ( {
+									...result,
+									word: strongsNumber,
+								} ) )
 							)
 							.sort( sortReferences )
 					: null
@@ -91,23 +104,20 @@ const WordList = ( { word, columns } ) => {
 		[ columnsData, word ]
 	);
 
-	// The verses that use the word, each listed once.
+	// The verses that use the words, each listed once: with more than one
+	// word, those using any of them or only those using more than one,
+	// following the "Combine references" setting.
 	const matches = useMemo( () => {
 		if ( ! allLoaded ) {
 			return null;
 		}
 
-		const uniqueReferences = new Set();
-		columnResults.forEach( ( results ) =>
-			results.forEach( ( { reference } ) =>
-				uniqueReferences.add( reference )
-			)
+		return getWordListMatches(
+			columnResults.flat(),
+			getWords( word ).length,
+			combineReferences
 		);
-		return [ ...uniqueReferences ]
-			.map( ( reference ) => ( { reference } ) )
-			.sort( sortReferences )
-			.map( ( { reference } ) => reference );
-	}, [ allLoaded, columnResults ] );
+	}, [ allLoaded, columnResults, word, combineReferences ] );
 
 	// The matches plus the verse before and after each one, within its
 	// chapter, and the verses revealed.
@@ -260,12 +270,18 @@ const WordList = ( { word, columns } ) => {
 				) }
 				{ rows && rows.length === 0 && hasWords && (
 					<p className={ styles.message }>
-						{ t( 'No uses of {word} in {version}.', {
-							word,
-							version: columns
-								.map( ( { version } ) => version )
-								.join( ', ' ),
-						} ) }
+						{ t(
+							getWords( word ).length > 1 &&
+								combineReferences !== 'all'
+								? 'No verses use more than one of {word} in {version}.'
+								: 'No uses of {word} in {version}.',
+							{
+								word,
+								version: columns
+									.map( ( { version } ) => version )
+									.join( ', ' ),
+							}
+						) }
 					</p>
 				) }
 				{ rows && rows.length > 0 && scrollParent && (

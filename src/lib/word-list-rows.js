@@ -4,6 +4,32 @@ import { sortReferences } from './reference.js';
 const VERSES_TO_REVEAL = 3;
 
 /**
+ * The verses that use the words, each once. With more than one word and the
+ * "Combine references" setting on overlap (the default), only verses using
+ * more than one of the words; set to all, verses using any of them.
+ *
+ * @param {Object[]} uses              { word, reference } for each use, in any column.
+ * @param {number}   wordCount         How many words are listed.
+ * @param {string}   combineReferences The setting: 'overlap' or 'all'.
+ * @return {string[]} The references, in Bible order.
+ */
+export const getWordListMatches = ( uses, wordCount, combineReferences ) => {
+	const minWords = combineReferences === 'all' || wordCount < 2 ? 1 : 2;
+	const wordsByReference = new Map();
+	uses.forEach( ( { word, reference } ) => {
+		if ( ! wordsByReference.has( reference ) ) {
+			wordsByReference.set( reference, new Set() );
+		}
+		wordsByReference.get( reference ).add( word );
+	} );
+	return [ ...wordsByReference ]
+		.filter( ( [ , words ] ) => words.size >= minWords )
+		.map( ( [ reference ] ) => ( { reference } ) )
+		.sort( sortReferences )
+		.map( ( { reference } ) => reference );
+};
+
+/**
  * The verses to list in the word view: each match, the verse either side of
  * it within its chapter, and any verses the reader revealed in a chapter with
  * a match. (Another Bible may not use the word where the last one did.)

@@ -9,7 +9,7 @@ import SortGroupResults from '../sort-group-results';
 import { getCombinedResults } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
-import { settingsChange } from '../../actions';
+import { goToWordAction, settingsChange } from '../../actions';
 import activateOnKey from '../../lib/activate-on-key';
 import JoinFull from '../svg/join-full';
 import JoinInner from '../svg/join-inner';
@@ -74,6 +74,20 @@ const CombinedResults = ( { type } ) => {
 			onToggle={ () => setOpen( ! open ) }
 			className="collapse"
 			textToCopy={ textToCopy }
+			{ ...( type === 'word' && {
+				onShowWordList: () =>
+					dispatch(
+						goToWordAction(
+							words.map( ( { data } ) => data.lemma ).join( ' ' )
+						)
+					),
+				showWordListTitle: showAll
+					? t( 'Show all uses of these words in the main panel' )
+					: t(
+							'Show verses using more than one of these words in the main panel'
+					  ),
+				wordListMode: 'replace',
+			} ) }
 			header={ <div>{ t( 'Combined' ) }</div> }
 		>
 			<div className={ styles.tabs }>

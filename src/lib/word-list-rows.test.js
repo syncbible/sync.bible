@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getVersesToReveal, getWordListRows } from './word-list-rows.js';
+import {
+	getVersesToReveal,
+	getWordListMatches,
+	getWordListRows,
+} from './word-list-rows.js';
 
 // John 3 has 36 verses, Ruth 1 has 22.
 const VERSES = { 'John.3': 36, 'Ruth.1': 22 };
@@ -114,4 +118,49 @@ test( 'getWordListRows shows verses revealed only in chapters with a match', () 
 		),
 		[ 'John.3.12', 'John.3.15', 'John.3.16', 'John.3.17' ]
 	);
+} );
+
+// H26 is in John 3:16 and Ruth 1:16, G2316 in John 3:16 and John 3:2.
+const USES = [
+	{ word: 'H26', reference: 'Ruth.1.16' },
+	{ word: 'H26', reference: 'John.3.16' },
+	{ word: 'G2316', reference: 'John.3.2' },
+	{ word: 'G2316', reference: 'John.3.16' },
+];
+
+test( 'getWordListMatches lists every verse using any word when set to all', () => {
+	assert.deepEqual( getWordListMatches( USES, 2, 'all' ), [
+		'Ruth.1.16',
+		'John.3.2',
+		'John.3.16',
+	] );
+} );
+
+test( 'getWordListMatches lists only verses using more than one word when set to overlap', () => {
+	assert.deepEqual( getWordListMatches( USES, 2, 'overlap' ), [
+		'John.3.16',
+	] );
+} );
+
+test( 'getWordListMatches treats no setting as overlap', () => {
+	assert.deepEqual( getWordListMatches( USES, 2, undefined ), [
+		'John.3.16',
+	] );
+} );
+
+test( 'getWordListMatches does not count one word used twice in a verse as two', () => {
+	const uses = [
+		{ word: 'H26', reference: 'John.3.16' },
+		{ word: 'H26', reference: 'John.3.16' },
+		{ word: 'G2316', reference: 'John.3.2' },
+	];
+	assert.deepEqual( getWordListMatches( uses, 2, 'overlap' ), [] );
+} );
+
+test( 'getWordListMatches lists every use of a single word whatever the setting', () => {
+	const uses = USES.filter( ( { word } ) => word === 'H26' );
+	assert.deepEqual( getWordListMatches( uses, 1, 'overlap' ), [
+		'Ruth.1.16',
+		'John.3.16',
+	] );
 } );

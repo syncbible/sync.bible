@@ -72,50 +72,16 @@ export function readOpened( search ) {
 	};
 }
 
-// The most the slider goes up to, of how many verses a word can be in for its
-// links to be shown, one verse at a time. It's more than any word is in, so it's
-// every word.
-export const MOST_VERSES = 7000;
+// How many verses either side of a verse count as its context, and the least
+// strength of a link from an open verse to a passage to show, as a percentage
+// of its strongest.
+export const DEFAULT_CONTEXT = 2;
+export const MOST_CONTEXT = 10;
+export const DEFAULT_STRENGTH = 60;
 
-// The slider's positions, from 1 verse at 0 to MOST_VERSES at the end. They
-// grow by a share rather than a number, so there's as much room for 1 to 10 as
-// for 700 to 7000.
-export const SLIDER_STEPS = 1000;
-const STEP_SHARE = Math.log( MOST_VERSES ) / SLIDER_STEPS;
-
-/**
- * Where the slider is for a number of verses.
- *
- * @param {number} most From 1 to MOST_VERSES.
- * @return {number} From 0 to SLIDER_STEPS.
- */
-export const getSliderPosition = ( most ) =>
-	Math.round( Math.log( most ) / STEP_SHARE );
-
-/**
- * The number of verses for where the slider is moved to. A step always changes
- * it, by at least one verse, so the slider never sticks where several positions
- * are the same whole number.
- *
- * @param {number} position From 0 to SLIDER_STEPS.
- * @param {number} most     The number before it was moved.
- * @return {number} From 1 to MOST_VERSES.
- */
-export function getSliderMost( position, most ) {
-	const was = getSliderPosition( most );
-	if ( position === was ) {
-		return most;
-	}
-	const next = Math.min(
-		Math.max( Math.round( Math.exp( position * STEP_SHARE ) ), 1 ),
-		MOST_VERSES
-	);
-	if ( position > was ) {
-		return Math.max( next, Math.min( most + 1, MOST_VERSES ) );
-	}
-	return Math.min( next, Math.max( most - 1, 1 ) );
-}
-const DEFAULT_MOST = 250;
+// A number from the address, or null if there isn't one.
+const readNumber = ( text ) =>
+	text === null || text.trim() === '' ? null : Number( text );
 
 // The ways to show what's open: a map of nodes in 2D or 3D, or every verse in
 // the Bible around a circle or along a line. The first is the default.
@@ -142,23 +108,31 @@ const readLinks = ( text ) => {
  * @param {string} search Such as ?open=John.3.16,G26&view=circle&links=words.
  * @return {Object} { opened, hasUnknown } as readOpened gives them, and view,
  *                  links, isAll (whether to show every cross reference in the
- *                  Bible), most (how many verses a word can be in for the verse
- *                  view to show it) and versions (the app's, for links back to
- *                  it).
+ *                  Bible), context (how many verses either side count as near a
+ *                  verse), strength (the weakest link to a passage to show, as
+ *                  a percentage of the strongest) and versions (the app's, for
+ *                  links back to it).
  */
 export function readMapPage( search ) {
 	const params = new URLSearchParams( search );
 	const view = params.get( 'view' );
-	const most = Number( params.get( 'most' ) );
+	const context = readNumber( params.get( 'context' ) );
+	const strength = readNumber( params.get( 'strength' ) );
 	return {
 		...readOpened( search ),
 		view: VIEWS.includes( view ) ? view : VIEWS[ 0 ],
 		links: readLinks( params.get( 'links' ) ),
 		isAll: params.get( 'all' ) === '1',
-		most:
-			Number.isInteger( most ) && most >= 1 && most <= MOST_VERSES
-				? most
-				: DEFAULT_MOST,
+		context:
+			Number.isInteger( context ) &&
+			context >= 0 &&
+			context <= MOST_CONTEXT
+				? context
+				: DEFAULT_CONTEXT,
+		strength:
+			Number.isInteger( strength ) && strength >= 1 && strength <= 100
+				? strength
+				: DEFAULT_STRENGTH,
 		versions: ( params.get( 'versions' ) || '' )
 			.split( ',' )
 			.filter( ( version ) =>
@@ -173,7 +147,8 @@ export function readMapPage( search ) {
  * @param {string=}   page.view     One of VIEWS.
  * @param {string[]=} page.links   Some of LINKS.
  * @param {boolean=}  page.isAll    Whether to show every cross reference.
- * @param {number=}   page.most     From 1 to MOST_VERSES.
+ * @param {number=}   page.context  From 0 to MOST_CONTEXT.
+ * @param {number=}   page.strength From 1 to 100.
  * @param {string[]=} page.versions The app's versions.
  * @return {string} The end of the page's address, which readMapPage reads.
  */
@@ -182,7 +157,8 @@ export const writeMapPage = ( {
 	view = VIEWS[ 0 ],
 	links = LINKS,
 	isAll = false,
-	most = DEFAULT_MOST,
+	context = DEFAULT_CONTEXT,
+	strength = DEFAULT_STRENGTH,
 	versions = [],
 } ) =>
 	[
@@ -201,7 +177,8 @@ export const writeMapPage = ( {
 				','
 			) }`,
 		isAll && 'all=1',
-		most !== DEFAULT_MOST && `most=${ most }`,
+		context !== DEFAULT_CONTEXT && `context=${ context }`,
+		strength !== DEFAULT_STRENGTH && `strength=${ strength }`,
 		versions.length > 0 && `versions=${ versions.join( ',' ) }`,
 	]
 		.filter( Boolean )

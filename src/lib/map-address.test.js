@@ -7,10 +7,8 @@ import {
 	getWordMapAddress,
 } from './cross-reference-map-address.js';
 import {
-	MOST_VERSES,
-	SLIDER_STEPS,
-	getSliderMost,
-	getSliderPosition,
+	DEFAULT_CONTEXT,
+	DEFAULT_STRENGTH,
 	readMapPage,
 	readOpened,
 	writeMapPage,
@@ -85,7 +83,8 @@ test( 'the view, its links and the whole Bible are read from the address', () =>
 			view: 'line',
 			links: [ 'words' ],
 			isAll: true,
-			most: 250,
+			context: DEFAULT_CONTEXT,
+			strength: DEFAULT_STRENGTH,
 			versions: [ 'ESV', 'KJV' ],
 		}
 	);
@@ -114,7 +113,8 @@ test( 'an address without them shows the 2D map, and cross references in a circl
 		view: '2d',
 		links: [ 'references', 'words' ],
 		isAll: false,
-		most: 250,
+		context: DEFAULT_CONTEXT,
+		strength: DEFAULT_STRENGTH,
 		versions: [],
 	} );
 } );
@@ -146,13 +146,14 @@ test( 'everything on the page is written to the address and read back', () => {
 		view: 'line',
 		links: [ 'words' ],
 		isAll: true,
-		most: 1000,
+		context: 4,
+		strength: 25,
 		versions: [ 'KJV', 'ESV' ],
 	};
 	const search = writeMapPage( page );
 	assert.equal(
 		search,
-		'?open=John.3.16,G26.80&view=line&links=words&all=1&most=1000&versions=KJV,ESV'
+		'?open=John.3.16,G26.80&view=line&links=words&all=1&context=4&strength=25&versions=KJV,ESV'
 	);
 	assert.deepEqual( readMapPage( search ), page );
 } );
@@ -164,7 +165,8 @@ test( 'what the page starts with is left out of the address', () => {
 			view: '2d',
 			links: [ 'references', 'words' ],
 			isAll: false,
-			most: 250,
+			context: DEFAULT_CONTEXT,
+			strength: DEFAULT_STRENGTH,
 			versions: [],
 		} ),
 		'?open=John.3.16'
@@ -221,7 +223,8 @@ test( 'the link from a bookmark opens its cross references in a circle', () => {
 		view: 'circle',
 		links: [ 'references', 'words' ],
 		isAll: false,
-		most: 250,
+		context: DEFAULT_CONTEXT,
+		strength: DEFAULT_STRENGTH,
 		versions: [ 'KJV', 'original' ],
 	} );
 } );
@@ -241,82 +244,53 @@ test( 'the link from a verse opens the 2D map', () => {
 	);
 } );
 
-test( 'how common the shared words can be is kept in the address', () => {
+test( 'how much context and the strength cutoff are kept in the address', () => {
 	const page = readMapPage(
-		'?open=John.3.16&view=circle&links=words&most=1000'
+		'?open=John.3.16&view=circle&context=5&strength=30'
 	);
-	assert.deepEqual( page.links, [ 'words' ] );
-	assert.equal( page.most, 1000 );
+	assert.equal( page.context, 5 );
+	assert.equal( page.strength, 30 );
 	assert.equal(
 		writeMapPage( page ),
-		'?open=John.3.16&view=circle&links=words&most=1000'
+		'?open=John.3.16&view=circle&context=5&strength=30'
 	);
-	// The default is left out.
+	// The defaults are left out.
 	assert.equal(
-		writeMapPage( { ...page, most: 250 } ),
-		'?open=John.3.16&view=circle&links=words'
+		writeMapPage( {
+			...page,
+			context: DEFAULT_CONTEXT,
+			strength: DEFAULT_STRENGTH,
+		} ),
+		'?open=John.3.16&view=circle'
 	);
+	const plain = readMapPage( '?open=John.3.16&view=circle' );
+	assert.equal( plain.context, DEFAULT_CONTEXT );
+	assert.equal( plain.strength, DEFAULT_STRENGTH );
+	assert.equal( DEFAULT_CONTEXT, 2 );
+	// A share of the strongest link, as a percentage.
+	assert.equal( DEFAULT_STRENGTH, 60 );
+	assert.equal( readMapPage( '?open=G26&strength=100' ).strength, 100 );
+	assert.equal( readMapPage( '?open=G26&strength=1' ).strength, 1 );
+	// From the same verse to ten either side.
+	assert.equal( readMapPage( '?open=G26&context=0' ).context, 0 );
+	assert.equal( readMapPage( '?open=G26&context=10' ).context, 10 );
 } );
 
-test( 'any whole number of verses up to the most is kept', () => {
-	[ 1, 2, 300, 6999, 7000 ].forEach( ( most ) =>
+test( "context and strength the controls can't give fall back to the defaults", () => {
+	[ 'nope', '-1', '11', '2.5', '' ].forEach( ( context ) =>
 		assert.equal(
-			readMapPage(
-				`?open=John.3.16&view=circle&links=words&most=${ most }`
-			).most,
-			most
+			readMapPage( `?open=G26&context=${ context }` ).context,
+			DEFAULT_CONTEXT
 		)
 	);
-	assert.equal( MOST_VERSES, 7000 );
-} );
-
-test( "a cutoff the slider can't give falls back to the default", () => {
-	[ 'nope', '-10', '0', '', '2.5', '7001' ].forEach( ( most ) =>
+	[ 'nope', '0', '-5', '', '101', '2.5' ].forEach( ( strength ) =>
 		assert.equal(
-			readMapPage(
-				`?open=John.3.16&view=circle&links=words&most=${ most }`
-			).most,
-			250
+			readMapPage( `?open=G26&strength=${ strength }` ).strength,
+			DEFAULT_STRENGTH
 		)
 	);
 } );
 
-test( 'the slider runs from 1 verse to every word', () => {
-	assert.equal( getSliderPosition( 1 ), 0 );
-	assert.equal( getSliderPosition( MOST_VERSES ), SLIDER_STEPS );
-	assert.equal( getSliderMost( 0, 250 ), 1 );
-	assert.equal( getSliderMost( SLIDER_STEPS, 250 ), MOST_VERSES );
-} );
-
-test( 'the slider gives as much room to small numbers as to big ones', () => {
-	// 1 to 10 takes as much of the slider as 700 to 7000.
-	assert.equal(
-		getSliderPosition( 10 ) - getSliderPosition( 1 ),
-		getSliderPosition( 7000 ) - getSliderPosition( 700 )
-	);
-	// Each step at the bottom is a single verse.
-	for ( let most = 1; most < 20; most++ ) {
-		assert.equal(
-			getSliderMost( getSliderPosition( most ) + 1, most ),
-			most + 1
-		);
-	}
-} );
-
-test( 'each step of the slider changes the number of verses', () => {
-	for ( let most = 1; most <= MOST_VERSES; most++ ) {
-		const position = getSliderPosition( most );
-		if ( most < MOST_VERSES ) {
-			assert.ok( getSliderMost( position + 1, most ) > most, most );
-		}
-		if ( most > 1 ) {
-			assert.ok( getSliderMost( position - 1, most ) < most, most );
-		}
-	}
-} );
-
-test( 'the slider puts a number of verses back where it was', () => {
-	[ 1, 2, 10, 250, 1000, 7000 ].forEach( ( most ) =>
-		assert.equal( getSliderMost( getSliderPosition( most ), most ), most )
-	);
+test( 'the passages view, which was taken out, opens the 2D map', () => {
+	assert.equal( readMapPage( '?open=John.3.16&view=passages' ).view, '2d' );
 } );

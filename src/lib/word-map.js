@@ -42,16 +42,6 @@ export function getWordLines( words, text ) {
 }
 
 /**
- * @param {Object[]} verses As getWordLines gives them.
- * @return {number[]} The positions of the verses two or more of the words are in.
- */
-export function getMeetings( verses ) {
-	return verses
-		.filter( ( { words } ) => words.length > 1 )
-		.map( ( { position } ) => position );
-}
-
-/**
  * @param {string}  strongs            A Strong's number.
  * @param {string}  highlightWordsWith The main app's setting: 'family' to
  *                                     colour words by family.

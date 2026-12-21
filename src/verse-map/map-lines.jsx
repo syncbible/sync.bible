@@ -6,27 +6,33 @@ import { isStrongs } from '../lib/word.js';
 import { wordColor } from './node-looks.js';
 import styles from './styles.module.scss';
 
+// For a line to a word that's in a verse nearby, rather than the verse itself.
+const NEAR_OPACITY = 0.35;
+
 /**
  * The lines between nodes, with how often a word is in a verse if it's more than
- * once. PlaceLine puts them where they go.
+ * once. Lines to a word in a verse nearby are fainter. PlaceLine puts them where
+ * they go.
  *
  * @param {Object} props
- * @param {Array}  props.edges Each { id, word, count }.
+ * @param {Array}  props.edges Each { id, word, count, distance }.
  */
 export default function MapLines( { edges } ) {
 	return (
 		<>
 			<g className={ styles.edges }>
-				{ edges.map( ( { id, word } ) => (
+				{ edges.map( ( { id, word, distance } ) => (
 					<line
 						key={ id }
 						data-line={ id }
 						stroke={ wordColor( isStrongs( word ) ? word : null ) }
+						strokeOpacity={ distance ? NEAR_OPACITY : undefined }
 					/>
 				) ) }
 			</g>
 			{ edges
-				.filter( ( { count } ) => count > 1 )
+				// How often it's in the verse itself.
+				.filter( ( { count, distance } ) => count > 1 && ! distance )
 				.map( ( { id, count } ) => (
 					<text
 						key={ id }
@@ -48,6 +54,7 @@ MapLines.propTypes = {
 			id: PropTypes.string.isRequired,
 			word: PropTypes.string.isRequired,
 			count: PropTypes.number,
+			distance: PropTypes.number,
 		} )
 	).isRequired,
 };

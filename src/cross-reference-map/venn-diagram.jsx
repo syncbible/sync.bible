@@ -14,16 +14,60 @@ const BAND_STEP = 4;
 /**
  * A Venn diagram of the open words as a grid, so the names of the verses can be
  * read: each word is a band of columns or rows in its colour, and each way the
- * words meet is a cell where their bands cross, listing its verses.
+ * words meet is a cell where their bands cross, listing its verses, with
+ * neighbouring ones together as passages.
  */
 export default function VennDiagram( {
 	sets,
+	getRuns,
+	getRunName,
 	isOnMap,
 	getSearchWith,
 	getSearchWithout,
 	onGo,
 } ) {
 	const grid = useMemo( () => getVennGrid( sets ), [ sets ] );
+
+	// Each passage adds or takes off its middle verse.
+	const renderPassages = ( runs ) => (
+		<>
+			<h2>
+				{ runs.length.toLocaleString( 'en' ) }{ ' ' }
+				{ runs.length === 1 ? 'passage' : 'passages' }
+			</h2>
+			<ul>
+				{ runs.map( ( run ) => {
+					const position = Math.floor(
+						( run.start + run.end - 1 ) / 2
+					);
+					return (
+						<li key={ run.start }>
+							<a
+								href={
+									isOnMap( position )
+										? getSearchWithout( position )
+										: getSearchWith(
+												getReferenceAt( position )
+										  )
+								}
+								title={ `${
+									isOnMap( position ) ? 'Remove' : 'Add'
+								} ${ getVerseName(
+									getReferenceAt( position )
+								) } ${
+									isOnMap( position ) ? 'from' : 'to'
+								} the map` }
+								onClick={ onGo }
+							>
+								{ getRunName( run ) }
+								{ isOnMap( position ) && ' ✓' }
+							</a>
+						</li>
+					);
+				} ) }
+			</ul>
+		</>
+	);
 	const across = sets.filter( ( set, index ) => index % 2 === 0 );
 	const down = sets.filter( ( set, index ) => index % 2 === 1 );
 	// Before the cells, a row for each word across's name and a column for
@@ -119,40 +163,7 @@ export default function VennDiagram( {
 								.map( ( index ) => sets[ index ].name )
 								.join( ' and ' ) }
 						>
-							<h2>
-								{ positions.length.toLocaleString( 'en' ) }{ ' ' }
-								{ positions.length === 1 ? 'verse' : 'verses' }
-							</h2>
-							<ul>
-								{ positions.map( ( position ) => (
-									<li key={ position }>
-										<a
-											href={
-												isOnMap( position )
-													? getSearchWithout(
-															position
-													  )
-													: getSearchWith(
-															getReferenceAt(
-																position
-															)
-													  )
-											}
-											title={
-												isOnMap( position )
-													? 'Remove from the map'
-													: 'Add to the map'
-											}
-											onClick={ onGo }
-										>
-											{ getVerseName(
-												getReferenceAt( position )
-											) }
-											{ isOnMap( position ) && ' ✓' }
-										</a>
-									</li>
-								) ) }
-							</ul>
+							{ renderPassages( getRuns( positions ) ) }
 						</section>
 					)
 				) }
@@ -164,6 +175,10 @@ export default function VennDiagram( {
 VennDiagram.propTypes = {
 	// { id, name, color, positions } for each open word.
 	sets: PropTypes.array.isRequired,
+	// Gives the runs of neighbouring verses among some: { start, end }.
+	getRuns: PropTypes.func.isRequired,
+	// Names a run, such as John 3:14–18.
+	getRunName: PropTypes.func.isRequired,
 	// Whether a verse is open.
 	isOnMap: PropTypes.func.isRequired,
 	// The address of the page with a verse added.

@@ -354,7 +354,7 @@
 		pointer-events: none;
 		stroke: var(--link);
 		stroke-opacity: 0.75;
-		stroke-width: 2;
+		stroke-width: var(--width, 2);
 	}
 
 	circle {
@@ -572,7 +572,7 @@
 	}
 }
 
-// How common the verse view's words can be.
+// The sliders in the header.
 .slider {
 	align-items: center;
 	display: flex;
@@ -622,14 +622,8 @@
 		}
 	}
 
-	li {
-		&.active a {
-			background: var(--hover);
-		}
-
-		&.hidden {
-			opacity: 0.4;
-		}
+	li.active a {
+		background: var(--hover);
 	}
 
 	.lemma {

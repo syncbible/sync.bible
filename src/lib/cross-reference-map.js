@@ -221,3 +221,31 @@ export const chooseLabels = ( marks, width, gap, reach = Infinity ) => {
 	}
 	return labels;
 };
+
+let bookSpans;
+
+/**
+ * @param {Object} reference { book, chapter, verse }.
+ * @param {number} context   How many verses either side count.
+ * @return {Array} The verses in its context within its book, nearest first:
+ *                 { reference, distance }.
+ */
+export const getNearby = ( reference, context ) => {
+	const position = getReferencePosition( reference );
+	if ( position < 0 ) {
+		return [];
+	}
+	bookSpans = bookSpans || getBookSpans();
+	const { start, end } = bookSpans.find(
+		( span ) => position >= span.start && position < span.end
+	);
+	const nearby = [];
+	for ( let distance = 1; distance <= context; distance++ ) {
+		[ position - distance, position + distance ]
+			.filter( ( other ) => other >= start && other < end )
+			.forEach( ( other ) =>
+				nearby.push( { reference: getReferenceAt( other ), distance } )
+			);
+	}
+	return nearby;
+};

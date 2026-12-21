@@ -1,6 +1,5 @@
 // External
 import classnames from 'classnames';
-import memoize from 'lodash/memoize.js';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,18 +7,22 @@ import { createPortal } from 'react-dom';
 // Internal
 import {
 	getBookSpans,
+	getReferenceAt,
 	getVerseLinks,
 	getVerseName,
+	VERSE_COUNT,
 } from '../lib/cross-reference-map.js';
 import { getReferencePosition } from '../lib/cross-references.js';
+import { FIRST_VERSES } from '../lib/map-address.js';
 import {
-	FIRST_VERSES,
-	getSliderMost,
-	getSliderPosition,
-	MOST_VERSES,
-	SLIDER_STEPS,
-} from '../lib/map-address.js';
-import { getSharedWordLinks, indexWordVerses } from '../lib/shared-words.js';
+	getBibleWords,
+	getNearMeetings,
+	getPassageLinks,
+	getPassageRuns,
+	getRangeName,
+	widen,
+} from '../lib/passages.js';
+import { getWordIndex } from '../lib/shared-words.js';
 import { getVerseId } from '../lib/verse-map.js';
 import { getVennSets } from '../lib/venn.js';
 import { getLinkName, getWordLines } from '../lib/word-map.js';
@@ -32,9 +35,20 @@ import WordLines, { WORDS_TOP } from './word-lines.jsx';
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
 // Cross references are grey, and links made by words are in the word's colour.
 const REFERENCE_COLOR = 'var(--color-dimmed)';
+// The widest arc, for an open verse's strongest link to a passage.
+const WIDEST = 6;
+// How many of the words that link a passage the list shows.
+const LISTED_WORDS = 5;
 
-// It takes a moment, so once for the page, not each time the view is shown.
-const getIndex = memoize( indexWordVerses );
+// Such as John 3:14–18, for the verses from start to before end.
+const getRunName = ( { start, end } ) => {
+	const first = getReferenceAt( start );
+	return getRangeName(
+		getVerseName( first ),
+		first,
+		getReferenceAt( end - 1 )
+	);
+};
 
 // A verse's id on the map, such as John.3.16, as { book, chapter, verse }.
 const toReference = ( id ) => {
@@ -44,15 +58,17 @@ const toReference = ( id ) => {
 
 /**
  * Every verse in the Bible around a circle or along a line, with what's open
- * linked to other verses: the open verses' cross references, and links made by
- * words, from the open words to where they're used and from the open verses to
- * the verses that share their words.
+ * linked to other verses: the open verses' cross references, the passages that
+ * share their words, nearby verses' included, and the open words linked to
+ * where they're used.
  */
 export default function ConnectionMap( {
 	data,
 	opened,
 	links,
-	most,
+	context,
+	strength,
+	families,
 	getColor,
 	isCircle,
 	isVenn = false,
@@ -108,7 +124,7 @@ export default function ConnectionMap( {
 	}, [ hasReferences, crossReferences ] );
 
 	// Back and forward.
-	useEffect( () => setActive( null ), [ opened, links, most ] );
+	useEffect( () => setActive( null ), [ opened, links, context, strength ] );
 
 	const referenceLinks = useMemo(
 		() =>
@@ -117,18 +133,76 @@ export default function ConnectionMap( {
 				: { arcs: [], listed: [] },
 		[ hasReferences, crossReferences, references ]
 	);
-	const shared = useMemo(
+	const bible = useMemo(
+		() =>
+			getBibleWords(
+				getWordIndex( data.text ),
+				VERSE_COUNT,
+				getBookSpans(),
+				families
+			),
+		[ data, families ]
+	);
+	// Each open verse's passages, linked by the words they share.
+	const passageLinks = useMemo(
 		() =>
 			hasWords
-				? getSharedWordLinks(
-						references,
-						data.text,
-						getIndex( data.text ),
-						most
-				  )
-				: { words: [], arcs: [], listed: [] },
-		[ hasWords, references, data, most ]
+				? getPassageLinks( positions, context, strength, bible )
+				: [],
+		[ hasWords, positions, context, strength, bible ]
 	);
+	// As arcs, a list and the open verses' words that make them.
+	const shared = useMemo( () => {
+		const passages = passageLinks.flatMap(
+			( { source, passages: found } ) =>
+				found.map( ( passage ) => ( { ...passage, source } ) )
+		);
+		// The words, most to least, by how much they add to the links.
+		const weights = new Map();
+		passages.forEach( ( { connections } ) =>
+			connections.forEach( ( { sourceStrongs, weight } ) =>
+				weights.set(
+					sourceStrongs,
+					( weights.get( sourceStrongs ) || 0 ) + weight
+				)
+			)
+		);
+		const getWords = ( connections ) => [
+			...new Set(
+				connections.map( ( { sourceStrongs } ) => sourceStrongs )
+			),
+		];
+		return {
+			words: [ ...weights.keys() ]
+				.sort( ( a, b ) => weights.get( b ) - weights.get( a ) )
+				.map( ( strongs ) => ( {
+					strongs,
+					count: bible.versesWith( strongs ).length,
+				} ) ),
+			// Weakest first, so the strongest are drawn on top.
+			arcs: passages
+				.map( ( passage ) => ( {
+					// Apart from a cross reference between the same verses.
+					id: `passage ${ passage.id }`,
+					from: passage.source,
+					to: passage.position,
+					reference: getReferenceAt( passage.position ),
+					share: passage.share,
+					width: Math.max( 1, WIDEST * passage.share ** 2 ),
+					color: getColor( passage.connections[ 0 ].sourceStrongs ),
+					words: getWords( passage.connections ),
+					label: getRunName( passage ),
+				} ) )
+				.sort( ( a, b ) => a.share - b.share ),
+			listed: passages.map( ( passage ) => ( {
+				reference: getReferenceAt( passage.position ),
+				position: passage.position,
+				name: getRunName( passage ),
+				// The ones that add most, so the name has room.
+				words: getWords( passage.connections ).slice( 0, LISTED_WORDS ),
+			} ) ),
+		};
+	}, [ passageLinks, bible, getColor ] );
 	// The open words are always linked to their verses: the switches are for
 	// the open verses.
 	const wordLines = useMemo(
@@ -136,33 +210,16 @@ export default function ConnectionMap( {
 		[ words, data ]
 	);
 
-	const arcs = useMemo( () => {
-		// Clicking a word's arc adds the word, once for each word.
-		const wordHrefs = new Map(
-			shared.words
-				.filter( ( { strongs } ) => ! words.includes( strongs ) )
-				.map( ( { strongs } ) => [
-					strongs,
-					getHref( {
-						opened: [
-							...opened,
-							{ id: strongs, limit: FIRST_VERSES },
-						],
-					} ),
-				] )
-		);
-		return [
+	const arcs = useMemo(
+		() => [
 			...referenceLinks.arcs.map( ( arc ) => ( {
 				...arc,
 				color: REFERENCE_COLOR,
 			} ) ),
-			...shared.arcs.map( ( arc ) => ( {
-				...arc,
-				color: getColor( arc.strongs ),
-				href: wordHrefs.get( arc.strongs ),
-			} ) ),
-		];
-	}, [ referenceLinks, shared, getColor, words, opened, getHref ] );
+			...shared.arcs,
+		],
+		[ referenceLinks, shared ]
+	);
 	// For the Venn view, each open word's verses, in the order they're open,
 	// with its name and colour.
 	const vennSets = useMemo(
@@ -170,6 +227,8 @@ export default function ConnectionMap( {
 			isVenn
 				? getVennSets( words, wordLines.lines ).map( ( set ) => ( {
 						...set,
+						// With the verses near where it's used.
+						positions: widen( set.positions, context, bible ),
 						name: [
 							data.dictionary[ set.id ]?.lemma,
 							data.usualEnglish[ set.id ],
@@ -180,7 +239,7 @@ export default function ConnectionMap( {
 						color: getColor( set.id ),
 				  } ) )
 				: [],
-		[ isVenn, words, data, wordLines, getColor ]
+		[ isVenn, words, data, wordLines, getColor, context, bible ]
 	);
 	// A link a word makes is named by its verse and the word.
 	const nameLink = ( verseName, strongs ) =>
@@ -190,7 +249,7 @@ export default function ConnectionMap( {
 	// and the words that link to it.
 	const listed = useMemo( () => {
 		const verses = new Map();
-		const add = ( { reference, position } ) => {
+		const add = ( { reference, position, name } ) => {
 			if ( ! verses.has( position ) ) {
 				verses.set( position, {
 					reference,
@@ -199,7 +258,10 @@ export default function ConnectionMap( {
 					words: [],
 				} );
 			}
-			return verses.get( position );
+			const found = verses.get( position );
+			// A passage is named by its verses.
+			found.name = found.name || name;
+			return found;
 		};
 		referenceLinks.listed.forEach( ( verse ) => {
 			add( verse ).isReference = true;
@@ -217,13 +279,10 @@ export default function ConnectionMap( {
 		);
 	}, [ referenceLinks, shared, wordLines ] );
 
-	// The verses two or more different words link to.
+	// Where two or more of the open words are used near each other.
 	const meetings = useMemo(
-		() =>
-			listed
-				.filter( ( verse ) => verse.words.length > 1 )
-				.map( ( { position } ) => position ),
-		[ listed ]
+		() => getNearMeetings( wordLines.lines, context, bible ),
+		[ wordLines, context, bible ]
 	);
 
 	const isOnMap = ( position ) => positions.includes( position );
@@ -274,37 +333,21 @@ export default function ConnectionMap( {
 
 	const slider = (
 		<label className={ styles.slider }>
-			Words in up to
+			At least
 			<input
 				type="range"
-				min={ 0 }
-				max={ SLIDER_STEPS }
+				min={ 1 }
+				max={ 100 }
 				step={ 1 }
-				value={ getSliderPosition( most ) }
-				aria-valuetext={
-					most === MOST_VERSES
-						? 'Every word'
-						: `${ most.toLocaleString( 'en' ) } verses`
-				}
+				value={ strength }
 				// Each step replaces the last, so Back doesn't go through them
 				// all.
 				onChange={ ( event ) =>
-					go(
-						{
-							most: getSliderMost(
-								Number( event.target.value ),
-								most
-							),
-						},
-						null,
-						true
-					)
+					go( { strength: Number( event.target.value ) }, null, true )
 				}
 			/>
 			<span className={ styles.sliderValue }>
-				{ most === MOST_VERSES
-					? 'any number of verses'
-					: `${ most.toLocaleString( 'en' ) } verses` }
+				{ strength }% of the strongest
 			</span>
 		</label>
 	);
@@ -313,14 +356,13 @@ export default function ConnectionMap( {
 	// Clicking one adds it to the map, or takes it off if it's on it.
 	const wordKey = shared.words.length > 0 && (
 		<ul className={ styles.wordKey } aria-label="Words">
-			{ shared.words.map( ( { strongs, count: verses, isShown } ) => (
+			{ shared.words.map( ( { strongs, count: verses } ) => (
 				<li
 					key={ strongs }
 					className={ classnames(
-						! isShown && styles.hidden,
 						active?.strongs === strongs && styles.active
 					) }
-					onPointerEnter={ () => isShown && setActive( { strongs } ) }
+					onPointerEnter={ () => setActive( { strongs } ) }
 					onPointerLeave={ () => setActive( null ) }
 				>
 					<a
@@ -337,7 +379,7 @@ export default function ConnectionMap( {
 								? 'Remove from the map'
 								: 'Add to the map'
 						}
-						onFocus={ () => isShown && setActive( { strongs } ) }
+						onFocus={ () => setActive( { strongs } ) }
 						onBlur={ () => setActive( null ) }
 						onClick={ onGo }
 					>
@@ -378,6 +420,7 @@ export default function ConnectionMap( {
 							reference,
 							position,
 							isReference,
+							name,
 							words: inVerse,
 						} ) => (
 							<li key={ position }>
@@ -421,7 +464,7 @@ export default function ConnectionMap( {
 											} }
 										/>
 									) ) }
-									{ getVerseName( reference ) }
+									{ name || getVerseName( reference ) }
 									{ isOnMap( position ) && ' ✓' }
 								</a>
 							</li>
@@ -459,6 +502,10 @@ export default function ConnectionMap( {
 					<div className={ styles.picture }>
 						<VennDiagram
 							sets={ vennSets }
+							getRuns={ ( positions ) =>
+								getPassageRuns( positions, bible )
+							}
+							getRunName={ getRunName }
 							isOnMap={ isOnMap }
 							getSearchWith={ getSearchWith }
 							getSearchWithout={ getSearchWithout }
@@ -485,6 +532,7 @@ export default function ConnectionMap( {
 								nameLink={ nameLink }
 								getColor={ getColor }
 								isCircle={ isCircle }
+								meetings={ meetings }
 								isUnder={ true }
 								overlay={ overlay }
 								active={ active }
@@ -557,9 +605,13 @@ ConnectionMap.propTypes = {
 	opened: PropTypes.array.isRequired,
 	// Which kinds of links to draw: 'references' and 'words'.
 	links: PropTypes.arrayOf( PropTypes.string ).isRequired,
-	// How many verses a word can be in for its links between verses to be
-	// drawn: from 1 to MOST_VERSES.
-	most: PropTypes.number.isRequired,
+	// How many verses either side of a verse count as near it.
+	context: PropTypes.number.isRequired,
+	// The weakest link from an open verse to a passage to draw, as a
+	// percentage of its strongest.
+	strength: PropTypes.number.isRequired,
+	// strongsObjectWithFamilies, for links made by words of the same family.
+	families: PropTypes.object,
 	// A word's colour, as in the app.
 	getColor: PropTypes.func.isRequired,
 	isCircle: PropTypes.bool.isRequired,

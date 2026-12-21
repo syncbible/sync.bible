@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
+import { getNearby } from '../lib/cross-reference-map.js';
 import { FIRST_VERSES } from '../lib/map-address.js';
 import { getMoreLimit, getWordVerses } from '../lib/verse-map.js';
 import { getVerseEnglish } from '../lib/verse-english.js';
@@ -22,6 +23,7 @@ export default function VerseMap( {
 	latest,
 	showing,
 	is3d,
+	context,
 	onChange,
 } ) {
 	// The map since it was changed, or null if it hasn't been: { opened, nodes,
@@ -42,8 +44,9 @@ export default function VerseMap( {
 			getVerses: memoize( ( strongs ) =>
 				getWordVerses( data.text, strongs )
 			),
+			getNearby: ( reference ) => getNearby( reference, context ),
 		} ),
-		[ data ]
+		[ data, context ]
 	);
 
 	// Leave out numbers that aren't used, as there'd be nothing to show.
@@ -79,6 +82,20 @@ export default function VerseMap( {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ opened ] );
+
+	// The context changed, which can change every line.
+	const shownContext = useRef( context );
+	useEffect( () => {
+		if ( shownContext.current !== context ) {
+			shownContext.current = context;
+			changeView( {
+				...buildMap( getKnown( opened ), source ),
+				latest: null,
+				openedFrom: opened,
+			} );
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ context ] );
 
 	// A pill in the header was clicked.
 	useEffect( () => {
@@ -166,6 +183,8 @@ VerseMap.propTypes = {
 	// { id }, a new object each time something is to be scrolled to.
 	showing: PropTypes.object,
 	is3d: PropTypes.bool.isRequired,
+	// How many verses either side of a verse count as near it.
+	context: PropTypes.number.isRequired,
 	// Called with what's open and the id of what to scroll to.
 	onChange: PropTypes.func.isRequired,
 };

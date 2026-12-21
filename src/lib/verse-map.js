@@ -117,13 +117,22 @@ export const getMoreLimit = ( { limit, left, total } ) =>
  *                                     original.json.
  * @param {Function} options.getVerses Gets the verses a Strong's number is in,
  *                                     as from getWordVerses.
+ * @param {Function} options.getNearby Gets the verses in a verse's context, as
+ *                                     getNearby gives them, whose words count
+ *                                     as near it.
  * @return {Object} { nodes, edges }. Each node is { id, isOpen } with either a
  *                  reference, or { strongs, forms } for a word and, if it's
  *                  open, left: how many of its verses aren't shown. Each edge
- *                  is { word, verse, count }, with the ids of its ends and how
- *                  often the word is in the verse.
+ *                  is { word, verse, count, distance }, with the ids of its
+ *                  ends, how often the word is in the verse or the one near it,
+ *                  and how many verses away it is: 0 if it's in the verse.
  */
-export function getVerseMap( { opened, getVerse, getVerses } ) {
+export function getVerseMap( {
+	opened,
+	getVerse,
+	getVerses,
+	getNearby = () => [],
+} ) {
 	const nodes = new Map();
 	const edges = new Map();
 	const addNode = ( node ) => {
@@ -132,17 +141,27 @@ export function getVerseMap( { opened, getVerse, getVerses } ) {
 		}
 		return nodes.get( node.id );
 	};
-	const addEdge = ( word, verse, count ) =>
-		edges.set( `${ word } ${ verse }`, { word, verse, count } );
+	// The nearest, if the word is near the verse more than one way.
+	const addEdge = ( word, verse, count, distance = 0 ) => {
+		const key = `${ word } ${ verse }`;
+		if ( ! ( edges.get( key )?.distance <= distance ) ) {
+			edges.set( key, { word, verse, count, distance } );
+		}
+	};
+	const addWords = ( id, reference, distance ) =>
+		getVerseNodes( getVerse( reference ) ).forEach(
+			( { id: word, strongs, forms, count } ) => {
+				addNode( { id: word, strongs, forms } );
+				addEdge( word, id, count, distance );
+			}
+		);
 
 	const openVerse = ( reference ) => {
 		const id = getVerseId( reference );
 		addNode( { id, reference } ).isOpen = true;
-		getVerseNodes( getVerse( reference ) ).forEach(
-			( { id: word, strongs, forms, count } ) => {
-				addNode( { id: word, strongs, forms } );
-				addEdge( word, id, count );
-			}
+		addWords( id, reference, 0 );
+		getNearby( reference ).forEach( ( near ) =>
+			addWords( id, near.reference, near.distance )
 		);
 	};
 
@@ -169,6 +188,13 @@ export function getVerseMap( { opened, getVerse, getVerses } ) {
 	// another reason.
 	openWords.forEach( ( { id, verses } ) => {
 		verses.forEach( ( reference ) => {
+			// The verses near where it's used that are on the map.
+			getNearby( reference ).forEach( ( near ) => {
+				const verse = getVerseId( near.reference );
+				if ( nodes.has( verse ) ) {
+					addEdge( id, verse, reference.count, near.distance );
+				}
+			} );
 			const verse = getVerseId( reference );
 			if ( nodes.has( verse ) ) {
 				addEdge( id, verse, reference.count );

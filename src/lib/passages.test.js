@@ -1,0 +1,362 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+	getBibleWords,
+	getConnections,
+	getNearMeetings,
+	getNearness,
+	getPassageLinks,
+	getPassageRuns,
+	getPassages,
+	getRangeName,
+	getRarity,
+	scoreVerses,
+	widen,
+} from './passages.js';
+
+const near = ( actual, expected ) =>
+	assert.ok(
+		Math.abs( actual - expected ) < 1e-9,
+		`${ actual } is not near ${ expected }`
+	);
+
+// A made-up Bible of two books, 0 to 99 and 100 to 199, where most verses
+// share a common word, C, and a few have rarer ones.
+const makeBible = ( words, families = {} ) => {
+	const verses = Array.from( { length: 200 }, ( item, position ) => [
+		'C',
+		...( words[ position ] || [] ),
+	] );
+	const index = new Map();
+	verses.forEach( ( inVerse, position ) =>
+		inVerse.forEach( ( strongs ) => {
+			if ( ! index.has( strongs ) ) {
+				index.set( strongs, [] );
+			}
+			index.get( strongs ).push( position );
+		} )
+	);
+	const members = new Map();
+	Object.entries( families ).forEach( ( [ strongs, family ] ) => {
+		if ( ! members.has( family ) ) {
+			members.set( family, [] );
+		}
+		members.get( family ).push( strongs );
+	} );
+	return {
+		verseCount: verses.length,
+		wordsAt: ( position ) => verses[ position ],
+		versesWith: ( strongs ) => index.get( strongs ) || [],
+		getBook: ( position ) =>
+			position < 100 ? { start: 0, end: 100 } : { start: 100, end: 200 },
+		getFamily: ( strongs ) =>
+			( members.get( families[ strongs ] ) || [] ).filter(
+				( other ) => other !== strongs
+			),
+		getVerseCount: () => verses.length,
+	};
+};
+
+test( 'rarer words count for more, and one in every verse for nothing', () => {
+	assert.ok( getRarity( 1, 200 ) > getRarity( 10, 200 ) );
+	assert.ok( getRarity( 10, 200 ) > 0 );
+	assert.equal( getRarity( 200, 200 ), 0 );
+} );
+
+test( 'a word counts for less the further it is from the verse', () => {
+	assert.equal( getNearness( 0 ), 1 );
+	assert.equal( getNearness( 1 ), 1 / 2 );
+	assert.equal( getNearness( 2 ), 1 / 3 );
+} );
+
+test( "a word's rarity is among the verses in its language", () => {
+	const bible = {
+		...makeBible( { 10: [ 'R' ], 50: [ 'R' ] } ),
+		// As if the first book were in another language.
+		getVerseCount: () => 100,
+	};
+	near( scoreVerses( 10, 0, bible )[ 50 ], getRarity( 2, 100 ) );
+	assert.equal( scoreVerses( 10, 0, bible )[ 60 ], 0 );
+} );
+
+test( 'a verse sharing a rare word scores its rarity', () => {
+	const bible = makeBible( { 10: [ 'R' ], 50: [ 'R' ] } );
+	const scores = scoreVerses( 10, 0, bible );
+	near( scores[ 50 ], getRarity( 2, 200 ) );
+	// Not one without it.
+	assert.equal( scores[ 60 ], 0 );
+} );
+
+test( 'a shared word in the context counts for less the further away it is', () => {
+	const bible = makeBible( { 10: [ 'R' ], 50: [ 'R' ] } );
+	const scores = scoreVerses( 10, 1, bible );
+	// A verse away from 50.
+	near( scores[ 49 ], getRarity( 2, 200 ) / 2 );
+	near( scores[ 51 ], getRarity( 2, 200 ) / 2 );
+	// Out of its context.
+	assert.equal( scores[ 48 ], 0 );
+	// And from the open verse.
+	const fromNext = scoreVerses( 9, 1, bible );
+	near( fromNext[ 50 ], getRarity( 2, 200 ) / 2 );
+} );
+
+test( 'each word counts once, where it counts most', () => {
+	const bible = makeBible( { 10: [ 'R' ], 50: [ 'R' ], 51: [ 'R' ] } );
+	const scores = scoreVerses( 10, 1, bible );
+	near( scores[ 50 ], getRarity( 3, 200 ) );
+} );
+
+test( 'each word shared adds to the score', () => {
+	const bible = makeBible( {
+		10: [ 'R', 'S' ],
+		50: [ 'R', 'S' ],
+		60: [ 'R' ],
+	} );
+	const scores = scoreVerses( 10, 0, bible );
+	near( scores[ 50 ], getRarity( 3, 200 ) + getRarity( 2, 200 ) );
+	near( scores[ 60 ], getRarity( 3, 200 ) );
+} );
+
+test( 'a word from the same family counts half, as much as the commoner of the two', () => {
+	const bible = makeBible(
+		{ 10: [ 'G25' ], 50: [ 'G26' ] },
+		{ G25: 'G25', G26: 'G25' }
+	);
+	near( scoreVerses( 10, 0, bible )[ 50 ], getRarity( 1, 200 ) / 2 );
+	// A common word doesn't make a rare one in its family count for much:
+	// W is in 20 verses, and N in one.
+	const words = { 10: [ 'W' ], 50: [ 'N' ] };
+	for ( let position = 60; position < 79; position++ ) {
+		words[ position ] = [ 'W' ];
+	}
+	const common = makeBible( words, { W: 'W', N: 'W' } );
+	near( scoreVerses( 10, 0, common )[ 50 ], getRarity( 20, 200 ) / 2 );
+} );
+
+test( "the context doesn't cross into another book", () => {
+	const bible = makeBible( { 10: [ 'R' ], 100: [ 'R' ] } );
+	const scores = scoreVerses( 10, 1, bible );
+	assert.equal( scores[ 99 ], 0 );
+	near( scores[ 101 ], getRarity( 2, 200 ) / 2 );
+} );
+
+test( "verses whose context overlaps the open verse's aren't scored", () => {
+	const bible = makeBible( { 10: [ 'R' ], 14: [ 'R' ], 15: [ 'R' ] } );
+	const scores = scoreVerses( 10, 2, bible );
+	// 12 is in 10's context, and 14's context reaches 12.
+	assert.equal( scores[ 12 ], 0 );
+	assert.equal( scores[ 14 ], 0 );
+	assert.ok( scores[ 15 ] > 0 );
+} );
+
+test( 'a passage is the strongest verse with its context, strongest first', () => {
+	const scores = new Float64Array( 200 );
+	scores[ 20 ] = 5;
+	scores[ 21 ] = 6;
+	scores[ 22 ] = 5;
+	scores[ 40 ] = 3;
+	scores[ 41 ] = 4.5;
+	// By the books' edge.
+	scores[ 99 ] = 4;
+	scores[ 100 ] = 4;
+	const bible = makeBible( {} );
+	assert.deepEqual( getPassages( scores, 4, 1, bible ), [
+		// 20 and 22 share 21's context, so they're part of it.
+		{ start: 20, end: 23, position: 21, strength: 6 },
+		{ start: 40, end: 43, position: 41, strength: 4.5 },
+		// Within its book.
+		{ start: 98, end: 100, position: 99, strength: 4 },
+		{ start: 100, end: 102, position: 100, strength: 4 },
+	] );
+	// Below the cutoff.
+	assert.equal( getPassages( scores, 5, 1, bible ).length, 1 );
+} );
+
+test( "verses whose context overlaps a stronger passage's aren't passages of their own", () => {
+	const scores = new Float64Array( 200 );
+	scores[ 20 ] = 6;
+	scores[ 24 ] = 5;
+	scores[ 25 ] = 4;
+	const bible = makeBible( {} );
+	// 24's context, 22 to 26, overlaps 20's, 18 to 22, but 25's doesn't.
+	assert.deepEqual(
+		getPassages( scores, 1, 2, bible ).map( ( { position } ) => position ),
+		[ 20, 25 ]
+	);
+} );
+
+test( 'the points of connection are the shared words, where they are on each side', () => {
+	const bible = makeBible(
+		{ 10: [ 'R', 'G25' ], 11: [ 'S' ], 50: [ 'R', 'G26' ], 51: [ 'S' ] },
+		{ G25: 'G25', G26: 'G25' }
+	);
+	const connections = getConnections( 10, 50, 1, bible );
+	assert.deepEqual(
+		connections.map( ( { strongs, sourceStrongs, from, to, isFamily } ) => [
+			strongs,
+			sourceStrongs,
+			from,
+			to,
+			isFamily,
+		] ),
+		[
+			[ 'R', 'R', 10, 50, false ],
+			[ 'G26', 'G25', 10, 50, true ],
+			[ 'S', 'S', 11, 51, false ],
+		]
+	);
+	// They add up to the score.
+	near(
+		connections.reduce( ( sum, { weight } ) => sum + weight, 0 ),
+		scoreVerses( 10, 1, bible )[ 50 ]
+	);
+} );
+
+test( 'the Bible to score, from the index of where each word is', () => {
+	const index = new Map( [
+		[ 'G25', [ { position: 0 }, { position: 3 } ] ],
+		[ 'G26', [ { position: 3 } ] ],
+		[ 'G27', [ { position: 4 } ] ],
+	] );
+	const books = [
+		{ start: 0, end: 3, isNew: false },
+		{ start: 3, end: 5, isNew: true },
+	];
+	const families = {
+		G25: { family: 'G25' },
+		G26: { family: 'G25' },
+		G27: { family: 'G25' },
+	};
+	const bible = getBibleWords( index, 5, books, families );
+	assert.equal( bible.verseCount, 5 );
+	assert.deepEqual( bible.wordsAt( 3 ), [ 'G25', 'G26' ] );
+	assert.deepEqual( bible.wordsAt( 1 ), [] );
+	assert.deepEqual( bible.versesWith( 'G25' ), [ 0, 3 ] );
+	assert.deepEqual( bible.versesWith( 'G1' ), [] );
+	assert.deepEqual( bible.getBook( 2 ), books[ 0 ] );
+	assert.deepEqual( bible.getBook( 3 ), books[ 1 ] );
+	assert.deepEqual( bible.getFamily( 'G26' ), [ 'G25', 'G27' ] );
+	// Hebrew words are counted among the Old Testament's verses, and Greek
+	// among the New's.
+	assert.equal( bible.getVerseCount( 'H1' ), 3 );
+	assert.equal( bible.getVerseCount( 'G25' ), 2 );
+	// Without the families, there are none.
+	assert.deepEqual(
+		getBibleWords( index, 5, books, null ).getFamily( 'G26' ),
+		[]
+	);
+} );
+
+test( "a passage's name, from its first verse's", () => {
+	const verse = ( chapter, number ) => ( {
+		book: 'Psalms',
+		chapter,
+		verse: number,
+	} );
+	assert.equal(
+		getRangeName( 'Psalm 3:6', verse( 3, 6 ), verse( 3, 6 ) ),
+		'Psalm 3:6'
+	);
+	assert.equal(
+		getRangeName( 'Psalm 3:4', verse( 3, 4 ), verse( 3, 8 ) ),
+		'Psalm 3:4–8'
+	);
+	assert.equal(
+		getRangeName( 'Psalm 3:7', verse( 3, 7 ), verse( 4, 2 ) ),
+		'Psalm 3:7–4:2'
+	);
+} );
+
+test( "verses within the context of others, in order, within each one's book", () => {
+	const bible = makeBible( {} );
+	assert.deepEqual(
+		widen( [ 10, 30 ], 1, bible ),
+		[ 9, 10, 11, 29, 30, 31 ]
+	);
+	// Once each where they overlap.
+	assert.deepEqual( widen( [ 10, 12 ], 1, bible ), [ 9, 10, 11, 12, 13 ] );
+	// Not into the next book, or before the first verse.
+	assert.deepEqual( widen( [ 0, 99 ], 1, bible ), [ 0, 1, 98, 99 ] );
+	// With no context, the verses themselves.
+	assert.deepEqual( widen( [ 30, 10 ], 0, bible ), [ 10, 30 ] );
+} );
+
+test( 'neighbouring verses are one passage, within a book', () => {
+	const bible = makeBible( {} );
+	assert.deepEqual(
+		getPassageRuns( [ 9, 10, 11, 20, 99, 100, 101 ], bible ),
+		[
+			{ start: 9, end: 12 },
+			{ start: 20, end: 21 },
+			{ start: 99, end: 100 },
+			{ start: 100, end: 102 },
+		]
+	);
+	assert.deepEqual( getPassageRuns( [], bible ), [] );
+} );
+
+test( 'open words meet where they are within the context of each other', () => {
+	const bible = makeBible( {} );
+	const lines = [
+		{ strongs: 'A', position: 10 },
+		{ strongs: 'B', position: 11 },
+		{ strongs: 'A', position: 30 },
+		{ strongs: 'B', position: 33 },
+		{ strongs: 'A', position: 50 },
+		{ strongs: 'B', position: 50 },
+		// The same word near itself isn't a meeting.
+		{ strongs: 'A', position: 70 },
+		{ strongs: 'A', position: 71 },
+		// Nor a word in the next book.
+		{ strongs: 'A', position: 99 },
+		{ strongs: 'B', position: 100 },
+	];
+	assert.deepEqual( getNearMeetings( lines, 1, bible ), [ 10, 11, 50 ] );
+	assert.deepEqual(
+		getNearMeetings( lines, 3, bible ),
+		[ 10, 11, 30, 33, 50 ]
+	);
+	assert.deepEqual( getNearMeetings( lines, 0, bible ), [ 50 ] );
+} );
+
+test( "each open verse's passages, above its own share of its strongest", () => {
+	const bible = makeBible( {
+		10: [ 'R', 'S' ],
+		50: [ 'R', 'S' ],
+		60: [ 'R' ],
+		150: [ 'T' ],
+		160: [ 'T' ],
+	} );
+	const [ first, second ] = getPassageLinks( [ 10, 150 ], 0, 60, bible );
+	assert.equal( first.source, 10 );
+	// 60 shares only R, which is less than 60% of what 50 shares.
+	assert.deepEqual(
+		first.passages.map( ( { position } ) => position ),
+		[ 50 ]
+	);
+	const [ passage ] = first.passages;
+	assert.equal( passage.id, '10-50' );
+	assert.equal( passage.share, 1 );
+	assert.deepEqual(
+		passage.connections.map( ( { strongs } ) => strongs ).sort(),
+		[ 'R', 'S' ]
+	);
+	// Its share of the weaker source's own strongest.
+	assert.deepEqual(
+		second.passages.map( ( { position, share } ) => [ position, share ] ),
+		[ [ 160, 1 ] ]
+	);
+	// Lower the cutoff for 60.
+	assert.deepEqual(
+		getPassageLinks( [ 10 ], 0, 10, bible )[ 0 ].passages.map(
+			( { position } ) => position
+		),
+		[ 50, 60 ]
+	);
+	// An open verse that shares nothing has no passages.
+	assert.deepEqual(
+		getPassageLinks( [ 30 ], 0, 60, bible )[ 0 ].passages,
+		[]
+	);
+} );

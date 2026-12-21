@@ -7,7 +7,6 @@ import { getReferencePosition } from './cross-references.js';
 import { getWordVerses } from './verse-map.js';
 import {
 	getLinkName,
-	getMeetings,
 	getWordColor,
 	getWordLines,
 	placeWords,
@@ -113,19 +112,6 @@ test( 'several words give each verse once, and a line for each word in it', () =
 		{ id: `G25-${ firstJohn }`, strongs: 'G25', position: firstJohn },
 		{ id: `G26-${ firstJohn }`, strongs: 'G26', position: firstJohn },
 	] );
-} );
-
-test( 'the verses where two or more of the words meet', () => {
-	const { verses } = getWordLines( [ 'G25', 'G26' ], text );
-	assert.deepEqual( getMeetings( verses ), [
-		getReferencePosition( verse( 'I John', 4, 8 ) ),
-	] );
-} );
-
-test( 'one word meets no other', () => {
-	const { verses } = getWordLines( [ 'G25' ], text );
-	assert.equal( verses.length, 2 );
-	assert.deepEqual( getMeetings( verses ), [] );
 } );
 
 test( 'no words give nothing to draw', () => {

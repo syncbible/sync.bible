@@ -7,8 +7,14 @@ import storage from 'redux-persist-indexeddb-storage';
 // Internal
 import ConnectionMap from '../cross-reference-map/connection-map.jsx';
 import CrossReferenceMap from '../cross-reference-map/cross-reference-map.jsx';
+import mapStyles from '../cross-reference-map/styles.module.scss';
 import { getPassageAddress } from '../lib/cross-reference-map.js';
-import { FIRST_VERSES, readMapPage, writeMapPage } from '../lib/map-address.js';
+import {
+	FIRST_VERSES,
+	MOST_CONTEXT,
+	readMapPage,
+	writeMapPage,
+} from '../lib/map-address.js';
 import { indexWords, searchMap } from '../lib/map-search.js';
 import { getReferenceText } from '../lib/reference.js';
 import { getWordColor } from '../lib/word-map.js';
@@ -76,9 +82,11 @@ export default function MapPage() {
 	// Where in the picture a view puts the switches: its bottom right, beside
 	// any list. Null for the window's bottom right.
 	const [ corner, setCorner ] = useState( null );
-	const { opened, view, links, isAll, most, versions } = page;
+	const { opened, view, links, isAll, context, strength, versions } = page;
 	// The circle and line, rather than the map of nodes.
-	const isBible = view === 'circle' || view === 'line' || view === 'venn';
+	const isBible = [ 'circle', 'line', 'venn' ].includes( view );
+	// The views of the open words and verses, rather than of cross references.
+	const hasLinks = view === 'circle' || view === 'line';
 
 	useEffect( () => {
 		Promise.all( [
@@ -184,7 +192,7 @@ export default function MapPage() {
 		? VIEWS.find( ( item ) => item.view === view ).name
 		: 'Map';
 	const names =
-		isBible && isAll
+		hasLinks && isAll
 			? 'The whole Bible'
 			: opened
 					.map( ( { id } ) => getName( getPillNode( id ) ) )
@@ -198,8 +206,7 @@ export default function MapPage() {
 	// Above the views, for what the circle and line show from the open verses.
 	// The open words always show where they're used.
 	const renderLinks = () =>
-		isBible &&
-		view !== 'venn' &&
+		hasLinks &&
 		opened.some( ( { id } ) => ! isStrongs( id ) ) && (
 			<div className={ styles.switch } role="group" aria-label="Links">
 				{ LINKS.map( ( { kind, name } ) => (
@@ -220,6 +227,32 @@ export default function MapPage() {
 				) ) }
 			</div>
 		);
+
+	// How many verses either side of a verse count as near it, in every view.
+	const contextSlider = (
+		<label className={ mapStyles.slider }>
+			Context
+			<input
+				type="range"
+				min={ 0 }
+				max={ MOST_CONTEXT }
+				step={ 1 }
+				value={ context }
+				// Each step replaces the last, so Back doesn't go through them
+				// all.
+				onChange={ ( event ) =>
+					go( { context: Number( event.target.value ) }, null, true )
+				}
+			/>
+			<span className={ mapStyles.sliderValue }>
+				{ context === 0
+					? 'the verse alone'
+					: `${ context } ${
+							context === 1 ? 'verse' : 'verses'
+					  } either side` }
+			</span>
+		</label>
+	);
 
 	// What the circle and line show above how what's open is drawn.
 	const switches = (
@@ -248,7 +281,7 @@ export default function MapPage() {
 			return <p className={ verseMapStyles.message }>Loading…</p>;
 		}
 		// The whole Bible's cross references, for now only from the address.
-		if ( isBible && isAll && view !== 'venn' ) {
+		if ( hasLinks && isAll ) {
 			return (
 				<CrossReferenceMap
 					opened={ opened }
@@ -268,7 +301,9 @@ export default function MapPage() {
 					data={ data }
 					opened={ opened }
 					links={ links }
-					most={ most }
+					context={ context }
+					strength={ strength }
+					families={ families }
 					getColor={ getColor }
 					isCircle={ view === 'circle' }
 					isVenn={ view === 'venn' }
@@ -288,6 +323,7 @@ export default function MapPage() {
 				latest={ latest }
 				showing={ showing }
 				is3d={ view === '3d' }
+				context={ context }
 				onChange={ ( newOpened, newLatest ) =>
 					go( { opened: newOpened }, newLatest )
 				}
@@ -350,7 +386,9 @@ export default function MapPage() {
 						) ) }
 					</ul>
 				) }
-				<div ref={ setControls } className={ styles.controls } />
+				<div ref={ setControls } className={ styles.controls }>
+					{ opened.length > 0 && contextSlider }
+				</div>
 			</header>
 			{ renderView() }
 			{ corner ? (

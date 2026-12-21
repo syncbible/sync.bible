@@ -11,6 +11,7 @@ import {
 	getAllLinks,
 	getBookSpans,
 	getLinks,
+	getNearby,
 	getPassageAddress,
 	getReferenceAt,
 	getVerseLinks,
@@ -285,4 +286,28 @@ test( 'the verse at each place is the one with that position', () => {
 	} );
 	const john = verse( 'John', 3, 16 );
 	assert.deepEqual( getReferenceAt( getReferencePosition( john ) ), john );
+} );
+
+test( "a verse's neighbours within its context, nearest first, within its book", () => {
+	const verse = ( book, chapter, number ) => ( {
+		book,
+		chapter,
+		verse: number,
+	} );
+	assert.deepEqual( getNearby( verse( 'John', 3, 16 ), 1 ), [
+		{ reference: verse( 'John', 3, 15 ), distance: 1 },
+		{ reference: verse( 'John', 3, 17 ), distance: 1 },
+	] );
+	// Across chapters.
+	assert.deepEqual( getNearby( verse( 'John', 4, 1 ), 2 ), [
+		{ reference: verse( 'John', 3, 36 ), distance: 1 },
+		{ reference: verse( 'John', 4, 2 ), distance: 1 },
+		{ reference: verse( 'John', 3, 35 ), distance: 2 },
+		{ reference: verse( 'John', 4, 3 ), distance: 2 },
+	] );
+	// Not into another book.
+	assert.deepEqual( getNearby( verse( 'Genesis', 50, 26 ), 1 ), [
+		{ reference: verse( 'Genesis', 50, 25 ), distance: 1 },
+	] );
+	assert.deepEqual( getNearby( verse( 'John', 3, 16 ), 0 ), [] );
 } );

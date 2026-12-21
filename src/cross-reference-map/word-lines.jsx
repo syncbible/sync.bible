@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 // Internal
 import { getAngle, getPoint } from '../lib/circle.js';
 import { getReferenceAt, getVerseName } from '../lib/cross-reference-map.js';
-import { getMeetings, placeWords } from '../lib/word-map.js';
+import { placeWords } from '../lib/word-map.js';
 import Books from './books.jsx';
 import CircleBooks from './circle-books.jsx';
 import { getCircle, getScale, MARGIN, useSize } from './layout.js';
@@ -115,6 +115,7 @@ export default function WordLines( {
 	getColor,
 	nameLink,
 	isCircle,
+	meetings = [],
 	isUnder = false,
 	overlay = null,
 	active,
@@ -161,9 +162,6 @@ export default function WordLines( {
 			} ) ),
 		[ layout, words ]
 	);
-
-	// Where two or more of the words meet.
-	const meetings = useMemo( () => getMeetings( verses ), [ verses ] );
 
 	const isActive = ( line ) =>
 		line.id === active?.line ||
@@ -428,6 +426,8 @@ WordLines.propTypes = {
 	nameLink: PropTypes.func,
 	getColor: PropTypes.func.isRequired,
 	isCircle: PropTypes.bool.isRequired,
+	// Where two or more of the words are used near each other.
+	meetings: PropTypes.arrayOf( PropTypes.number ),
 	// Whether it's under the arcs, which draw the books, the dots and the
 	// verses' names.
 	isUnder: PropTypes.bool,

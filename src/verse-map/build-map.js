@@ -53,10 +53,11 @@ const getContents = ( {
 	opened,
 	getVerse,
 	getVerses,
+	getNearby,
 	getEnglish,
 	usualEnglish,
 } ) => {
-	const map = getVerseMap( { opened, getVerse, getVerses } );
+	const map = getVerseMap( { opened, getVerse, getVerses, getNearby } );
 	// What to say about an open word or verse that has nothing more to show.
 	const getNote = ( { strongs, reference } ) => {
 		if ( reference && ! getVerse( reference )?.length ) {
@@ -85,11 +86,12 @@ const getContents = ( {
 			label: getReferenceText( node.reference ),
 		};
 	} );
-	const edges = map.edges.map( ( { word, verse, count } ) => ( {
+	const edges = map.edges.map( ( { word, verse, count, distance } ) => ( {
 		id: `${ verse } ${ word }`,
 		ends: [ verse, word ],
 		word,
 		count,
+		distance,
 	} ) );
 	map.nodes.forEach( ( node ) => {
 		const label = node.isOpen && getNote( node );

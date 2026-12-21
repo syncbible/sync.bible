@@ -121,9 +121,11 @@ export default function Arcs( {
 		};
 	}, [ size, arcs, listed, isCircle, top ] );
 
-	const isActive = ( { id, from, to, strongs } ) => {
+	const isActive = ( { id, from, to, strongs, words } ) => {
 		if ( active.strongs ) {
-			return strongs === active.strongs;
+			return words
+				? words.includes( active.strongs )
+				: strongs === active.strongs;
 		}
 		return active.arc
 			? id === active.arc
@@ -142,9 +144,11 @@ export default function Arcs( {
 			if ( ! arc ) {
 				return null;
 			}
+			// A passage is named by its verses.
+			const toName = arc.label || getName( arc.to );
 			const verseName = isPair
-				? `${ getName( arc.from ) } – ${ getName( arc.to ) }`
-				: getName( arc.to );
+				? `${ getName( arc.from ) } – ${ toName }`
+				: toName;
 			// With the word that makes it, if a word does.
 			const isWord = arc.strongs && nameLink;
 			return {
@@ -188,6 +192,7 @@ export default function Arcs( {
 			style={ {
 				'--link':
 					arc.color || toCssColor( getLinkColor( arc.from, arc.to ) ),
+				'--width': arc.width,
 			} }
 			// The list below has the same links for the keyboard.
 			tabIndex={ -1 }
@@ -326,8 +331,9 @@ export default function Arcs( {
 }
 
 Arcs.propTypes = {
-	// As getVerseLinks or getSharedWordLinks give them, each with a colour if it
-	// isn't by how far apart its verses are.
+	// As getVerseLinks gives them, each with a colour if it isn't by how far
+	// apart its verses are, and a width if it isn't 2. A link to a passage has
+	// its name as its label, and the words that make it.
 	arcs: PropTypes.array.isRequired,
 	listed: PropTypes.array.isRequired,
 	// Where the verses on the map are.

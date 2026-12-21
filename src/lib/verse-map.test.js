@@ -154,13 +154,30 @@ const A = 'Genesis.1.1';
 const B = 'Genesis.1.2';
 const C = 'Genesis.1.3';
 
-const getMap = ( opened, limit = 40 ) =>
+const getMap = ( opened, limit = 40, context = 0 ) =>
 	getVerseMap( {
 		opened: opened.map( ( id ) => ( { id, limit } ) ),
 		getVerse: ( { book, chapter, verse } ) =>
 			mapText[ book ][ chapter - 1 ][ verse - 1 ],
 		getVerses: ( strongs ) => getWordVerses( mapText, strongs ),
+		// The verses either side, in the one chapter.
+		getNearby: ( { book, chapter, verse } ) =>
+			[ -1, 1, -2, 2 ]
+				.filter( ( step ) => Math.abs( step ) <= context )
+				.map( ( step ) => ( {
+					reference: { book, chapter, verse: verse + step },
+					distance: Math.abs( step ),
+				} ) )
+				.filter(
+					( { reference } ) =>
+						reference.verse >= 1 &&
+						reference.verse <= mapText[ book ][ chapter - 1 ].length
+				),
 	} );
+const D = 'Genesis.1.4';
+const distanceOf = ( { edges }, word, verse ) =>
+	edges.find( ( edge ) => edge.word === word && edge.verse === verse )
+		?.distance;
 const ids = ( { nodes } ) => nodes.map( ( { id } ) => id ).sort();
 const lines = ( { edges } ) =>
 	edges.map( ( { word, verse } ) => `${ word } ${ verse }` ).sort();
@@ -268,4 +285,44 @@ test( 'getMoreLimit adds some at a time when there are too many', () => {
 		getMoreLimit( { limit: 40, left: 5479, total: 5519 } ),
 		40 + MOST_ADDED
 	);
+} );
+
+test( 'getVerseMap joins an open verse to the words in its context too, by how far away they are', () => {
+	// D has H9, and C, before it, has H1 and the word with no number.
+	const map = getMap( [ D ], 40, 1 );
+	assert.deepEqual( ids( map ), [ D, 'H1', 'H9', 'בו' ].sort() );
+	assert.equal( distanceOf( map, 'H9', D ), 0 );
+	assert.equal( distanceOf( map, 'H1', D ), 1 );
+	// Without context, only its own.
+	assert.deepEqual( ids( getMap( [ D ] ) ), [ D, 'H9' ] );
+} );
+
+test( "getVerseMap joins an open word to verses on the map in the context of where it's used", () => {
+	// H9 is only in D, which is after C.
+	const map = getMap( [ 'H9', C ], 40, 1 );
+	assert.equal( distanceOf( map, 'H9', D ), 0 );
+	assert.equal( distanceOf( map, 'H9', C ), 1 );
+	// Not to verses that aren't on the map: B is two before D.
+	assert.equal(
+		distanceOf( getMap( [ 'H9', C ], 40, 2 ), 'H9', B ),
+		undefined
+	);
+	assert.equal( distanceOf( getMap( [ 'H9', C ] ), 'H9', C ), undefined );
+} );
+
+test( 'getVerseMap keeps the nearest when a word is in a verse and its context', () => {
+	const map = getMap( [ B, 'H1' ], 40, 1 );
+	assert.equal( distanceOf( map, 'H1', B ), 0 );
+	assert.equal( distanceOf( map, 'H1', A ), 0 );
+	// Once each.
+	const all = lines( map );
+	assert.equal( new Set( all ).size, all.length );
+} );
+
+test( 'getVerseMap counts only the verses a word is in as shown', () => {
+	// D is on the map for H9 nearby, but H9 still has none of its own verses
+	// left.
+	const map = getMap( [ 'H9', C ], 40, 1 );
+	assert.equal( map.nodes.find( ( { id } ) => id === 'H9' ).left, 0 );
+	assert.equal( map.nodes.find( ( { id } ) => id === C ).isOpen, true );
 } );

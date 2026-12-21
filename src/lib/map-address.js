@@ -76,6 +76,45 @@ export function readOpened( search ) {
 // links to be shown, one verse at a time. It's more than any word is in, so it's
 // every word.
 export const MOST_VERSES = 7000;
+
+// The slider's positions, from 1 verse at 0 to MOST_VERSES at the end. They
+// grow by a share rather than a number, so there's as much room for 1 to 10 as
+// for 700 to 7000.
+export const SLIDER_STEPS = 1000;
+const STEP_SHARE = Math.log( MOST_VERSES ) / SLIDER_STEPS;
+
+/**
+ * Where the slider is for a number of verses.
+ *
+ * @param {number} most From 1 to MOST_VERSES.
+ * @return {number} From 0 to SLIDER_STEPS.
+ */
+export const getSliderPosition = ( most ) =>
+	Math.round( Math.log( most ) / STEP_SHARE );
+
+/**
+ * The number of verses for where the slider is moved to. A step always changes
+ * it, by at least one verse, so the slider never sticks where several positions
+ * are the same whole number.
+ *
+ * @param {number} position From 0 to SLIDER_STEPS.
+ * @param {number} most     The number before it was moved.
+ * @return {number} From 1 to MOST_VERSES.
+ */
+export function getSliderMost( position, most ) {
+	const was = getSliderPosition( most );
+	if ( position === was ) {
+		return most;
+	}
+	const next = Math.min(
+		Math.max( Math.round( Math.exp( position * STEP_SHARE ) ), 1 ),
+		MOST_VERSES
+	);
+	if ( position > was ) {
+		return Math.max( next, Math.min( most + 1, MOST_VERSES ) );
+	}
+	return Math.min( next, Math.max( most - 1, 1 ) );
+}
 const DEFAULT_MOST = 250;
 
 // The ways to show what's open: a map of nodes in 2D or 3D, or every verse in

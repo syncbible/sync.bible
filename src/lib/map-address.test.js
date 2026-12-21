@@ -8,6 +8,9 @@ import {
 } from './cross-reference-map-address.js';
 import {
 	MOST_VERSES,
+	SLIDER_STEPS,
+	getSliderMost,
+	getSliderPosition,
 	readMapPage,
 	readOpened,
 	writeMapPage,
@@ -275,5 +278,45 @@ test( "a cutoff the slider can't give falls back to the default", () => {
 			).most,
 			250
 		)
+	);
+} );
+
+test( 'the slider runs from 1 verse to every word', () => {
+	assert.equal( getSliderPosition( 1 ), 0 );
+	assert.equal( getSliderPosition( MOST_VERSES ), SLIDER_STEPS );
+	assert.equal( getSliderMost( 0, 250 ), 1 );
+	assert.equal( getSliderMost( SLIDER_STEPS, 250 ), MOST_VERSES );
+} );
+
+test( 'the slider gives as much room to small numbers as to big ones', () => {
+	// 1 to 10 takes as much of the slider as 700 to 7000.
+	assert.equal(
+		getSliderPosition( 10 ) - getSliderPosition( 1 ),
+		getSliderPosition( 7000 ) - getSliderPosition( 700 )
+	);
+	// Each step at the bottom is a single verse.
+	for ( let most = 1; most < 20; most++ ) {
+		assert.equal(
+			getSliderMost( getSliderPosition( most ) + 1, most ),
+			most + 1
+		);
+	}
+} );
+
+test( 'each step of the slider changes the number of verses', () => {
+	for ( let most = 1; most <= MOST_VERSES; most++ ) {
+		const position = getSliderPosition( most );
+		if ( most < MOST_VERSES ) {
+			assert.ok( getSliderMost( position + 1, most ) > most, most );
+		}
+		if ( most > 1 ) {
+			assert.ok( getSliderMost( position - 1, most ) < most, most );
+		}
+	}
+} );
+
+test( 'the slider puts a number of verses back where it was', () => {
+	[ 1, 2, 10, 250, 1000, 7000 ].forEach( ( most ) =>
+		assert.equal( getSliderMost( getSliderPosition( most ), most ), most )
 	);
 } );

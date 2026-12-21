@@ -12,7 +12,13 @@ import {
 	getVerseName,
 } from '../lib/cross-reference-map.js';
 import { getReferencePosition } from '../lib/cross-references.js';
-import { FIRST_VERSES, MOST_VERSES } from '../lib/map-address.js';
+import {
+	FIRST_VERSES,
+	getSliderMost,
+	getSliderPosition,
+	MOST_VERSES,
+	SLIDER_STEPS,
+} from '../lib/map-address.js';
 import { getSharedWordLinks, indexWordVerses } from '../lib/shared-words.js';
 import { getVerseId } from '../lib/verse-map.js';
 import { getWordLines } from '../lib/word-map.js';
@@ -225,10 +231,10 @@ export default function ConnectionMap( {
 			Words in up to
 			<input
 				type="range"
-				min={ 1 }
-				max={ MOST_VERSES }
+				min={ 0 }
+				max={ SLIDER_STEPS }
 				step={ 1 }
-				value={ most }
+				value={ getSliderPosition( most ) }
 				aria-valuetext={
 					most === MOST_VERSES
 						? 'Every word'
@@ -237,7 +243,16 @@ export default function ConnectionMap( {
 				// Each step replaces the last, so Back doesn't go through them
 				// all.
 				onChange={ ( event ) =>
-					go( { most: Number( event.target.value ) }, null, true )
+					go(
+						{
+							most: getSliderMost(
+								Number( event.target.value ),
+								most
+							),
+						},
+						null,
+						true
+					)
 				}
 			/>
 			<span className={ styles.sliderValue }>

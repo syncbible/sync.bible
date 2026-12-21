@@ -1,9 +1,119 @@
-// A Venn diagram of the open words as a grid, so the names of the verses can
-// be read: each word is a band of columns or of rows, and each way the words
-// meet that has verses is a cell where its bands cross, listing them.
+// An Euler diagram of the open words: a circle for each word's verses, as big
+// as how many verses it has, placed so circles share about as much area as
+// their sets share verses, with a dot for each verse in the area of the sets
+// it's in. A passage's dots are together, apart from other passages'.
 
+// How many steps to move the circles towards where they should be.
+const STEPS = 3000;
+// The space between dots, where a verse has an area of 1.
+const DOT_SPACE = 0.6;
+// Dots keep this far from a circle's edge, so it's clear which side they're
+// on.
+const EDGE = DOT_SPACE * 0.3;
+// How far to look around where circles meet for room the grid missed.
+const CLOSER_REACH = DOT_SPACE * 4;
+
+// A number from 0 to 1 that seems random but is the same each time for the
+// same point, for scattering dots.
+const getScatter = ( { x, y } ) => {
+	const value = Math.sin( x * 12.9898 + y * 78.233 ) * 43758.5453;
+	return value - Math.floor( value );
+};
+
+const getDistance = ( a, b ) => Math.hypot( a.x - b.x, a.y - b.y );
+// How much more it counts for circles to meet than for pairs to overlap by
+// the right amount.
+const MEETING_WEIGHT = 3;
+
+// The point nearest to being in all of some circles: the one that's least far
+// outside the circle it's furthest outside.
+const getMeeting = ( circles ) => {
+	const point = {
+		x: circles.reduce( ( sum, { x } ) => sum + x, 0 ) / circles.length,
+		y: circles.reduce( ( sum, { y } ) => sum + y, 0 ) / circles.length,
+	};
+	for ( let step = 0; step < 30; step++ ) {
+		let worst = null;
+		let most = -Infinity;
+		circles.forEach( ( circle ) => {
+			const outside = getDistance( point, circle ) - circle.r;
+			if ( outside > most ) {
+				most = outside;
+				worst = circle;
+			}
+		} );
+		const distance = getDistance( point, worst ) || 1e-9;
+		// Halfway into the one it's furthest outside, a little less each time.
+		const move = ( Math.max( most, 0 ) + 0.01 ) / ( 2 + step / 10 );
+		point.x +=
+			( ( worst.x - point.x ) / distance ) * Math.min( move, distance );
+		point.y +=
+			( ( worst.y - point.y ) / distance ) * Math.min( move, distance );
+	}
+	return point;
+};
+const toAlone = ( positions ) =>
+	positions.map( ( position ) => ( { start: position, end: position + 1 } ) );
 const toUnique = ( positions ) =>
 	[ ...new Set( positions ) ].sort( ( a, b ) => a - b );
+
+/**
+ * The area two circles share.
+ *
+ * @param {number} r1       One's radius.
+ * @param {number} r2       The other's radius.
+ * @param {number} distance Between their centres.
+ * @return {number} The area.
+ */
+export function getOverlapArea( r1, r2, distance ) {
+	if ( distance >= r1 + r2 ) {
+		return 0;
+	}
+	if ( distance <= Math.abs( r1 - r2 ) ) {
+		return Math.PI * Math.min( r1, r2 ) ** 2;
+	}
+	const d = distance;
+	return (
+		r1 ** 2 * Math.acos( ( d ** 2 + r1 ** 2 - r2 ** 2 ) / ( 2 * d * r1 ) ) +
+		r2 ** 2 * Math.acos( ( d ** 2 + r2 ** 2 - r1 ** 2 ) / ( 2 * d * r2 ) ) -
+		Math.sqrt(
+			( -d + r1 + r2 ) *
+				( d + r1 - r2 ) *
+				( d - r1 + r2 ) *
+				( d + r1 + r2 )
+		) /
+			2
+	);
+}
+
+/**
+ * How far apart two circles' centres are for them to share an area.
+ *
+ * @param {number} r1   One's radius.
+ * @param {number} r2   The other's radius.
+ * @param {number} area The area to share.
+ * @return {number} The distance.
+ */
+export function getDistanceForOverlap( r1, r2, area ) {
+	if ( area <= 0 ) {
+		return r1 + r2;
+	}
+	if ( area >= Math.PI * Math.min( r1, r2 ) ** 2 ) {
+		return Math.abs( r1 - r2 );
+	}
+	// The area shrinks as they move apart.
+	let near = Math.abs( r1 - r2 );
+	let far = r1 + r2;
+	for ( let step = 0; step < 60; step++ ) {
+		const middle = ( near + far ) / 2;
+		if ( getOverlapArea( r1, r2, middle ) > area ) {
+			near = middle;
+		} else {
+			far = middle;
+		}
+	}
+	return ( near + far ) / 2;
+}
 
 /**
  * Each open word's set of verses: the verses it's in.
@@ -67,101 +177,393 @@ export function getRegions( sets ) {
 }
 
 /**
- * Every way some words can meet, in an order where each changes from the one
- * before by one word, so each word's ways are together: all of the first
- * word's, the second's in no more than two runs, and so on.
+ * Where each set's circle goes, with the middle of them all at 0, 0.
  *
- * @param {Array} words Indexes of the words.
- * @return {Array} Lists of indexes.
+ * @param {Array} sets { positions } for each.
+ * @return {Array} { x, y, r } for each, in the same order.
  */
-const getOrder = ( words ) =>
-	Array.from( { length: 2 ** words.length }, ( item, index ) => {
-		const code = index ^ ( index >> 1 );
-		return words.filter(
-			( word, place ) => code & ( 1 << ( words.length - 1 - place ) )
-		);
-	} );
-
-// The runs of places next to each other where a word is.
-const getRuns = ( ways, word ) => {
-	const runs = [];
-	ways.forEach( ( way, index ) => {
-		if ( ! way.includes( word ) ) {
-			return;
+export function placeCircles( sets ) {
+	const sizes = sets.map( ( { positions } ) => positions.length );
+	const radii = sizes.map( ( size ) => Math.sqrt( size / Math.PI ) );
+	const members = sets.map( ( { positions } ) => new Set( positions ) );
+	// How far apart each pair should be, and whether nearer or further is
+	// also right: sets with nothing in common can be further apart, and one
+	// inside another can be nearer.
+	const pairs = [];
+	sets.forEach( ( set, i ) => {
+		for ( let j = i + 1; j < sets.length; j++ ) {
+			const shared = sets[ j ].positions.filter( ( position ) =>
+				members[ i ].has( position )
+			).length;
+			pairs.push( {
+				i,
+				j,
+				target: getDistanceForOverlap( radii[ i ], radii[ j ], shared ),
+				isApart: shared === 0,
+				isInside:
+					shared > 0 && shared >= Math.min( sizes[ i ], sizes[ j ] ),
+			} );
 		}
-		const last = runs[ runs.length - 1 ];
-		if ( last && last[ 1 ] === index ) {
-			last[ 1 ] = index + 1;
-		} else {
-			runs.push( [ index, index + 1 ] );
-		}
 	} );
-	return runs;
-};
+	const spread =
+		pairs.reduce( ( sum, { target } ) => sum + target, 0 ) /
+		Math.max( pairs.length, 1 );
+	// Around a ring to start.
+	const points = sets.map( ( set, index ) => ( {
+		x:
+			sets.length > 1
+				? spread * Math.cos( ( 2 * Math.PI * index ) / sets.length )
+				: 0,
+		y:
+			sets.length > 1
+				? spread * Math.sin( ( 2 * Math.PI * index ) / sets.length )
+				: 0,
+	} ) );
+	// The areas of three or more sets with verses in them, and how far into
+	// each circle they need to reach for room for their dots.
+	const meetings = getRegions( sets )
+		.filter( ( region ) => region.sets.length > 2 )
+		.map( ( region ) => ( {
+			sets: region.sets,
+			room: Math.min(
+				EDGE + DOT_SPACE * Math.sqrt( region.positions.length ) * 0.6,
+				Math.min( ...region.sets.map( ( index ) => radii[ index ] ) ) *
+					0.9
+			),
+		} ) );
+	const rate = 0.2 / Math.max( sets.length - 1, 1 );
+	for ( let step = 0; step < STEPS && pairs.length; step++ ) {
+		const moves = points.map( () => ( { x: 0, y: 0 } ) );
+		pairs.forEach( ( { i, j, target, isApart, isInside } ) => {
+			const distance = getDistance( points[ i ], points[ j ] ) || 1e-9;
+			const error = distance - target;
+			if ( ( isApart && error > 0 ) || ( isInside && error < 0 ) ) {
+				return;
+			}
+			const x = ( ( points[ i ].x - points[ j ].x ) / distance ) * error;
+			const y = ( ( points[ i ].y - points[ j ].y ) / distance ) * error;
+			moves[ i ].x -= x;
+			moves[ i ].y -= y;
+			moves[ j ].x += x;
+			moves[ j ].y += y;
+		} );
+		// Matching pairs isn't enough for three or more sets that share
+		// verses: their circles must also all meet, with room for the dots.
+		// This counts for more, as a verse drawn outside one of its sets is
+		// wrong, where an overlap a little off is only rough.
+		meetings.forEach( ( { sets: inSets, room } ) => {
+			const centre = getMeeting(
+				inSets.map( ( index ) => ( {
+					...points[ index ],
+					r: radii[ index ],
+				} ) )
+			);
+			inSets.forEach( ( index ) => {
+				const distance = getDistance( centre, points[ index ] ) || 1e-9;
+				const error = distance - Math.max( radii[ index ] - room, 0 );
+				if ( error <= 0 ) {
+					return;
+				}
+				moves[ index ].x +=
+					( ( centre.x - points[ index ].x ) / distance ) *
+					error *
+					MEETING_WEIGHT;
+				moves[ index ].y +=
+					( ( centre.y - points[ index ].y ) / distance ) *
+					error *
+					MEETING_WEIGHT;
+			} );
+		} );
+		points.forEach( ( point, index ) => {
+			point.x += moves[ index ].x * rate;
+			point.y += moves[ index ].y * rate;
+		} );
+	}
+	const left = Math.min(
+		...points.map( ( { x }, index ) => x - radii[ index ] )
+	);
+	const right = Math.max(
+		...points.map( ( { x }, index ) => x + radii[ index ] )
+	);
+	const top = Math.min(
+		...points.map( ( { y }, index ) => y - radii[ index ] )
+	);
+	const bottom = Math.max(
+		...points.map( ( { y }, index ) => y + radii[ index ] )
+	);
+	// Adding 0 makes -0 into 0.
+	return points.map( ( { x, y }, index ) => ( {
+		x: x - ( left + right ) / 2 + 0,
+		y: y - ( top + bottom ) / 2 + 0,
+		r: radii[ index ],
+	} ) );
+}
 
 /**
- * Where everything goes in the grid. The first, third and other odd words are
- * across, as bands of columns, and the others down, as bands of rows. Up to
- * two words each way, each word is one band; past that, a word can be more
- * than one.
+ * Where each verse's dot goes: in its area, or as near to it as can be if the
+ * circles leave it too little room. Each passage's dots are next to each other,
+ * and kept apart from other passages' while there's room. The passages are
+ * spread out over the area.
  *
- * @param {Array} sets { positions } for each word.
- * @return {Object} { columns, rows, cells, bands }: the words each column and
- *                  row is for; a cell for each way the words meet that has
- *                  verses, { column, row, sets, positions }; and the bands
- *                  that make up each word, { set, columns, rows }, from the
- *                  first to after the last.
+ * @param {Array}    circles { x, y, r } for each set, as placeCircles gives
+ *                           them.
+ * @param {Array}    regions As getRegions gives them.
+ * @param {Function} getRuns Gives the passages among an area's verses, in
+ *                           order: { start, end }, where end is after the
+ *                           last. Each verse is a passage of its own if not
+ *                           given.
+ * @return {Map} { x, y } by verse position.
  */
-export function getVennGrid( sets ) {
-	const regions = getRegions( sets );
-	const across = sets
-		.map( ( set, index ) => index )
-		.filter( ( index ) => index % 2 === 0 );
-	const down = sets
-		.map( ( set, index ) => index )
-		.filter( ( index ) => index % 2 === 1 );
-	const key = ( words ) => words.join( ',' );
-	// Only the ways that have verses.
-	const getWays = ( words ) => {
-		const used = new Set(
-			regions.map( ( region ) =>
-				key(
-					region.sets.filter( ( index ) => words.includes( index ) )
-				)
-			)
-		);
-		return getOrder( words ).filter( ( way ) => used.has( key( way ) ) );
+export function placeDots( circles, regions, getRuns = toAlone ) {
+	const total = regions.reduce(
+		( sum, { positions } ) => sum + positions.length,
+		0
+	);
+	// Room around the circles for dots that don't fit.
+	const pad = Math.sqrt( total ) * DOT_SPACE + DOT_SPACE;
+	const left = Math.min( ...circles.map( ( { x, r } ) => x - r ) ) - pad;
+	const right = Math.max( ...circles.map( ( { x, r } ) => x + r ) ) + pad;
+	const top = Math.min( ...circles.map( ( { y, r } ) => y - r ) ) - pad;
+	const bottom = Math.max( ...circles.map( ( { y, r } ) => y + r ) ) + pad;
+	// A grid of triangles, with each point's area, or none if it's near an
+	// edge.
+	const points = [];
+	const rowSpace = ( DOT_SPACE * Math.sqrt( 3 ) ) / 2;
+	const grid = new Map();
+	for ( let row = 0, y = top; y <= bottom; row++, y += rowSpace ) {
+		for (
+			let column = 0, x = left + ( row % 2 ? DOT_SPACE / 2 : 0 );
+			x <= right;
+			column++, x += DOT_SPACE
+		) {
+			const inside = [];
+			let isNearEdge = false;
+			circles.forEach( ( circle, index ) => {
+				const distance = getDistance( { x, y }, circle );
+				if ( distance < circle.r - EDGE ) {
+					inside.push( index );
+				} else if ( distance <= circle.r + EDGE ) {
+					isNearEdge = true;
+				}
+			} );
+			const point = {
+				x,
+				y,
+				row,
+				column,
+				key: isNearEdge ? null : inside.join( ',' ),
+			};
+			points.push( point );
+			grid.set( `${ row },${ column }`, point );
+		}
+	}
+	// The six points around one. Odd rows are half a space to the right.
+	const getNeighbours = ( { row, column } ) => {
+		const shift = row % 2 ? 0 : -1;
+		return [
+			[ row, column - 1 ],
+			[ row, column + 1 ],
+			[ row - 1, column + shift ],
+			[ row - 1, column + shift + 1 ],
+			[ row + 1, column + shift ],
+			[ row + 1, column + shift + 1 ],
+		]
+			.map( ( [ r, c ] ) => grid.get( `${ r },${ c }` ) )
+			.filter( Boolean );
 	};
-	const columns = getWays( across );
-	const rows = getWays( down );
-	const columnOf = new Map(
-		columns.map( ( way, index ) => [ key( way ), index ] )
-	);
-	const rowOf = new Map(
-		rows.map( ( way, index ) => [ key( way ), index ] )
-	);
-	const cells = regions.map( ( region ) => ( {
-		column: columnOf.get(
-			key( region.sets.filter( ( index ) => across.includes( index ) ) )
-		),
-		row: rowOf.get(
-			key( region.sets.filter( ( index ) => down.includes( index ) ) )
-		),
-		sets: region.sets,
-		positions: region.positions,
-	} ) );
-	const bands = sets.flatMap( ( set, index ) =>
-		across.includes( index )
-			? getRuns( columns, index ).map( ( run ) => ( {
-					set: index,
-					columns: run,
-					rows: [ 0, rows.length ],
-			  } ) )
-			: getRuns( rows, index ).map( ( run ) => ( {
-					set: index,
-					columns: [ 0, columns.length ],
-					rows: run,
-			  } ) )
-	);
-	return { columns, rows, cells, bands };
+	const byKey = new Map();
+	points.forEach( ( point ) => {
+		if ( ! byKey.has( point.key ) ) {
+			byKey.set( point.key, [] );
+		}
+		byKey.get( point.key ).push( point );
+	} );
+
+	const dots = new Map();
+	const used = new Set();
+	// Looks closer around where a verse's circles meet for a place in its area
+	// away from the other dots, and puts it there if there is one.
+	const takeCloser = ( position, sets ) => {
+		const own = sets.map( ( index ) => circles[ index ] );
+		const others = circles.filter(
+			( circle, index ) => ! sets.includes( index )
+		);
+		const meeting = getMeeting( own );
+		const reach = Math.min( ...own.map( ( { r } ) => r ), CLOSER_REACH );
+		// Only the dots near enough to be in the way.
+		const near = [ ...dots.values() ].filter(
+			( dot ) => getDistance( dot, meeting ) <= reach + DOT_SPACE
+		);
+		const isInArea = ( point ) =>
+			own.every(
+				( circle ) => getDistance( point, circle ) < circle.r - EDGE / 3
+			) &&
+			others.every(
+				( circle ) => getDistance( point, circle ) > circle.r + EDGE / 3
+			);
+		const isClear = ( point ) =>
+			near.every(
+				( dot ) => getDistance( point, dot ) >= DOT_SPACE * 0.7
+			);
+		const step = DOT_SPACE / 6;
+		let best = null;
+		for ( let x = meeting.x - reach; x <= meeting.x + reach; x += step ) {
+			for (
+				let y = meeting.y - reach;
+				y <= meeting.y + reach;
+				y += step
+			) {
+				const point = { x, y };
+				if (
+					( ! best ||
+						getDistance( point, meeting ) <
+							getDistance( best, meeting ) ) &&
+					isInArea( point ) &&
+					isClear( point )
+				) {
+					best = point;
+				}
+			}
+		}
+		if ( best ) {
+			dots.set( position, best );
+		}
+		return !! best;
+	};
+	const take = ( position, point ) => {
+		dots.set( position, { x: point.x, y: point.y } );
+		used.add( point );
+	};
+	// Which passage has each point, to keep the others' dots off the points
+	// next to it.
+	const owners = new Map();
+	const isBesideOther = ( point, owner ) =>
+		getNeighbours( point ).some(
+			( other ) => owners.has( other ) && owners.get( other ) !== owner
+		);
+	// In its own area first: each passage grows from a seed scattered over the
+	// area, the same way each time, rather than in rows, which make stripes.
+	const short = [];
+	regions.forEach( ( { sets, positions } ) => {
+		const own = byKey.get( sets.join( ',' ) ) || [];
+		const isOwn = new Set( own );
+		const seeds = own
+			.map( ( point ) => ( { point, order: getScatter( point ) } ) )
+			.sort( ( a, b ) => a.order - b.order )
+			.map( ( { point } ) => point );
+		const isFree = ( point ) => isOwn.has( point ) && ! used.has( point );
+		let next = 0;
+		const left = [];
+		getRuns( positions ).forEach( ( run ) => {
+			const owner = `${ sets } ${ run.start }`;
+			const isRoom = ( point ) =>
+				isFree( point ) && ! isBesideOther( point, owner );
+			while ( next < seeds.length && ! isRoom( seeds[ next ] ) ) {
+				next++;
+			}
+			// Where it starts: apart from other passages if there's room, or
+			// else on any free point.
+			const seed = seeds[ next ] || seeds.find( isFree );
+			// The free points around those taken, nearest the seed first.
+			const around = new Set( seed ? [ seed ] : [] );
+			for ( let position = run.start; position < run.end; position++ ) {
+				const getNearest = ( list ) =>
+					list.sort(
+						( a, b ) =>
+							getDistance( a, seed ) - getDistance( b, seed )
+					)[ 0 ];
+				// Next to its own dots, and apart from others' if it can be.
+				const point =
+					getNearest( [ ...around ].filter( isRoom ) ) ||
+					getNearest( [ ...around ].filter( isFree ) );
+				if ( ! point ) {
+					left.push( position );
+					continue;
+				}
+				take( position, point );
+				owners.set( point, owner );
+				around.delete( point );
+				getNeighbours( point ).forEach( ( other ) =>
+					around.add( other )
+				);
+			}
+		} );
+		// Those with no room apart from other passages, anywhere in the area.
+		const free = seeds.filter( isFree );
+		const count = Math.min( free.length, left.length );
+		for ( let index = 0; index < count; index++ ) {
+			take( left[ index ], free[ index ] );
+		}
+		if ( count < left.length ) {
+			short.push( {
+				sets,
+				positions: left.slice( count ),
+				// Near its own area if it has one, or else between its
+				// circles.
+				centre: own.length
+					? {
+							x:
+								own.reduce( ( sum, { x } ) => sum + x, 0 ) /
+								own.length,
+							y:
+								own.reduce( ( sum, { y } ) => sum + y, 0 ) /
+								own.length,
+					  }
+					: {
+							x:
+								sets.reduce(
+									( sum, index ) => sum + circles[ index ].x,
+									0
+								) / sets.length,
+							y:
+								sets.reduce(
+									( sum, index ) => sum + circles[ index ].y,
+									0
+								) / sets.length,
+					  },
+			} );
+		}
+	} );
+	// Then those that didn't fit: in their area if a closer look finds room
+	// the grid missed, or else on the nearest points left.
+	short.forEach( ( { sets, positions: all, centre } ) => {
+		const positions = all.filter(
+			( position ) => ! takeCloser( position, sets )
+		);
+		const nearest = points
+			.filter( ( point ) => ! used.has( point ) )
+			.sort(
+				( a, b ) => getDistance( a, centre ) - getDistance( b, centre )
+			);
+		positions.forEach( ( position, index ) =>
+			take( position, nearest[ index ] )
+		);
+	} );
+	return dots;
 }
+
+/**
+ * Where to name each passage: above its highest dot, in the middle.
+ *
+ * @param {Map}      dots    As placeDots gives them.
+ * @param {Array}    regions As getRegions gives them.
+ * @param {Function} getRuns As placeDots takes it.
+ * @return {Array} { start, end, x, y } for each passage, area by area.
+ */
+export const groupDots = ( dots, regions, getRuns = toAlone ) =>
+	regions.flatMap( ( { positions } ) =>
+		getRuns( positions ).map( ( { start, end } ) => {
+			const points = [];
+			for ( let position = start; position < end; position++ ) {
+				points.push( dots.get( position ) );
+			}
+			return {
+				start,
+				end,
+				x:
+					points.reduce( ( sum, { x } ) => sum + x, 0 ) /
+					points.length,
+				y: Math.min( ...points.map( ( { y } ) => y ) ),
+			};
+		} )
+	);

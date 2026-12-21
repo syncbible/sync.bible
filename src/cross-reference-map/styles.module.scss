@@ -635,72 +635,63 @@
 	}
 }
 
-// The Venn view, which scrolls if its verses don't fit.
-.vennScroll {
-	flex: 1;
-	min-height: 0;
-	overflow: auto;
-	padding: 16px 16px 64px;
+// An open word's verses in the Venn view.
+.vennCircle {
+	fill: var(--link);
+	fill-opacity: 0.12;
+	stroke: var(--link);
+	stroke-width: 2;
 }
 
-.venn {
-	display: grid;
-	font-size: 0.8em;
-	min-width: min-content;
+// A passage in the Venn view: a patch under its dots, and its name.
+.vennPassage {
+	color: var(--color);
+	cursor: pointer;
+	outline: none;
+
+	.patch {
+		fill: currentcolor;
+		opacity: 0.12;
+	}
+
+	.dot {
+		fill: currentcolor;
+		opacity: 0.7;
+	}
+
+	&.active {
+		.patch {
+			opacity: 0.25;
+		}
+
+		.dot {
+			opacity: 1;
+		}
+	}
 }
 
-// A word's verses: a band of columns or rows in its colour, each inside the
-// ones before it.
-.vennBand {
-	background: color-mix(in srgb, var(--link) 8%, transparent);
-	border: 2px solid var(--link);
-	border-radius: 8px;
-	margin: var(--inset);
+.vennPassageName {
+	fill: var(--color);
+	font-size: 11px;
+	paint-order: stroke;
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-linejoin: round;
+	stroke-width: 3px;
+
+	&.active {
+		font-size: 14px;
+		font-weight: bold;
+	}
 }
 
-// A word's name, at the start of its band, over it.
 .vennName {
+	fill: var(--color);
+	font-size: 14px;
 	font-weight: bold;
-	padding: 8px 12px;
-	position: relative;
-	white-space: nowrap;
-	z-index: 1;
-}
-
-// Where words meet, over their bands.
-.vennCell {
-	padding: 8px 12px;
-	position: relative;
-	z-index: 1;
-
-	h2 {
-		font-size: 1em;
-		font-weight: normal;
-		margin-bottom: 4px;
-		opacity: 0.6;
-	}
-
-	ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 2px 4px;
-		list-style: none;
-	}
-
-	a {
-		border-radius: 1em;
-		color: inherit;
-		display: block;
-		padding: 1px 6px;
-		text-decoration: none;
-		white-space: nowrap;
-
-		&:hover {
-			background: var(--hover);
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--color);
-		}
-	}
+	paint-order: stroke;
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-linejoin: round;
+	stroke-width: 4px;
 }

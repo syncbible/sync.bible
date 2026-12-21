@@ -1,7 +1,7 @@
 // External
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 // Internal
@@ -219,6 +219,11 @@ export default function ConnectionMap( {
 			...shared.arcs,
 		],
 		[ referenceLinks, shared ]
+	);
+	// The passages among some verses, for the Venn view.
+	const getVennRuns = useCallback(
+		( positions ) => getPassageRuns( positions, bible ),
+		[ bible ]
 	);
 	// For the Venn view, each open word's verses, in the order they're open,
 	// with its name and colour.
@@ -502,9 +507,7 @@ export default function ConnectionMap( {
 					<div className={ styles.picture }>
 						<VennDiagram
 							sets={ vennSets }
-							getRuns={ ( positions ) =>
-								getPassageRuns( positions, bible )
-							}
+							getRuns={ getVennRuns }
 							getRunName={ getRunName }
 							isOnMap={ isOnMap }
 							getSearchWith={ getSearchWith }

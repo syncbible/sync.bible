@@ -12,6 +12,7 @@ export default defineConfig( {
 		rollupOptions: {
 			input: {
 				main: resolve( import.meta.dirname, 'index.html' ),
+				explore: resolve( import.meta.dirname, 'explore/index.html' ),
 				map: resolve( import.meta.dirname, 'map/index.html' ),
 				wordtree: resolve( import.meta.dirname, 'wordtree/index.html' ),
 			},

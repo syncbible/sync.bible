@@ -8,7 +8,7 @@ import KJVDef from './kjv-def';
 import morphology from '../../lib/morphology';
 import stripPointing from '../../lib/strip-pointing.js';
 import { getFamily, getLinkedWords } from '../../lib/word';
-import { getWordMapAddress } from '../../lib/cross-reference-map-address';
+import { getWordMapAddress } from '../../map/links';
 import WordBlockLink from './word-block-link';
 import { useTranslate } from '../../lib/i18n';
 import { selectWord } from '../../actions';

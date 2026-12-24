@@ -12,7 +12,7 @@ import PropTypes from 'prop-types';
 
 // Internal
 import { fetchData, settingsChange } from '../../actions';
-import { getWordsMapAddress } from '../../lib/cross-reference-map-address';
+import { getWordsMapAddress } from '../../map/links';
 import { mapVersionToData } from '../../lib/reference';
 import TrayHeaderButtons from './tray-header-buttons';
 import VersionSelect from '../version-select';

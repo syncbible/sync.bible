@@ -3,9 +3,9 @@ import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
-import { getVerseName } from '../lib/cross-reference-map.js';
-import { getLinkName } from '../lib/word-map.js';
-import { getBlockVerse, getWordGrid } from '../lib/word-grid.js';
+import { getVerseName } from './lib/cross-reference-map.js';
+import { getLinkName } from './lib/word-map.js';
+import { getBlockVerse, getWordGrid } from './lib/word-grid.js';
 import styles from './styles.module.scss';
 
 // A block is 4 × 4 of the screen's own pixels.

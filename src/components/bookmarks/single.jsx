@@ -14,7 +14,7 @@ import WordStatsTable from '../word-stats-table';
 import Shuffle from '../svg/shuffle';
 import Stats from '../svg/stats';
 import bible from '../../data/bible.js';
-import { getMapAddress } from '../../lib/cross-reference-map-address';
+import { getMapAddress } from '../../map/links';
 import { calculateCommonWords } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import searchStyles from '../search/styles.module.scss';

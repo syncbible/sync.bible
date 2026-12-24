@@ -16,7 +16,7 @@ import {
 	toggleListItemVisible,
 } from '../../actions';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
-import { getWordsMapAddress } from '../../lib/cross-reference-map-address';
+import { getWordsMapAddress } from '../../map/links';
 import { useTranslate } from '../../lib/i18n';
 import { getWords, isWordReference } from '../../lib/reference';
 

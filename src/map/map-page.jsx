@@ -7,12 +7,11 @@ import { createPortal } from 'react-dom';
 import storage from 'redux-persist-indexeddb-storage';
 
 // Internal
-import ConnectionMap from '../cross-reference-map/connection-map.jsx';
-import CrossReferenceMap from '../cross-reference-map/cross-reference-map.jsx';
-import VerseVenn from '../cross-reference-map/verse-venn.jsx';
-import mapStyles from '../cross-reference-map/styles.module.scss';
-import useSliderValue from '../cross-reference-map/use-slider-value.js';
-import { getPassageAddress } from '../lib/cross-reference-map.js';
+import ConnectionMap from './connections/connection-map.jsx';
+import VerseVenn from './connections/verse-venn.jsx';
+import mapStyles from './connections/styles.module.scss';
+import useSliderValue from './connections/use-slider-value.js';
+import { getPassageAddress } from './lib/cross-reference-map.js';
 import {
 	FIRST_VERSES,
 	getViewSettings,
@@ -21,16 +20,16 @@ import {
 	rememberView,
 	USES,
 	writeMapPage,
-} from '../lib/map-address.js';
-import { indexWords, searchMap } from '../lib/map-search.js';
+} from './lib/map-address.js';
+import { indexWords, searchMap } from './lib/map-search.js';
 import { getReferenceText } from '../lib/reference.js';
-import { getWordColor } from '../lib/word-map.js';
+import { getWordColor } from './lib/word-map.js';
 import { isStrongs } from '../lib/word.js';
-import AddBox from '../verse-map/add-box';
-import { getName } from '../verse-map/node-looks.js';
-import Pill from '../verse-map/pill';
-import verseMapStyles from '../verse-map/styles.module.scss';
-import VerseMap from '../verse-map/verse-map.jsx';
+import AddBox from './nodes/add-box';
+import { getName } from './nodes/node-looks.js';
+import Pill from './nodes/pill';
+import verseMapStyles from './nodes/styles.module.scss';
+import VerseMap from './nodes/verse-map.jsx';
 import OpenVerses from './open-verses.jsx';
 import styles from './styles.module.scss';
 import WordGrid from './word-grid.jsx';
@@ -145,7 +144,7 @@ export default function MapPage() {
 			// They're still remembered until the page is reloaded.
 		}
 	}, [ remembered ] );
-	const { opened, view, links, shape, isAll, context, uses, versions } = page;
+	const { opened, view, links, shape, context, uses, versions } = page;
 	// The arcs, Venn diagram and grid, rather than the map of nodes.
 	const isBible = view !== 'nodes';
 	// The views of the open words and verses, rather than of cross references.
@@ -157,7 +156,7 @@ export default function MapPage() {
 			fetchJson( 'bibles/original' ),
 			fetchJson( 'data/strongsDictionary' ),
 			// As text, because Vite makes JSON twice the size.
-			import( '../data/english-words.json?raw' ),
+			import( './english-words.json?raw' ),
 			// The map still works without it.
 			fetchJson( 'bibles/KJV' ).catch( () => ( { books: {} } ) ),
 		] )
@@ -259,12 +258,9 @@ export default function MapPage() {
 		venn: 'Venn',
 		grid: 'Grid',
 	}[ view ];
-	const names =
-		hasLinks && isAll
-			? 'The whole Bible'
-			: opened
-					.map( ( { id } ) => getName( getPillNode( id ) ) )
-					.join( ', ' );
+	const names = opened
+		.map( ( { id } ) => getName( getPillNode( id ) ) )
+		.join( ', ' );
 	useEffect( () => {
 		document.title = [ names, viewName, 'sync.bible' ]
 			.filter( Boolean )
@@ -359,7 +355,7 @@ export default function MapPage() {
 		opened.some( ( { id } ) => ! isStrongs( id ) ) &&
 		( view === 'nodes' ||
 			view === 'venn' ||
-			( hasLinks && ! isAll && links.includes( 'words' ) ) );
+			( hasLinks && links.includes( 'words' ) ) );
 	const usesSlider = (
 		<label
 			className={ mapStyles.slider }
@@ -448,21 +444,6 @@ export default function MapPage() {
 		}
 		if ( ! data ) {
 			return <p className={ verseMapStyles.message }>Loading…</p>;
-		}
-		// The whole Bible's cross references, for now only from the address.
-		if ( hasLinks && isAll ) {
-			return (
-				<CrossReferenceMap
-					opened={ opened }
-					isAll={ isAll }
-					isCircle={ shape === 'circle' }
-					controls={ controls }
-					setCorner={ setCorner }
-					getHref={ getHref }
-					go={ go }
-					onGo={ onGo }
-				/>
-			);
 		}
 		if ( view === 'grid' ) {
 			return (

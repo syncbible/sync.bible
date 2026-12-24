@@ -1,0 +1,540 @@
+.count {
+	color: var(--color-dimmed);
+	margin-left: auto;
+}
+
+.message {
+	padding: 16px;
+}
+
+.arcs {
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+}
+
+// The picture beside or above its list, with a corner for the page's switches.
+.picture {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+	position: relative;
+}
+
+.corner {
+	bottom: 12px;
+	pointer-events: none;
+	position: absolute;
+	right: 12px;
+	z-index: 1;
+}
+
+// Word lines under arcs, in the same place.
+.under {
+	height: 100%;
+	left: 0;
+	position: absolute;
+	top: 0;
+}
+
+// The open words over the arcs, which only take the pointer themselves.
+.overlay {
+	pointer-events: none;
+
+	.wordNode {
+		pointer-events: auto;
+	}
+}
+
+// The arcs over them let the pointer through, except on arcs and dots.
+.over {
+	pointer-events: none;
+	position: relative;
+
+	.meeting {
+		pointer-events: auto;
+	}
+}
+
+.book {
+	fill: var(--color-dimmed);
+	opacity: 0.35;
+
+	&.alternate {
+		opacity: 0.55;
+	}
+
+	&.ownBook {
+		fill: var(--color);
+		opacity: 1;
+	}
+}
+
+.label {
+	fill: var(--color-dimmed);
+	font-size: 13px;
+
+	path {
+		fill: none;
+		stroke: var(--color-dimmed);
+		stroke-opacity: 0.5;
+	}
+}
+
+.smallLabel {
+	font-size: 10px;
+}
+
+.ownLabel {
+	fill: var(--color);
+	font-weight: bold;
+}
+
+.arc {
+	// Only a click focuses it. The keyboard has the list.
+	outline: none;
+
+	path {
+		fill: none;
+	}
+
+	// Easier to hover than the line itself.
+	.target {
+		pointer-events: stroke;
+		stroke: transparent;
+		stroke-width: 12;
+	}
+
+	.line {
+		pointer-events: none;
+		stroke: var(--link);
+		stroke-opacity: 0.75;
+		stroke-width: var(--width, 2);
+	}
+
+	circle {
+		fill: var(--link);
+		stroke: var(--background);
+	}
+
+	&.faded {
+		.line {
+			stroke-opacity: 0.2;
+		}
+
+		circle {
+			opacity: 0.3;
+		}
+
+		.many & {
+			.line {
+				stroke-opacity: 0.06;
+			}
+
+			circle {
+				opacity: 0.1;
+			}
+		}
+	}
+}
+
+// The dot where arcs end, which is easier to click than it looks.
+.end {
+	cursor: pointer;
+	pointer-events: auto;
+
+	.endTarget {
+		fill: transparent;
+		stroke: none;
+	}
+}
+
+// The lines from words to their verses.
+.wordLines {
+	pointer-events: none;
+
+	line {
+		stroke: var(--link);
+		stroke-opacity: var(--opacity);
+		stroke-width: var(--width, 1.5);
+	}
+
+	&.faded line {
+		stroke-opacity: calc(var(--opacity) * 0.3);
+	}
+}
+
+.activeLines {
+	pointer-events: none;
+
+	line {
+		stroke: var(--link);
+		stroke-opacity: 0.9;
+		stroke-width: var(--width, 2);
+	}
+
+	circle {
+		fill: var(--link);
+		stroke: var(--background);
+	}
+}
+
+.pointing {
+	cursor: pointer;
+}
+
+// A verse two or more of the words are in.
+.meeting {
+	cursor: pointer;
+	fill: var(--color);
+	outline: none;
+	stroke: var(--background);
+	stroke-width: 2;
+
+	&.active,
+	&.active circle {
+		r: 7;
+	}
+}
+
+.wordNode {
+	circle {
+		stroke: var(--background);
+		stroke-width: 2;
+	}
+
+	text {
+		fill: var(--color);
+		font-size: 13px;
+		font-weight: bold;
+		paint-order: stroke;
+		stroke: var(--background);
+		stroke-linejoin: round;
+		stroke-width: 4px;
+	}
+
+	.lemma {
+		font-size: 15px;
+		font-weight: normal;
+	}
+
+	&.faded {
+		opacity: 0.35;
+	}
+}
+
+.own {
+	fill: var(--color);
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-width: 2;
+}
+
+.name {
+	fill: var(--color);
+	font-size: 18px;
+	font-weight: bold;
+	paint-order: stroke;
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-linejoin: round;
+	stroke-width: 5px;
+}
+
+.map {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.lists {
+	background: var(--background-ui);
+	flex-shrink: 0;
+	font-size: 0.8em;
+	max-height: 32vh;
+	overflow: auto;
+	padding: 12px 16px;
+
+	section + section {
+		margin-top: 12px;
+	}
+
+	h2 {
+		font-size: 1em;
+		margin-bottom: 4px;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		list-style: none;
+	}
+
+	a {
+		align-items: center;
+		border-radius: 1em;
+		display: flex;
+		gap: 5px;
+		padding: 2px 8px;
+		text-decoration: none;
+		white-space: nowrap;
+
+		&.active {
+			background: var(--hover);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+		}
+	}
+}
+
+// The page's sidebar scrolls instead.
+.inSidebar {
+	background: none;
+	font-size: 1em;
+	max-height: none;
+	overflow: visible;
+	padding: 0;
+}
+
+.swatch {
+	background: var(--link);
+	border-radius: 50%;
+	height: 10px;
+	width: 10px;
+}
+
+// The sliders in the header.
+.slider {
+	align-items: center;
+	display: flex;
+	font-size: 0.85em;
+	gap: 6px;
+	white-space: nowrap;
+
+	input {
+		width: 110px;
+	}
+}
+
+.sliderValue {
+	min-width: 9em;
+}
+
+// An open word's verses in the Venn view.
+.vennCircle {
+	fill: var(--link);
+	fill-opacity: 0.12;
+	stroke: var(--link);
+	stroke-width: 2;
+}
+
+// A passage in the Venn view: a patch under its dots, and its name.
+.vennPassage {
+	color: var(--color);
+	cursor: pointer;
+	outline: none;
+
+	// Lines as wide as the patch, joining its dots.
+	.patch {
+		fill: none;
+		opacity: 0.3;
+		stroke: currentcolor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	// Nothing to join, so it's only there to be hovered.
+	.alone {
+		opacity: 0;
+	}
+
+	.dot {
+		fill: currentcolor;
+		opacity: 0.7;
+	}
+
+	&.active {
+		.patch {
+			opacity: 0.5;
+		}
+
+		.dot {
+			opacity: 1;
+		}
+	}
+}
+
+.vennPassageName {
+	fill: var(--color);
+	font-size: 11px;
+	paint-order: stroke;
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-linejoin: round;
+	stroke-width: 3px;
+
+	&.active {
+		font-size: 14px;
+		font-weight: bold;
+	}
+}
+
+.vennName {
+	fill: var(--color);
+	font-size: 14px;
+	font-weight: bold;
+	paint-order: stroke;
+	pointer-events: none;
+	stroke: var(--background);
+	stroke-linejoin: round;
+	stroke-width: 4px;
+}
+
+// A word in a circle of verses: a dot in its colour, ringed when it's hovered or
+// on the map.
+.vennDot {
+	cursor: pointer;
+	outline: none;
+
+	circle {
+		fill: var(--word);
+		// So the lightest colours can be seen.
+		stroke: color-mix(in srgb, var(--word) 60%, var(--color));
+	}
+
+	&.active,
+	&.open {
+		circle {
+			stroke: var(--color);
+			stroke-width: 3;
+		}
+	}
+}
+
+// A word in a rectangle: outlined in its colour, and filled with it when it's
+// hovered or on the map, as in the sidebar.
+.venn a.vennWordName {
+	background: color-mix(in srgb, var(--word) 15%, var(--background));
+	border: 1px solid var(--word);
+	margin: 1px 0;
+
+	&.active,
+	&.open {
+		background: var(--word);
+		color: var(--on-word);
+	}
+}
+
+// The Venn view, which scrolls if its verses don't fit.
+.vennScroll {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	// So the last can be scrolled clear of the switches.
+	padding: 16px 16px 280px;
+}
+
+// The Venn diagrams of the words and of the verses: circles side by side, with
+// the switches below so they don't cover any.
+.venns {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+}
+
+.vennsPart {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+	position: relative;
+}
+
+.vennsSwitches {
+	display: flex;
+	justify-content: flex-end;
+	padding: 0 12px 12px;
+}
+
+// Rectangles one above the other, scrolling together, with the switches over
+// them.
+.vennsStacked {
+	display: block;
+	overflow: auto;
+	padding-bottom: 264px;
+
+	.vennScroll {
+		overflow: visible;
+		padding-bottom: 16px;
+	}
+}
+
+.venn {
+	display: grid;
+	font-size: 0.8em;
+	min-width: min-content;
+}
+
+// A word's verses: a band of columns or rows in its colour, each inside the
+// ones before it.
+.vennBand {
+	background: color-mix(in srgb, var(--link) 8%, transparent);
+	border: 2px solid var(--link);
+	border-radius: 8px;
+	margin: var(--inset);
+}
+
+// A word's name, at the start of its band, over it.
+.vennBandName {
+	font-weight: bold;
+	padding: 8px 12px;
+	position: relative;
+	white-space: nowrap;
+	z-index: 1;
+}
+
+// Where words meet, over their bands.
+.vennCell {
+	padding: 8px 12px;
+	position: relative;
+	z-index: 1;
+
+	h2 {
+		font-size: 1em;
+		font-weight: normal;
+		margin-bottom: 4px;
+		opacity: 0.6;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 4px;
+		list-style: none;
+	}
+
+	a {
+		border-radius: 1em;
+		color: inherit;
+		display: block;
+		padding: 1px 6px;
+		text-decoration: none;
+		white-space: nowrap;
+
+		&:hover {
+			background: var(--hover);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+		}
+	}
+}

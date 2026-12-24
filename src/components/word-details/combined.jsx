@@ -10,7 +10,7 @@ import { getCombinedResults } from '../../lib/reference';
 import {
 	getMapAddress,
 	getWordsMapAddress,
-} from '../../lib/cross-reference-map-address';
+} from '../../map/links';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
 import { goToWordAction } from '../../actions';

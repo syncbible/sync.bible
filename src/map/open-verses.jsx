@@ -4,10 +4,10 @@ import PropTypes from 'prop-types';
 import tinycolor from 'tinycolor2';
 
 // Internal
-import { FIRST_VERSES } from '../lib/map-address.js';
+import { FIRST_VERSES } from './lib/map-address.js';
 import { getReferenceText } from '../lib/reference.js';
-import { getVerseId } from '../lib/verse-map.js';
-import { getOriginalParts, getTranslationParts } from '../lib/verse-parts.js';
+import { getVerseId } from './lib/verse-map.js';
+import { getOriginalParts, getTranslationParts } from './lib/verse-parts.js';
 import { isStrongs } from '../lib/word.js';
 import styles from './styles.module.scss';
 

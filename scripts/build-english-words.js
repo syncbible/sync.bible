@@ -1,4 +1,4 @@
-// Make src/data/english-words.json, the English shown for each Hebrew and Greek
+// Make src/map/english-words.json, the English shown for each Hebrew and Greek
 // word on the verse map: the King James Version's most common wording for it,
 // or the first in Strong's dictionary for words the KJV text isn't tagged with.
 // It's in src rather than public/data because changing public/data makes
@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { pathToFileURL } from 'url';
 
-import { getTaggedNumbers, trimSmallWords } from '../src/lib/verse-english.js';
+import { getTaggedNumbers, trimSmallWords } from '../src/map/lib/verse-english.js';
 
 // Longer than this and it's a paraphrase, or has untagged words in it.
 const MAX_WORDS = 3;
@@ -135,7 +135,7 @@ if ( import.meta.url === pathToFileURL( process.argv[ 1 ] || '' ).href ) {
 		read( './public/bibles/KJV.json' ).books,
 		read( './public/data/strongsDictionary.json' )
 	);
-	writeFileSync( './src/data/english-words.json', JSON.stringify( words ) );
+	writeFileSync( './src/map/english-words.json', JSON.stringify( words ) );
 	console.log(
 		`Wrote the English for ${ Object.keys( words ).length } words`
 	);

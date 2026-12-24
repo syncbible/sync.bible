@@ -7,16 +7,20 @@ import PropTypes from 'prop-types';
 import Collapsible from '../collapsible';
 import SortGroupResults from '../sort-group-results';
 import { getCombinedResults } from '../../lib/reference';
+import {
+	getMapAddress,
+	getWordsMapAddress,
+} from '../../lib/cross-reference-map-address';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
 import { goToWordAction } from '../../actions';
 import CombineReferencesToggle from '../combine-references-toggle';
+import styles from './styles.module.scss';
 
 const CombinedResults = ( { type } ) => {
 	const t = useTranslate();
 	const [ open, setOpen ] = useState( false );
 	const collapsibleRef = useRef( null );
-	const textToCopy = useRef( null );
 	const dispatch = useDispatch();
 	const combineReferences = useSelector(
 		( state ) => state.settings.combineReferences
@@ -25,6 +29,11 @@ const CombinedResults = ( { type } ) => {
 		( state ) => state.list.filter( ( { listType } ) => listType === type ),
 		// The filter makes a new array each time, so compare its items, or
 		// this re-renders on every store update.
+		shallowEqual
+	);
+
+	const versions = useSelector(
+		( state ) => state.reference.map( ( { version } ) => version ),
 		shallowEqual
 	);
 
@@ -59,6 +68,9 @@ const CombinedResults = ( { type } ) => {
 	}
 
 	const showAll = combineReferences === 'all';
+	const combineToggle = (
+		<CombineReferencesToggle className={ styles.combineReferences } />
+	);
 
 	return (
 		<Collapsible
@@ -66,8 +78,19 @@ const CombinedResults = ( { type } ) => {
 			open={ open }
 			onToggle={ () => setOpen( ! open ) }
 			className="collapse"
-			textToCopy={ textToCopy }
+			{ ...( type === 'bookmark' && {
+				mapAddress: getMapAddress(
+					words.map( ( { data } ) => data.reference ),
+					versions
+				),
+				mapTitle: t( 'Show these verses on the map' ),
+			} ) }
 			{ ...( type === 'word' && {
+				mapAddress: getWordsMapAddress(
+					[ ...new Set( words.map( ( { data } ) => data.lemma ) ) ],
+					'venn'
+				),
+				mapTitle: t( 'Show these words in a Venn diagram' ),
 				onShowWordList: () =>
 					dispatch(
 						goToWordAction(
@@ -82,23 +105,25 @@ const CombinedResults = ( { type } ) => {
 				wordListMode: 'replace',
 			} ) }
 			header={ <div>{ t( 'Combined' ) }</div> }
-			buttons={ <CombineReferencesToggle /> }
 		>
-			<div ref={ textToCopy }>
-				{ showAll || combinedData.hasOverlap ? (
-					<SortGroupResults
-						type={ type }
-						initialGroup="verse"
-						initialSort="desc"
-						allowPreview={ true }
-						minCountToShow={ showAll ? 1 : 2 }
-						precomputedResults={ combinedData.results }
-						showCountBars={ false }
-					/>
-				) : (
+			{ showAll || combinedData.hasOverlap ? (
+				<SortGroupResults
+					type={ type }
+					initialGroup="verse"
+					initialSort="desc"
+					allowPreview={ true }
+					minCountToShow={ showAll ? 1 : 2 }
+					precomputedResults={ combinedData.results }
+					showCountBars={ false }
+					canCopy={ true }
+					buttons={ combineToggle }
+				/>
+			) : (
+				<>
+					{ combineToggle }
 					<p>{ t( 'No references are in more than one panel.' ) }</p>
-				) }
-			</div>
+				</>
+			) }
 		</Collapsible>
 	);
 };

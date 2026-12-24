@@ -34,3 +34,12 @@
 .sort-group-result-number {
 	font-size: .8em;
 }
+
+// Beside the toggle for the verses' text, and like it above the results, which
+// would otherwise cover it and take its clicks.
+.copyResults {
+	float: right;
+	margin-right: 8px;
+	position: relative;
+	z-index: 9;
+}

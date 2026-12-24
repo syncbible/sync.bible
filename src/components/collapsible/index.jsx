@@ -28,7 +28,6 @@ const Collapsible = React.forwardRef(
 			onShowWordList,
 			showWordListTitle,
 			wordListMode,
-			buttons,
 		},
 		ref
 	) => {
@@ -58,7 +57,6 @@ const Collapsible = React.forwardRef(
 						onShowWordList={ onShowWordList }
 						showWordListTitle={ showWordListTitle }
 						wordListMode={ wordListMode }
-						buttons={ buttons }
 						onToggle={ onToggle }
 						open={ open }
 					>
@@ -97,7 +95,6 @@ Collapsible.propTypes = {
 	onShowWordList: PropTypes.func,
 	showWordListTitle: PropTypes.string,
 	wordListMode: PropTypes.oneOf( [ 'replace', 'add', 'remove' ] ),
-	buttons: PropTypes.node,
 };
 
 export default React.memo( Collapsible );

@@ -4,11 +4,13 @@ import { getVerseId } from './verse-map.js';
 // Apart from the rest of the map (cross-reference-map.js), which needs the
 // large table of verses, so that isn't part of the main script.
 
-// The cross references of a bookmarked verse, from the main app.
-export const getMapAddress = ( reference, versions ) =>
+// The cross references of bookmarked verses, from the main app.
+export const getMapAddress = ( references, versions ) =>
 	'map/' +
 	writeMapPage( {
-		opened: [ { id: getVerseId( reference ) } ],
+		opened: references.map( ( reference ) => ( {
+			id: getVerseId( reference ),
+		} ) ),
 		view: 'arcs',
 		versions,
 	} );
@@ -21,9 +23,11 @@ export const getWordMapAddress = ( strongs ) =>
 		view: 'arcs',
 	} );
 
-// The map of every word in the words panel, from the panel in the main app.
-export const getWordsMapAddress = ( words ) =>
-	'map/' + writeMapPage( { opened: words.map( ( id ) => ( { id } ) ) } );
+// The map of every word in the words panel, from the panel in the main app, or
+// from its Combined panel as a Venn diagram.
+export const getWordsMapAddress = ( words, view ) =>
+	'map/' +
+	writeMapPage( { opened: words.map( ( id ) => ( { id } ) ), view } );
 
 // The map of a verse and its words, from the verse in the main app.
 export const getVerseMapAddress = ( reference ) =>

@@ -176,7 +176,7 @@ export default function Single( { bookmark, index } ) {
 			onRemove={ () => dispatch( removeFromList( bookmark ) ) }
 			reference={ reference }
 			mapAddress={ getMapAddress(
-				reference,
+				[ reference ],
 				columns.map( ( { version } ) => version )
 			) }
 			mapTitle={ t( 'Verse map' ) }

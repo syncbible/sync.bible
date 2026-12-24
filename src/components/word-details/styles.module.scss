@@ -124,3 +124,16 @@ a.wordTreeLink {
 	float: right;
 	margin-right: 8px;
 }
+
+// Beside the Combined panel's copy icon, and like it above the results.
+.combineReferences {
+	cursor: pointer;
+	float: right;
+	margin-right: 8px;
+	position: relative;
+	z-index: 9;
+
+	svg {
+		fill: var(--color);
+	}
+}

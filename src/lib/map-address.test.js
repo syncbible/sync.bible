@@ -231,7 +231,7 @@ test( 'an empty map stays empty, and no address at all starts at the first verse
 
 test( 'the link from a bookmark opens its cross references in a circle', () => {
 	const address = getMapAddress(
-		{ book: 'Song of Solomon', chapter: 1, verse: 2 },
+		[ { book: 'Song of Solomon', chapter: 1, verse: 2 } ],
 		[ 'KJV', 'original' ]
 	);
 	assert.equal(
@@ -249,6 +249,20 @@ test( 'the link from a bookmark opens its cross references in a circle', () => {
 		uses: DEFAULT_USES,
 		versions: [ 'KJV', 'original' ],
 	} );
+} );
+
+test( "the link from the bookmarks' Combined panel opens them all in the arcs", () => {
+	const address = getMapAddress(
+		[
+			{ book: 'John', chapter: 3, verse: 16 },
+			{ book: 'I John', chapter: 4, verse: 9 },
+		],
+		[ 'KJV' ]
+	);
+	assert.equal(
+		address,
+		'map/?open=John.3.16,I+John.4.9&view=arcs&versions=KJV'
+	);
 } );
 
 test( "the link from a word opens where it's used in a circle", () => {
@@ -269,6 +283,14 @@ test( 'the link from the words panel opens its words on the map', () => {
 		page.opened.map( ( { id } ) => id ),
 		[ 'G26', 'H430' ]
 	);
+} );
+
+test( 'the link from the Combined panel opens its words as a Venn diagram', () => {
+	const address = getWordsMapAddress( [ 'G26', 'G2316' ], 'venn' );
+	assert.equal( address, 'map/?open=G26,G2316&view=venn' );
+	const page = readMapPage( address.slice( address.indexOf( '?' ) ) );
+	assert.equal( page.view, 'venn' );
+	assert.equal( page.shape, 'circles' );
 } );
 
 test( 'the link from a verse opens the 2D map', () => {

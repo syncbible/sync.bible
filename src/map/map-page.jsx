@@ -8,11 +8,14 @@ import storage from 'redux-persist-indexeddb-storage';
 import ConnectionMap from '../cross-reference-map/connection-map.jsx';
 import CrossReferenceMap from '../cross-reference-map/cross-reference-map.jsx';
 import mapStyles from '../cross-reference-map/styles.module.scss';
+import useSliderValue from '../cross-reference-map/use-slider-value.js';
 import { getPassageAddress } from '../lib/cross-reference-map.js';
 import {
 	FIRST_VERSES,
+	getViewSettings,
 	MOST_CONTEXT,
 	readMapPage,
+	rememberView,
 	writeMapPage,
 } from '../lib/map-address.js';
 import { indexWords, searchMap } from '../lib/map-search.js';
@@ -24,14 +27,37 @@ import { getName } from '../verse-map/node-looks.js';
 import Pill from '../verse-map/pill';
 import verseMapStyles from '../verse-map/styles.module.scss';
 import VerseMap from '../verse-map/verse-map.jsx';
+import OpenVerses from './open-verses.jsx';
 import styles from './styles.module.scss';
+import WordGrid from './word-grid.jsx';
 
+// The views, each with any shapes it can take, the first of which it opens on.
 const VIEWS = [
-	{ view: '2d', name: '2D' },
-	{ view: '3d', name: '3D' },
-	{ view: 'circle', name: 'Circle' },
-	{ view: 'line', name: 'Line' },
-	{ view: 'venn', name: 'Venn' },
+	{
+		view: 'nodes',
+		name: 'Nodes',
+		shapes: [
+			{ shape: '2d', name: '2D' },
+			{ shape: '3d', name: '3D' },
+		],
+	},
+	{
+		view: 'arcs',
+		name: 'Arcs',
+		shapes: [
+			{ shape: 'circle', name: 'Circle' },
+			{ shape: 'line', name: 'Line' },
+		],
+	},
+	{
+		view: 'venn',
+		name: 'Venn',
+		shapes: [
+			{ shape: 'circles', name: 'Circles' },
+			{ shape: 'rectangles', name: 'Rectangles' },
+		],
+	},
+	{ view: 'grid', name: 'Grid', shapes: [] },
 ];
 // What the circle and line can show, each on or off.
 const LINKS = [
@@ -55,6 +81,18 @@ const readHighlightSetting = async () => {
 		return JSON.parse( JSON.parse( saved ).settings ).highlightWordsWith;
 	} catch {
 		return null;
+	}
+};
+
+// Where each view's settings are kept, so they last when the page is reloaded.
+const REMEMBERED_KEY = 'map-views';
+const readRemembered = () => {
+	try {
+		return (
+			JSON.parse( window.sessionStorage.getItem( REMEMBERED_KEY ) ) || {}
+		);
+	} catch {
+		return {};
 	}
 };
 
@@ -82,11 +120,36 @@ export default function MapPage() {
 	// Where in the picture a view puts the switches: its bottom right, beside
 	// any list. Null for the window's bottom right.
 	const [ corner, setCorner ] = useState( null );
-	const { opened, view, links, isAll, context, strength, versions } = page;
-	// The circle and line, rather than the map of nodes.
-	const isBible = [ 'circle', 'line', 'venn' ].includes( view );
+	// Where among the switches a view puts its own sliders.
+	const [ sliders, setSliders ] = useState( null );
+	// Where in the sidebar a view puts its own lists.
+	const [ lists, setLists ] = useState( null );
+	// What's hovered or focused, in the view or the sidebar: { arc }, { line },
+	// { position } or { strongs }.
+	const [ active, setActive ] = useState( null );
+	// Each view's settings when it was last shown, in this tab.
+	const [ remembered, setRemembered ] = useState( readRemembered );
+	useEffect(
+		() => setRemembered( ( all ) => rememberView( all, page ) ),
+		[ page ]
+	);
+	useEffect( () => {
+		try {
+			window.sessionStorage.setItem(
+				REMEMBERED_KEY,
+				JSON.stringify( remembered )
+			);
+		} catch {
+			// They're still remembered until the page is reloaded.
+		}
+	}, [ remembered ] );
+	const { opened, view, links, shape, isAll, context, strength, versions } =
+		page;
+	// The arcs, Venn diagram and grid, rather than the map of nodes.
+	const isBible = view !== 'nodes';
 	// The views of the open words and verses, rather than of cross references.
-	const hasLinks = view === 'circle' || view === 'line';
+	const hasLinks = view === 'arcs';
+	const viewItem = VIEWS.find( ( item ) => item.view === view );
 
 	useEffect( () => {
 		Promise.all( [
@@ -188,9 +251,13 @@ export default function MapPage() {
 			  }
 			: { type: 'verse', label: getReferenceText( toReference( id ) ) };
 
-	const viewName = isBible
-		? VIEWS.find( ( item ) => item.view === view ).name
-		: 'Map';
+	// The arcs are named by their shape, as they were before they had one.
+	const viewName = {
+		nodes: 'Map',
+		arcs: viewItem.shapes.find( ( item ) => item.shape === shape )?.name,
+		venn: 'Venn',
+		grid: 'Grid',
+	}[ view ];
 	const names =
 		hasLinks && isAll
 			? 'The whole Bible'
@@ -228,7 +295,32 @@ export default function MapPage() {
 			</div>
 		);
 
-	// How many verses either side of a verse count as near it, in every view.
+	// Above the views, for the shape of this one.
+	const renderShapes = () => (
+		<nav className={ styles.switch } aria-label="Shape">
+			{ viewItem.shapes.map( ( item ) => (
+				<a
+					key={ item.shape }
+					href={ getHref( { shape: item.shape } ) }
+					aria-current={ item.shape === shape ? 'page' : undefined }
+					onClick={ onGo }
+				>
+					{ item.name }
+				</a>
+			) ) }
+		</nav>
+	);
+
+	// The map changes once the slider stops moving. Each change replaces the
+	// last, so Back doesn't go through them all.
+	const [ shownContext, onContextChange ] = useSliderValue(
+		context,
+		( value ) => go( { context: value }, null, true ),
+		view
+	);
+
+	// How many verses either side of a verse count as near it, in every view
+	// but the grid.
 	const contextSlider = (
 		<label className={ mapStyles.slider }>
 			Context
@@ -237,32 +329,32 @@ export default function MapPage() {
 				min={ 0 }
 				max={ MOST_CONTEXT }
 				step={ 1 }
-				value={ context }
-				// Each step replaces the last, so Back doesn't go through them
-				// all.
-				onChange={ ( event ) =>
-					go( { context: Number( event.target.value ) }, null, true )
-				}
+				value={ shownContext }
+				onChange={ onContextChange }
 			/>
 			<span className={ mapStyles.sliderValue }>
-				{ context === 0
+				{ shownContext === 0
 					? 'the verse alone'
-					: `${ context } ${
-							context === 1 ? 'verse' : 'verses'
+					: `${ shownContext } ${
+							shownContext === 1 ? 'verse' : 'verses'
 					  } either side` }
 			</span>
 		</label>
 	);
 
-	// What the circle and line show above how what's open is drawn.
+	// The views, then the view's shape, what the arcs show and the sliders.
 	const switches = (
 		<div className={ styles.switches }>
-			{ renderLinks() }
 			<nav className={ styles.switch } aria-label="View">
 				{ VIEWS.map( ( item ) => (
 					<a
 						key={ item.view }
-						href={ getHref( { view: item.view } ) }
+						// As it was when it was last shown.
+						href={ getHref(
+							item.view === view
+								? {}
+								: getViewSettings( remembered, item.view )
+						) }
 						aria-current={ item.view === view ? 'page' : undefined }
 						onClick={ onGo }
 					>
@@ -270,7 +362,42 @@ export default function MapPage() {
 					</a>
 				) ) }
 			</nav>
+			{ viewItem.shapes.length > 0 && renderShapes() }
+			{ renderLinks() }
+			<div ref={ setSliders } className={ styles.sliders }>
+				{ /* The grid is only of where the words are. */ }
+				{ opened.length > 0 && view !== 'grid' && contextSlider }
+			</div>
 		</div>
+	);
+
+	const openWords = useMemo(
+		() =>
+			opened.map( ( { id } ) => id ).filter( ( id ) => isStrongs( id ) ),
+		[ opened ]
+	);
+	const openReferences = opened
+		.filter( ( { id } ) => ! isStrongs( id ) )
+		.map( ( { id } ) => toReference( id ) );
+	// Beside the picture in every view, or below it in a narrow window.
+	const sidebar = data && opened.length > 0 && (
+		<aside className={ styles.sidebar }>
+			<OpenVerses
+				data={ data }
+				opened={ opened }
+				references={ openReferences }
+				getColor={ getColor }
+				activeWord={ active?.strongs }
+				setActive={ setActive }
+				getHref={ getHref }
+				onGo={ onGo }
+			/>
+			{ /* The arcs always have a list. */ }
+			{ ! openReferences.length && ! hasLinks && (
+				<p>Add a verse above to read it here.</p>
+			) }
+			<div ref={ setLists } />
+		</aside>
 	);
 
 	const renderView = () => {
@@ -286,12 +413,24 @@ export default function MapPage() {
 				<CrossReferenceMap
 					opened={ opened }
 					isAll={ isAll }
-					isCircle={ view === 'circle' }
+					isCircle={ shape === 'circle' }
 					controls={ controls }
 					setCorner={ setCorner }
 					getHref={ getHref }
 					go={ go }
 					onGo={ onGo }
+				/>
+			);
+		}
+		if ( view === 'grid' ) {
+			return (
+				<WordGrid
+					data={ data }
+					words={ openWords }
+					getColor={ getColor }
+					activeWord={ active?.strongs }
+					setActive={ setActive }
+					onAdd={ onAdd }
 				/>
 			);
 		}
@@ -305,9 +444,14 @@ export default function MapPage() {
 					strength={ strength }
 					families={ families }
 					getColor={ getColor }
-					isCircle={ view === 'circle' }
+					isCircle={ shape === 'circle' }
 					isVenn={ view === 'venn' }
+					isRectangles={ shape === 'rectangles' }
 					controls={ controls }
+					sliders={ sliders }
+					lists={ lists }
+					active={ active }
+					setActive={ setActive }
 					setCorner={ setCorner }
 					getHref={ getHref }
 					go={ go }
@@ -322,7 +466,7 @@ export default function MapPage() {
 				hasUnknown={ page.hasUnknown }
 				latest={ latest }
 				showing={ showing }
-				is3d={ view === '3d' }
+				is3d={ shape === '3d' }
 				context={ context }
 				onChange={ ( newOpened, newLatest ) =>
 					go( { opened: newOpened }, newLatest )
@@ -386,16 +530,19 @@ export default function MapPage() {
 						) ) }
 					</ul>
 				) }
-				<div ref={ setControls } className={ styles.controls }>
-					{ opened.length > 0 && contextSlider }
-				</div>
+				<div ref={ setControls } className={ styles.controls } />
 			</header>
-			{ renderView() }
-			{ corner ? (
-				createPortal( switches, corner )
-			) : (
-				<div className={ styles.floating }>{ switches }</div>
-			) }
+			<div className={ styles.body }>
+				<main className={ styles.main }>
+					{ renderView() }
+					{ corner ? (
+						createPortal( switches, corner )
+					) : (
+						<div className={ styles.floating }>{ switches }</div>
+					) }
+				</main>
+				{ sidebar }
+			</div>
 		</div>
 	);
 }

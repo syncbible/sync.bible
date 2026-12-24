@@ -4,9 +4,18 @@ import PropTypes from 'prop-types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 // Internal
-import { getNearby } from '../lib/cross-reference-map.js';
+import {
+	getBookSpans,
+	getNearby,
+	getReferenceAt,
+} from '../lib/cross-reference-map.js';
+import { getReferencePosition } from '../lib/cross-references.js';
 import { FIRST_VERSES } from '../lib/map-address.js';
-import { getMoreLimit, getWordVerses } from '../lib/verse-map.js';
+import {
+	getMoreLimit,
+	getWordVerses,
+	groupVerseMap,
+} from '../lib/verse-map.js';
 import { getVerseEnglish } from '../lib/verse-english.js';
 import { isStrongs } from '../lib/word.js';
 import { buildMap, changeMap } from './build-map.js';
@@ -16,6 +25,15 @@ import MapNode from './map-node';
 import styles from './styles.module.scss';
 
 /** The open verses and words, as nodes joined by lines. */
+// Where a verse is in the Bible and its book, to find passages.
+const BOOKS = getBookSpans();
+const places = {
+	getPosition: getReferencePosition,
+	getReference: getReferenceAt,
+	getBook: ( position ) =>
+		BOOKS.find( ( { start, end } ) => position >= start && position < end ),
+};
+
 export default function VerseMap( {
 	data,
 	opened,
@@ -29,7 +47,7 @@ export default function VerseMap( {
 	// The map since it was changed, or null if it hasn't been: { opened, nodes,
 	// edges, from, latest, openedFrom }, where opened is as getVerseMap takes
 	// it, from is the id of the node that was opened or closed, latest is the id
-	// of the node to scroll to, and openedFrom is the list it was made from.
+	// of the node to go to, and openedFrom is the list it was made from.
 	const [ view, setView ] = useState( null );
 	// The flat map, when it's showing.
 	const flatRef = useRef( null );
@@ -45,6 +63,8 @@ export default function VerseMap( {
 				getWordVerses( data.text, strongs )
 			),
 			getNearby: ( reference ) => getNearby( reference, context ),
+			// Each passage's verses as one node.
+			getPassages: ( map ) => groupVerseMap( map, context, places ),
 		} ),
 		[ data, context ]
 	);
@@ -141,12 +161,11 @@ export default function VerseMap( {
 		);
 	}
 
-	const renderNode = ( node, nodeRef = null ) => (
+	const renderNode = ( node ) => (
 		<MapNode
 			key={ node.id }
 			node={ node }
 			entry={ data.dictionary[ node.strongs ] }
-			nodeRef={ nodeRef }
 			onClick={ () => onClickNode( node ) }
 			onMore={ () => onMore( node ) }
 		/>

@@ -1,19 +1,18 @@
 // External
 import PropTypes from 'prop-types';
-import { useImperativeHandle, useRef } from 'react';
+import { useImperativeHandle, useMemo, useRef } from 'react';
 
 // Internal
 import { arrange } from './build-map.js';
 import MapLines from './map-lines';
 import { getRoom } from './node-looks.js';
 import { useMapMotion } from './use-map-motion.js';
+import { useMapView } from './use-map-view.js';
 import { useNodeDrag } from './use-node-drag.js';
 import styles from './styles.module.scss';
 
 // Room around the edge of the map.
 const MARGIN = 40;
-// The least a drawing is shrunk before it scrolls, so that it can be read.
-const MIN_SCALE = 0.65;
 
 // The area to draw.
 const getBounds = ( nodes ) => {
@@ -35,29 +34,28 @@ const getBounds = ( nodes ) => {
 };
 
 /**
- * The verse map in two dimensions.
+ * The verse map in two dimensions, which can be moved by dragging it and zoomed
+ * by scrolling.
  *
  * @param {Object}   props
  * @param {Object}   props.ref        Given { beforeChange }, to call just before
  *                                    changing the map so that it's animated.
  * @param {Object}   props.map        { nodes, edges, from, latest }.
- * @param {Function} props.renderNode Renders a node, given it and a ref for it.
+ * @param {Function} props.renderNode Renders a node, given it.
  * @param {Function} props.onMove     Called with the nodes in their new places
  *                                    when one's been dragged.
  */
 export default function FlatMap( { ref, map, renderNode, onMove } ) {
-	const latestRef = useRef( null );
 	const svgRef = useRef( null );
 	const leaversRef = useRef( null );
 	const { beforeChange, drawNodes } = useMapMotion( {
 		svgRef,
 		leaversRef,
-		latestRef,
 		map,
 	} );
 	useImperativeHandle( ref, () => ( { beforeChange } ), [ beforeChange ] );
 
-	const dragProps = useNodeDrag( {
+	const nodeDrag = useNodeDrag( {
 		svgRef,
 		map,
 		drawNodes,
@@ -81,30 +79,34 @@ export default function FlatMap( { ref, map, renderNode, onMove } ) {
 		},
 	} );
 
-	const { left, top, width, height } = getBounds( map.nodes );
+	const bounds = useMemo( () => getBounds( map.nodes ), [ map ] );
+	const viewProps = useMapView( { svgRef, map, bounds, nodeDrag } );
+	// Kept, so that moving the map doesn't render it all again.
+	const drawing = useMemo(
+		() => (
+			<>
+				<MapLines edges={ map.edges } />
+				{ map.nodes.map( ( node ) => renderNode( node ) ) }
+			</>
+		),
+		[ map, renderNode ]
+	);
 	return (
 		<div className={ styles.canvas }>
 			<svg
 				ref={ svgRef }
-				{ ...dragProps }
-				viewBox={ `${ left } ${ top } ${ width } ${ height }` }
-				style={ {
-					minHeight: height * MIN_SCALE,
-					minWidth: width * MIN_SCALE,
-				} }
+				{ ...viewProps }
+				role="group"
+				aria-label="Map in 2D. Arrow keys move it, plus and minus zoom."
+				// It's moved with the keyboard.
+				tabIndex={ 0 }
 			>
 				<g
 					ref={ leaversRef }
 					className={ styles.leavers }
 					aria-hidden="true"
 				/>
-				<MapLines edges={ map.edges } />
-				{ map.nodes.map( ( node ) =>
-					renderNode(
-						node,
-						node.id === map.latest ? latestRef : null
-					)
-				) }
+				{ drawing }
 			</svg>
 		</div>
 	);

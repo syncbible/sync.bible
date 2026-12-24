@@ -1,7 +1,9 @@
 // An Euler diagram of the open words: a circle for each word's verses, as big
 // as how many verses it has, placed so circles share about as much area as
 // their sets share verses, with a dot for each verse in the area of the sets
-// it's in. A passage's dots are together, apart from other passages'.
+// it's in. A passage's dots are together, apart from other passages'. Circles
+// are bigger than that when their verses wouldn't fit otherwise.
+import { makeRoom } from './venn-fit.js';
 
 // How many steps to move the circles towards where they should be.
 const STEPS = 3000;
@@ -176,8 +178,42 @@ export function getRegions( sets ) {
 	);
 }
 
+// Goes over a grid of triangles to put dots on, with the circles each point is
+// in, and whether it's too near an edge. Total is how many dots there are.
+const walkGrid = ( circles, total, onPoint ) => {
+	// Room around the circles for dots that don't fit.
+	const pad = Math.sqrt( total ) * DOT_SPACE + DOT_SPACE;
+	const left = Math.min( ...circles.map( ( { x, r } ) => x - r ) ) - pad;
+	const right = Math.max( ...circles.map( ( { x, r } ) => x + r ) ) + pad;
+	const top = Math.min( ...circles.map( ( { y, r } ) => y - r ) ) - pad;
+	const bottom = Math.max( ...circles.map( ( { y, r } ) => y + r ) ) + pad;
+	const rowSpace = ( DOT_SPACE * Math.sqrt( 3 ) ) / 2;
+	const inside = [];
+	for ( let row = 0, y = top; y <= bottom; row++, y += rowSpace ) {
+		for (
+			let column = 0, x = left + ( row % 2 ? DOT_SPACE / 2 : 0 );
+			x <= right;
+			column++, x += DOT_SPACE
+		) {
+			inside.length = 0;
+			let isNearEdge = false;
+			for ( let index = 0; index < circles.length; index++ ) {
+				const { x: middleX, y: middleY, r } = circles[ index ];
+				const distance = ( x - middleX ) ** 2 + ( y - middleY ) ** 2;
+				if ( distance < Math.max( r - EDGE, 0 ) ** 2 ) {
+					inside.push( index );
+				} else if ( distance <= ( r + EDGE ) ** 2 ) {
+					isNearEdge = true;
+				}
+			}
+			onPoint( x, y, row, column, inside, isNearEdge );
+		}
+	}
+};
+
 /**
- * Where each set's circle goes, with the middle of them all at 0, 0.
+ * Where each set's circle goes, with the middle of them all at 0, 0. Its area
+ * is how many verses it has, or more if they need it to all fit.
  *
  * @param {Array} sets { positions } for each.
  * @return {Array} { x, y, r } for each, in the same order.
@@ -279,23 +315,45 @@ export function placeCircles( sets ) {
 			point.y += moves[ index ].y * rate;
 		} );
 	}
-	const left = Math.min(
-		...points.map( ( { x }, index ) => x - radii[ index ] )
+	const regions = getRegions( sets );
+	const total = regions.reduce(
+		( sum, { positions } ) => sum + positions.length,
+		0
 	);
-	const right = Math.max(
-		...points.map( ( { x }, index ) => x + radii[ index ] )
+	const circles = makeRoom(
+		points.map( ( point, index ) => ( { ...point, r: radii[ index ] } ) ),
+		regions,
+		{
+			dotArea: ( DOT_SPACE ** 2 * Math.sqrt( 3 ) ) / 2,
+			edge: EDGE,
+			getRooms: ( candidate ) => {
+				const rooms = new Array( 1 << sets.length ).fill( 0 );
+				walkGrid(
+					candidate,
+					total,
+					( x, y, row, column, inside, isNearEdge ) => {
+						if ( ! isNearEdge ) {
+							let mask = 0;
+							inside.forEach(
+								( index ) => ( mask |= 1 << index )
+							);
+							rooms[ mask ]++;
+						}
+					}
+				);
+				return rooms;
+			},
+		}
 	);
-	const top = Math.min(
-		...points.map( ( { y }, index ) => y - radii[ index ] )
-	);
-	const bottom = Math.max(
-		...points.map( ( { y }, index ) => y + radii[ index ] )
-	);
+	const left = Math.min( ...circles.map( ( { x, r } ) => x - r ) );
+	const right = Math.max( ...circles.map( ( { x, r } ) => x + r ) );
+	const top = Math.min( ...circles.map( ( { y, r } ) => y - r ) );
+	const bottom = Math.max( ...circles.map( ( { y, r } ) => y + r ) );
 	// Adding 0 makes -0 into 0.
-	return points.map( ( { x, y }, index ) => ( {
+	return circles.map( ( { x, y, r } ) => ( {
 		x: x - ( left + right ) / 2 + 0,
 		y: y - ( top + bottom ) / 2 + 0,
-		r: radii[ index ],
+		r,
 	} ) );
 }
 
@@ -319,44 +377,20 @@ export function placeDots( circles, regions, getRuns = toAlone ) {
 		( sum, { positions } ) => sum + positions.length,
 		0
 	);
-	// Room around the circles for dots that don't fit.
-	const pad = Math.sqrt( total ) * DOT_SPACE + DOT_SPACE;
-	const left = Math.min( ...circles.map( ( { x, r } ) => x - r ) ) - pad;
-	const right = Math.max( ...circles.map( ( { x, r } ) => x + r ) ) + pad;
-	const top = Math.min( ...circles.map( ( { y, r } ) => y - r ) ) - pad;
-	const bottom = Math.max( ...circles.map( ( { y, r } ) => y + r ) ) + pad;
-	// A grid of triangles, with each point's area, or none if it's near an
-	// edge.
+	// With each point's area, or none if it's near an edge.
 	const points = [];
-	const rowSpace = ( DOT_SPACE * Math.sqrt( 3 ) ) / 2;
 	const grid = new Map();
-	for ( let row = 0, y = top; y <= bottom; row++, y += rowSpace ) {
-		for (
-			let column = 0, x = left + ( row % 2 ? DOT_SPACE / 2 : 0 );
-			x <= right;
-			column++, x += DOT_SPACE
-		) {
-			const inside = [];
-			let isNearEdge = false;
-			circles.forEach( ( circle, index ) => {
-				const distance = getDistance( { x, y }, circle );
-				if ( distance < circle.r - EDGE ) {
-					inside.push( index );
-				} else if ( distance <= circle.r + EDGE ) {
-					isNearEdge = true;
-				}
-			} );
-			const point = {
-				x,
-				y,
-				row,
-				column,
-				key: isNearEdge ? null : inside.join( ',' ),
-			};
-			points.push( point );
-			grid.set( `${ row },${ column }`, point );
-		}
-	}
+	walkGrid( circles, total, ( x, y, row, column, inside, isNearEdge ) => {
+		const point = {
+			x,
+			y,
+			row,
+			column,
+			key: isNearEdge ? null : inside.join( ',' ),
+		};
+		points.push( point );
+		grid.set( `${ row },${ column }`, point );
+	} );
 	// The six points around one. Odd rows are half a space to the right.
 	const getNeighbours = ( { row, column } ) => {
 		const shift = row % 2 ? 0 : -1;
@@ -525,16 +559,34 @@ export function placeDots( circles, regions, getRuns = toAlone ) {
 		}
 	} );
 	// Then those that didn't fit: in their area if a closer look finds room
-	// the grid missed, or else on the nearest points left.
+	// the grid missed, or else in their own circles, or on the nearest points
+	// left.
 	short.forEach( ( { sets, positions: all, centre } ) => {
 		const positions = all.filter(
 			( position ) => ! takeCloser( position, sets )
 		);
+		if ( ! positions.length ) {
+			return;
+		}
+		// How wrong a point is: outside its own circles is worse than inside
+		// others as well.
+		const getCost = ( point ) =>
+			circles.reduce( ( cost, circle, index ) => {
+				const isInside = getDistance( point, circle ) < circle.r;
+				if ( sets.includes( index ) ) {
+					return isInside ? cost : cost + circles.length;
+				}
+				return isInside ? cost + 1 : cost;
+			}, 0 );
 		const nearest = points
 			.filter( ( point ) => ! used.has( point ) )
-			.sort(
-				( a, b ) => getDistance( a, centre ) - getDistance( b, centre )
-			);
+			.map( ( point ) => ( {
+				point,
+				cost: getCost( point ),
+				distance: getDistance( point, centre ),
+			} ) )
+			.sort( ( a, b ) => a.cost - b.cost || a.distance - b.distance )
+			.map( ( { point } ) => point );
 		positions.forEach( ( position, index ) =>
 			take( position, nearest[ index ] )
 		);
@@ -567,3 +619,105 @@ export const groupDots = ( dots, regions, getRuns = toAlone ) =>
 			};
 		} )
 	);
+
+// The Venn view can also be a grid, so the names of the passages can be read.
+
+/**
+ * Every way some words can meet, in an order where each changes from the one
+ * before by one word, so each word's ways are together: all of the first
+ * word's, the second's in no more than two runs, and so on.
+ *
+ * @param {Array} words Indexes of the words.
+ * @return {Array} Lists of indexes.
+ */
+const getOrder = ( words ) =>
+	Array.from( { length: 2 ** words.length }, ( item, index ) => {
+		const code = index ^ ( index >> 1 );
+		return words.filter(
+			( word, place ) => code & ( 1 << ( words.length - 1 - place ) )
+		);
+	} );
+
+// The runs of places next to each other where a word is.
+const getBandRuns = ( ways, word ) => {
+	const runs = [];
+	ways.forEach( ( way, index ) => {
+		if ( ! way.includes( word ) ) {
+			return;
+		}
+		const last = runs[ runs.length - 1 ];
+		if ( last && last[ 1 ] === index ) {
+			last[ 1 ] = index + 1;
+		} else {
+			runs.push( [ index, index + 1 ] );
+		}
+	} );
+	return runs;
+};
+
+/**
+ * Where everything goes in the grid. The first, third and other odd words are
+ * across, as bands of columns, and the others down, as bands of rows. Up to
+ * two words each way, each word is one band; past that, a word can be more
+ * than one.
+ *
+ * @param {Array} sets { positions } for each word.
+ * @return {Object} { columns, rows, cells, bands }: the words each column and
+ *                  row is for; a cell for each way the words meet that has
+ *                  verses, { column, row, sets, positions }; and the bands
+ *                  that make up each word, { set, columns, rows }, from the
+ *                  first to after the last.
+ */
+export function getVennGrid( sets ) {
+	const regions = getRegions( sets );
+	const across = sets
+		.map( ( set, index ) => index )
+		.filter( ( index ) => index % 2 === 0 );
+	const down = sets
+		.map( ( set, index ) => index )
+		.filter( ( index ) => index % 2 === 1 );
+	const key = ( words ) => words.join( ',' );
+	// Only the ways that have verses.
+	const getWays = ( words ) => {
+		const used = new Set(
+			regions.map( ( region ) =>
+				key(
+					region.sets.filter( ( index ) => words.includes( index ) )
+				)
+			)
+		);
+		return getOrder( words ).filter( ( way ) => used.has( key( way ) ) );
+	};
+	const columns = getWays( across );
+	const rows = getWays( down );
+	const columnOf = new Map(
+		columns.map( ( way, index ) => [ key( way ), index ] )
+	);
+	const rowOf = new Map(
+		rows.map( ( way, index ) => [ key( way ), index ] )
+	);
+	const cells = regions.map( ( region ) => ( {
+		column: columnOf.get(
+			key( region.sets.filter( ( index ) => across.includes( index ) ) )
+		),
+		row: rowOf.get(
+			key( region.sets.filter( ( index ) => down.includes( index ) ) )
+		),
+		sets: region.sets,
+		positions: region.positions,
+	} ) );
+	const bands = sets.flatMap( ( set, index ) =>
+		across.includes( index )
+			? getBandRuns( columns, index ).map( ( run ) => ( {
+					set: index,
+					columns: run,
+					rows: [ 0, rows.length ],
+			  } ) )
+			: getBandRuns( rows, index ).map( ( run ) => ( {
+					set: index,
+					columns: [ 0, columns.length ],
+					rows: run,
+			  } ) )
+	);
+	return { columns, rows, cells, bands };
+}

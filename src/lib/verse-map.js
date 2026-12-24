@@ -1,4 +1,5 @@
 import bible from '../data/bible.js';
+import { getPassageRuns, widen } from './passages.js';
 import { getReferenceFromString } from './reference.js';
 import { isStrongs } from './word.js';
 
@@ -216,6 +217,135 @@ export function getVerseMap( {
 		node.left = verses.filter(
 			( reference ) => ! nodes.has( getVerseId( reference ) )
 		).length;
+	} );
+	return { nodes: [ ...nodes.values() ], edges: [ ...edges.values() ] };
+}
+
+/**
+ * The map with each passage's verses as one node: verses whose contexts touch,
+ * within a book, are one passage. A verse in an open verse's passage goes with
+ * the nearest open verse, which keeps its node; otherwise the passage is a node
+ * of its own, by its middle verse, which is what opening it opens. With no
+ * context, the map is as it was.
+ *
+ * @param {Object} map     { nodes, edges }, as getVerseMap gives them.
+ * @param {number} context How many verses either side count.
+ * @param {Object} bible   getBook, as in widen, with getPosition and
+ *                         getReference to go from a verse to where it is and
+ *                         back.
+ * @return {Object} { nodes, edges }, where each verse node has a range: the
+ *                  first and last verses of its passage. Its edges are one
+ *                  to each word, as near as the nearest, counting how often
+ *                  the word is in each of its verses.
+ */
+export function groupVerseMap( map, context, bible ) {
+	if ( ! context ) {
+		return map;
+	}
+	const verses = map.nodes.filter( ( { reference } ) => reference );
+	const positionOf = new Map(
+		verses.map( ( node ) => [
+			node.id,
+			bible.getPosition( node.reference ),
+		] )
+	);
+	const runs = getPassageRuns(
+		widen(
+			[ ...positionOf.values() ].sort( ( a, b ) => a - b ),
+			context,
+			bible
+		),
+		bible
+	);
+	const getRun = ( position ) =>
+		runs.find( ( { start, end } ) => position >= start && position < end );
+	// Which node each verse goes with, and the verses each one has.
+	const groupOf = new Map();
+	const members = new Map();
+	const join = ( id, groupId ) => {
+		groupOf.set( id, groupId );
+		if ( ! members.has( groupId ) ) {
+			members.set( groupId, [] );
+		}
+		members.get( groupId ).push( positionOf.get( id ) );
+	};
+	verses
+		.filter( ( { isOpen } ) => isOpen )
+		.forEach( ( { id } ) => join( id, id ) );
+	verses
+		.filter( ( { isOpen } ) => ! isOpen )
+		.forEach( ( { id } ) => {
+			const position = positionOf.get( id );
+			const run = getRun( position );
+			const open = verses
+				.filter(
+					( other ) =>
+						other.isOpen &&
+						getRun( positionOf.get( other.id ) ) === run
+				)
+				.sort(
+					( a, b ) =>
+						Math.abs( positionOf.get( a.id ) - position ) -
+						Math.abs( positionOf.get( b.id ) - position )
+				)[ 0 ];
+			if ( open ) {
+				join( id, open.id );
+				return;
+			}
+			const middle = Math.floor( ( run.start + run.end - 1 ) / 2 );
+			join( id, getVerseId( bible.getReference( middle ) ) );
+		} );
+
+	const nodes = new Map();
+	map.nodes.forEach( ( node ) => {
+		if ( ! node.reference ) {
+			nodes.set( node.id, node );
+			return;
+		}
+		const groupId = groupOf.get( node.id );
+		if ( nodes.has( groupId ) ) {
+			return;
+		}
+		const covered = widen(
+			members.get( groupId ).sort( ( a, b ) => a - b ),
+			context,
+			bible
+		);
+		const range = {
+			first: bible.getReference( covered[ 0 ] ),
+			last: bible.getReference( covered[ covered.length - 1 ] ),
+		};
+		nodes.set(
+			groupId,
+			node.isOpen
+				? { ...node, range }
+				: {
+						id: groupId,
+						reference: bible.getReference(
+							Math.floor(
+								( covered[ 0 ] +
+									covered[ covered.length - 1 ] ) /
+									2
+							)
+						),
+						isOpen: false,
+						range,
+				  }
+		);
+	} );
+
+	// One edge from a word to each node, as near as the nearest, counting the
+	// verses the word is in.
+	const edges = new Map();
+	map.edges.forEach( ( edge ) => {
+		const verse = groupOf.get( edge.verse ) ?? edge.verse;
+		const key = `${ edge.word } ${ verse }`;
+		const found = edges.get( key );
+		if ( ! found || edge.distance < found.distance ) {
+			edges.set( key, { ...edge, verse } );
+		} else if ( edge.distance === 0 && found.distance === 0 ) {
+			found.count += edge.count;
+		}
 	} );
 	return { nodes: [ ...nodes.values() ], edges: [ ...edges.values() ] };
 }

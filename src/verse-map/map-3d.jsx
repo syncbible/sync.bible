@@ -14,6 +14,12 @@ import {
 	turn,
 } from '../lib/map-3d.js';
 import { getFollowers } from '../lib/map-layout.js';
+import {
+	getWheelZoom,
+	KEY_ZOOMS,
+	MAX_ZOOM,
+	MIN_ZOOM,
+} from '../lib/map-view.js';
 import { mixNumbers } from '../lib/word-tree-motion.js';
 import { animate, elementsById } from '../word-tree/use-tree-motion.js';
 import { startLiveDrag, THRESHOLD } from './live-drag.js';
@@ -24,13 +30,6 @@ import styles from './styles.module.scss';
 
 // A little to one side, so that it doesn't look flat.
 const START = { yaw: -0.5, pitch: 0.35, zoom: 1 };
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 8;
-// How much each pixel scrolled enlarges the map, and each key press.
-const WHEEL_SPEED = 0.0015;
-// Browsers send much smaller amounts when it's a pinch on a trackpad.
-const PINCH_SPEED = 0.01;
-const KEY_ZOOM = 1.2;
 // How far an arrow key turns the map, as if it was dragged that many pixels.
 const KEY_TURN = 30;
 // Labels don't get as large or small as the map does, so that they can be read
@@ -46,7 +45,6 @@ const KEY_TURNS = {
 	ArrowUp: [ 0, -KEY_TURN ],
 	ArrowDown: [ 0, KEY_TURN ],
 };
-const KEY_ZOOMS = { '+': KEY_ZOOM, '=': KEY_ZOOM, '-': 1 / KEY_ZOOM };
 
 const getVisibility = ( depth ) =>
 	FAINTEST + ( 1 - FAINTEST ) * clamp( ( depth + 1 ) / 1.6, 0, 1 );
@@ -277,10 +275,7 @@ export default function Map3d( { map, renderNode } ) {
 		// React's own can't stop the page from zooming.
 		const onWheel = ( event ) => {
 			event.preventDefault();
-			// Some mice count in lines rather than pixels.
-			const pixels = event.deltaY * ( event.deltaMode ? 16 : 1 );
-			const speed = event.ctrlKey ? PINCH_SPEED : WHEEL_SPEED;
-			zoomBy( Math.exp( -pixels * speed ) );
+			zoomBy( getWheelZoom( event ) );
 		};
 		canvas.addEventListener( 'wheel', onWheel, { passive: false } );
 		return () => {

@@ -134,7 +134,7 @@ MoreButton.propTypes = {
 };
 
 // A word, a verse, or a note that there's nothing more to show.
-export default function MapNode( { node, entry, nodeRef, onClick, onMore } ) {
+export default function MapNode( { node, entry, onClick, onMore } ) {
 	const { type, label, strongs, isOpen, left, isAbove, x, y } = node;
 	const transform = `translate(${ x },${ y })`;
 	const drawing =
@@ -161,7 +161,7 @@ export default function MapNode( { node, entry, nodeRef, onClick, onMore } ) {
 		);
 	}
 	return (
-		<g ref={ nodeRef } data-node={ node.id } transform={ transform }>
+		<g data-node={ node.id } transform={ transform }>
 			<g
 				className={ styles.node }
 				role="button"
@@ -190,7 +190,6 @@ MapNode.propTypes = {
 		y: PropTypes.number.isRequired,
 	} ).isRequired,
 	entry: PropTypes.object,
-	nodeRef: PropTypes.object,
 	onClick: PropTypes.func.isRequired,
 	onMore: PropTypes.func.isRequired,
 };

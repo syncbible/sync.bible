@@ -5,7 +5,11 @@ import { useMemo, useRef } from 'react';
 
 // Internal
 import { getAngle, getCurve, getPoint } from '../lib/circle.js';
-import { getReferenceAt, getVerseName } from '../lib/cross-reference-map.js';
+import {
+	getArcEnds,
+	getReferenceAt,
+	getVerseName,
+} from '../lib/cross-reference-map.js';
 import { getLinkColor, toCssColor } from '../lib/link-color.js';
 import Books from './books.jsx';
 import CircleBooks from './circle-books.jsx';
@@ -19,6 +23,8 @@ const MIN_RISE = 14;
 // Half the widest name, to keep it within the page, and for two of them.
 const NAME_SPACE = 90;
 const PAIR_SPACE = 170;
+// Half the width of a letter in a name, for the longest ones.
+const LETTER_SPACE = 4.8;
 // From a verse to its name, when it's not on an arc.
 const NAME_RISE = 14;
 // More arcs than this fade further when others are picked out.
@@ -103,6 +109,7 @@ export default function Arcs( {
 	isOver = false,
 	top = TOP,
 	getSearchWith,
+	getSearchWithWord,
 	nameLink,
 	active,
 	setActive,
@@ -138,7 +145,10 @@ export default function Arcs( {
 	// The name of what's active, and where it goes.
 	const getActiveName = () => {
 		const found = layout.arcs.filter( isActive );
-		if ( active.arc || ( found.length === 1 && ! isOwnActive ) ) {
+		if (
+			active.arc ||
+			( found.length === 1 && ! isOwnActive && ! active.isDot )
+		) {
 			const [ arc ] = found;
 			const isPair = active.arc && positions.length > 1;
 			if ( ! arc ) {
@@ -151,10 +161,16 @@ export default function Arcs( {
 				: toName;
 			// With the word that makes it, if a word does.
 			const isWord = arc.strongs && nameLink;
+			const text = isWord
+				? nameLink( verseName, arc.strongs )
+				: verseName;
 			return {
 				...arc.name,
-				space: isPair || isWord ? PAIR_SPACE : NAME_SPACE,
-				text: isWord ? nameLink( verseName, arc.strongs ) : verseName,
+				space: Math.max(
+					isPair || isWord ? PAIR_SPACE : NAME_SPACE,
+					text.length * LETTER_SPACE
+				),
+				text,
 			};
 		}
 		const { x, y } = layout.toPoint( active.position );
@@ -162,7 +178,14 @@ export default function Arcs( {
 			x,
 			y: y - NAME_RISE,
 			space: NAME_SPACE,
-			text: getName( active.position ),
+			// A passage in the list is named by its verses, and a dot by the
+			// one that clicking it adds.
+			text:
+				( ! active.isDot &&
+					listed.find(
+						( { position } ) => position === active.position
+					)?.name ) ||
+				getName( active.position ),
 		};
 	};
 	// A word's arcs are named in the list, and the word lines name their own.
@@ -171,10 +194,11 @@ export default function Arcs( {
 		( active?.arc || active?.position !== undefined ) &&
 		getActiveName();
 
-	// A word's arc adds the word, and others add the verse they go to.
+	// An arc that words make adds the next of them that isn't open, and others
+	// add the verse they go to.
 	const getArcHref = ( arc ) => {
-		if ( arc.href ) {
-			return arc.href;
+		if ( arc.words ) {
+			return arc.next && getSearchWithWord( arc.next );
 		}
 		return positions.includes( arc.to )
 			? undefined
@@ -215,9 +239,60 @@ export default function Arcs( {
 		>
 			<path className={ styles.target } d={ arc.path } />
 			<path className={ styles.line } d={ arc.path } />
+		</a>
+	);
+
+	// Where arcs end, which adds the verse there whatever made the arc.
+	const renderEnd = ( arc ) => (
+		<a
+			key={ arc.to }
+			href={ getSearchWith( getReferenceAt( arc.to ) ) }
+			className={ classnames(
+				styles.arc,
+				styles.end,
+				active && ! isActive( arc ) && styles.faded
+			) }
+			style={ {
+				'--link':
+					arc.color || toCssColor( getLinkColor( arc.from, arc.to ) ),
+			} }
+			tabIndex={ -1 }
+			onPointerEnter={ ( event ) =>
+				event.pointerType === 'mouse' &&
+				setActive( { position: arc.to, isDot: true } )
+			}
+			onPointerLeave={ ( event ) =>
+				event.pointerType === 'mouse' && setActive( null )
+			}
+			onClick={ ( event ) => {
+				// The first tap on a touch screen names it.
+				if ( ! active?.isDot || active.position !== arc.to ) {
+					event.preventDefault();
+					setActive( { position: arc.to, isDot: true } );
+				} else {
+					onGo( event );
+				}
+			} }
+		>
+			<circle
+				className={ styles.endTarget }
+				cx={ arc.end.x }
+				cy={ arc.end.y }
+				r={ 7 }
+			/>
 			<circle cx={ arc.end.x } cy={ arc.end.y } r={ 4 } />
 		</a>
 	);
+
+	// What's active on top of the rest.
+	const getDrawn = () =>
+		active
+			? [
+					...layout.arcs.filter( ( arc ) => ! isActive( arc ) ),
+					...layout.arcs.filter( isActive ),
+			  ]
+			: layout.arcs;
+	const drawn = layout ? getDrawn() : [];
 
 	return (
 		<svg
@@ -245,25 +320,18 @@ export default function Arcs( {
 							own={ positions }
 						/>
 					) }
-					{ /* What's active on top of the rest. */ }
-					{ ( active
-						? [
-								...layout.arcs.filter(
-									( arc ) => ! isActive( arc )
-								),
-								...layout.arcs.filter( isActive ),
-						  ]
-						: layout.arcs
-					).map( renderArc ) }
+					{ drawn.map( renderArc ) }
+					{ getArcEnds( drawn, [ ...positions, ...meetings ] ).map(
+						renderEnd
+					) }
 					{ meetings
 						.filter(
 							( position ) => ! positions.includes( position )
 						)
 						.map( ( position ) => {
 							const { x, y } = layout.toPoint( position );
-							const { reference } = listed.find(
-								( verse ) => verse.position === position
-							);
+							// Not from the list, which may group it into a passage.
+							const reference = getReferenceAt( position );
 							return (
 								<a
 									key={ position }
@@ -333,7 +401,8 @@ export default function Arcs( {
 Arcs.propTypes = {
 	// As getVerseLinks gives them, each with a colour if it isn't by how far
 	// apart its verses are, and a width if it isn't 2. A link to a passage has
-	// its name as its label, and the words that make it.
+	// its name as its label, the words that make it, the one it's named with
+	// as strongs, and the one that clicking it adds as next, if any.
 	arcs: PropTypes.array.isRequired,
 	listed: PropTypes.array.isRequired,
 	// Where the verses on the map are.
@@ -348,10 +417,12 @@ Arcs.propTypes = {
 	isCircle: PropTypes.bool.isRequired,
 	// Gives the address with another verse added.
 	getSearchWith: PropTypes.func.isRequired,
+	// Gives the address with a word added, if any arcs are made by words.
+	getSearchWithWord: PropTypes.func,
 	// Called with a verse's name and a word's Strong's number, for the name
 	// of an arc a word makes.
 	nameLink: PropTypes.func,
-	// { arc }, { position } or { strongs }.
+	// { arc }, { position }, with isDot if it's from its dot, or { strongs }.
 	active: PropTypes.object,
 	setActive: PropTypes.func.isRequired,
 	// Called with the click on a link that adds a verse.

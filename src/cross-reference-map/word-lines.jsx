@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 // Internal
 import { getAngle, getPoint } from '../lib/circle.js';
 import { getReferenceAt, getVerseName } from '../lib/cross-reference-map.js';
+import { getRangeName } from '../lib/passages.js';
 import { placeWords } from '../lib/word-map.js';
 import Books from './books.jsx';
 import CircleBooks from './circle-books.jsx';
@@ -29,6 +30,9 @@ const NAME_SPACE = 90;
 const WORD_NAME_SPACE = 170;
 const NAME_RISE = 14;
 
+// How wide a line to one verse is, and the widest a line to a passage gets.
+const LINE_WIDTH = 1.5;
+const MOST_WIDTH = 6;
 // The lines are fainter the more there are, so they don't become a blur.
 const getOpacity = ( count ) =>
 	Math.max( 0.12, Math.min( 0.75, 0.75 * Math.sqrt( 200 / count ) ) );
@@ -88,9 +92,10 @@ const getDistance = ( point, start, end ) => {
 const WordGroup = memo( function WordGroup( { lines, color } ) {
 	return (
 		<g style={ { '--link': color } }>
-			{ lines.map( ( { id, start, end } ) => (
+			{ lines.map( ( { id, start, end, width } ) => (
 				<line
 					key={ id }
+					style={ { '--width': width } }
 					x1={ start.x }
 					y1={ start.y }
 					x2={ end.x }
@@ -144,8 +149,18 @@ export default function WordLines( {
 			placeOf,
 			lines: lines.map( ( line ) => ( {
 				...line,
+				// The verses it's to: a passage, or just the one.
+				passage: {
+					start: line.start ?? line.position,
+					end: line.end ?? line.position + 1,
+				},
 				start: placeOf[ line.strongs ],
 				end: shape.toPoint( line.position ),
+				// Wider for more of a passage's verses.
+				width: Math.min(
+					LINE_WIDTH * Math.sqrt( line.count || 1 ),
+					MOST_WIDTH
+				),
 			} ) ),
 			positions: verses.map( ( { position } ) => position ),
 		};
@@ -166,7 +181,8 @@ export default function WordLines( {
 	const isActive = ( line ) =>
 		line.id === active?.line ||
 		line.strongs === active?.strongs ||
-		line.position === active?.position;
+		( active?.position >= line.passage.start &&
+			active?.position < line.passage.end );
 	const activeLines = active && layout ? layout.lines.filter( isActive ) : [];
 	const activeLine = activeLines.find( ( { id } ) => id === active?.line );
 	// Under the arcs, which name the verses.
@@ -193,10 +209,7 @@ export default function WordLines( {
 		return nearest;
 	};
 
-	const choose = ( position ) =>
-		onChoose(
-			verses.find( ( verse ) => verse.position === position ).reference
-		);
+	const choose = ( position ) => onChoose( getReferenceAt( position ) );
 
 	// Words and meetings have their own hovering.
 	const isOwnHover = ( event ) =>
@@ -204,7 +217,17 @@ export default function WordLines( {
 
 	const renderName = () => {
 		const { x, y } = layout.toPoint( namedPosition );
-		const verseName = getVerseName( getReferenceAt( namedPosition ) );
+		// A line to a passage is named by its verses.
+		const { start, end } = activeLine?.passage || {
+			start: namedPosition,
+			end: namedPosition + 1,
+		};
+		const first = getReferenceAt( start );
+		const verseName = getRangeName(
+			getVerseName( first ),
+			first,
+			getReferenceAt( end - 1 )
+		);
 		// A line is named with its word too.
 		const isWord = activeLine && nameLink;
 		const space = isWord ? WORD_NAME_SPACE : NAME_SPACE;
@@ -359,7 +382,10 @@ export default function WordLines( {
 						{ activeLines.map( ( line ) => (
 							<g
 								key={ line.id }
-								style={ { '--link': getColor( line.strongs ) } }
+								style={ {
+									'--link': getColor( line.strongs ),
+									'--width': line.width + 0.5,
+								} }
 							>
 								<line
 									x1={ line.start.x }

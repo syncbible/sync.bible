@@ -22,7 +22,8 @@ const SETTLING_TIME = 100;
  *                                     dragged, where they've all been moved to,
  *                                     the same kind of Map, and whether the
  *                                     others have moved out of the way.
- * @return {Object} Props for the drawing.
+ * @return {Object} Handlers for the drawing, and isDragging, which gives whether
+ *                  a node is being moved.
  */
 export function useNodeDrag( { svgRef, map, drawNodes, onDrop } ) {
 	// The drag under way: { id, pointerId, startX, startY }. Once it's gone far
@@ -115,6 +116,7 @@ export function useNodeDrag( { svgRef, map, drawNodes, onDrop } ) {
 	};
 
 	return {
+		isDragging: () => !! dragRef.current?.live,
 		onPointerDown,
 		onPointerMove,
 		onPointerUp,

@@ -20,16 +20,20 @@ import {
 	getPassageLinks,
 	getPassageRuns,
 	getRangeName,
+	groupWordLines,
+	groupWordVerses,
 	widen,
 } from '../lib/passages.js';
 import { getWordIndex } from '../lib/shared-words.js';
 import { getVerseId } from '../lib/verse-map.js';
 import { getVennSets } from '../lib/venn.js';
-import { getLinkName, getWordLines } from '../lib/word-map.js';
+import { getLinkName, getNextWord, getWordLines } from '../lib/word-map.js';
 import { isStrongs } from '../lib/word.js';
 import Arcs from './arcs.jsx';
 import VennDiagram from './venn-diagram.jsx';
+import VennGrid from './venn-grid.jsx';
 import styles from './styles.module.scss';
+import useSliderValue from './use-slider-value.js';
 import WordLines, { WORDS_TOP } from './word-lines.jsx';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
@@ -72,7 +76,12 @@ export default function ConnectionMap( {
 	getColor,
 	isCircle,
 	isVenn = false,
+	isRectangles = false,
 	controls,
+	sliders,
+	lists,
+	active,
+	setActive,
 	setCorner,
 	getHref,
 	onGo,
@@ -80,8 +89,6 @@ export default function ConnectionMap( {
 } ) {
 	const [ crossReferences, setCrossReferences ] = useState( null );
 	const [ error, setError ] = useState( null );
-	// What's hovered or focused: { arc }, { line }, { position } or { strongs }.
-	const [ active, setActive ] = useState( null );
 	// Over the arcs, for the open words.
 	const [ overlay, setOverlay ] = useState( null );
 	// The Venn view is only for the open words.
@@ -124,7 +131,10 @@ export default function ConnectionMap( {
 	}, [ hasReferences, crossReferences ] );
 
 	// Back and forward.
-	useEffect( () => setActive( null ), [ opened, links, context, strength ] );
+	useEffect(
+		() => setActive( null ),
+		[ setActive, opened, links, context, strength ]
+	);
 
 	const referenceLinks = useMemo(
 		() =>
@@ -151,21 +161,11 @@ export default function ConnectionMap( {
 				: [],
 		[ hasWords, positions, context, strength, bible ]
 	);
-	// As arcs, a list and the open verses' words that make them.
+	// As arcs and a list.
 	const shared = useMemo( () => {
 		const passages = passageLinks.flatMap(
 			( { source, passages: found } ) =>
 				found.map( ( passage ) => ( { ...passage, source } ) )
-		);
-		// The words, most to least, by how much they add to the links.
-		const weights = new Map();
-		passages.forEach( ( { connections } ) =>
-			connections.forEach( ( { sourceStrongs, weight } ) =>
-				weights.set(
-					sourceStrongs,
-					( weights.get( sourceStrongs ) || 0 ) + weight
-				)
-			)
 		);
 		const getWords = ( connections ) => [
 			...new Set(
@@ -173,12 +173,6 @@ export default function ConnectionMap( {
 			),
 		];
 		return {
-			words: [ ...weights.keys() ]
-				.sort( ( a, b ) => weights.get( b ) - weights.get( a ) )
-				.map( ( strongs ) => ( {
-					strongs,
-					count: bible.versesWith( strongs ).length,
-				} ) ),
 			// Weakest first, so the strongest are drawn on top.
 			arcs: passages
 				.map( ( passage ) => ( {
@@ -202,7 +196,7 @@ export default function ConnectionMap( {
 				words: getWords( passage.connections ).slice( 0, LISTED_WORDS ),
 			} ) ),
 		};
-	}, [ passageLinks, bible, getColor ] );
+	}, [ passageLinks, getColor ] );
 	// The open words are always linked to their verses: the switches are for
 	// the open verses.
 	const wordLines = useMemo(
@@ -210,16 +204,29 @@ export default function ConnectionMap( {
 		[ words, data ]
 	);
 
-	const arcs = useMemo(
-		() => [
+	// Each open word's lines, one to each passage it's in.
+	const passageLines = useMemo(
+		() => groupWordLines( wordLines.lines, context, bible ),
+		[ wordLines, context, bible ]
+	);
+
+	const arcs = useMemo( () => {
+		const openIds = opened.map( ( { id } ) => id );
+		return [
 			...referenceLinks.arcs.map( ( arc ) => ( {
 				...arc,
 				color: REFERENCE_COLOR,
 			} ) ),
-			...shared.arcs,
-		],
-		[ referenceLinks, shared ]
-	);
+			// Named with the word that clicking it adds, or if they're all
+			// open, the strongest.
+			...shared.arcs.map( ( arc ) => {
+				const next = getNextWord( arc.words, openIds );
+				return { ...arc, strongs: next || arc.words[ 0 ], next };
+			} ),
+		];
+	}, [ referenceLinks, shared, opened ] );
+	// The Venn view as circles, or as rectangles in a grid.
+	const VennShape = isRectangles ? VennGrid : VennDiagram;
 	// The passages among some verses, for the Venn view.
 	const getVennRuns = useCallback(
 		( positions ) => getPassageRuns( positions, bible ),
@@ -271,7 +278,17 @@ export default function ConnectionMap( {
 		referenceLinks.listed.forEach( ( verse ) => {
 			add( verse ).isReference = true;
 		} );
-		[ ...shared.listed, ...wordLines.verses ].forEach( ( verse ) => {
+		// The open words' verses, as passages when there's context.
+		const wordPassages = groupWordVerses(
+			wordLines.verses,
+			context,
+			bible
+		).map( ( passage ) => ( {
+			...passage,
+			reference: getReferenceAt( passage.position ),
+			name: context ? getRunName( passage ) : undefined,
+		} ) );
+		[ ...shared.listed, ...wordPassages ].forEach( ( verse ) => {
 			const found = add( verse );
 			verse.words.forEach( ( strongs ) => {
 				if ( ! found.words.includes( strongs ) ) {
@@ -282,7 +299,7 @@ export default function ConnectionMap( {
 		return [ ...verses.values() ].sort(
 			( a, b ) => a.position - b.position
 		);
-	}, [ referenceLinks, shared, wordLines ] );
+	}, [ referenceLinks, shared, wordLines, context, bible ] );
 
 	// Where two or more of the open words are used near each other.
 	const meetings = useMemo(
@@ -297,6 +314,10 @@ export default function ConnectionMap( {
 				...opened,
 				{ id: getVerseId( reference ), limit: FIRST_VERSES },
 			],
+		} );
+	const getSearchWithWord = ( strongs ) =>
+		getHref( {
+			opened: [ ...opened, { id: strongs, limit: FIRST_VERSES } ],
 		} );
 	const getSearchWithout = ( position ) =>
 		getHref( {
@@ -333,9 +354,15 @@ export default function ConnectionMap( {
 	const activeArc =
 		active?.arc && arcs.find( ( { id } ) => id === active.arc );
 	const activeLine =
-		active?.line &&
-		wordLines.lines.find( ( { id } ) => id === active.line );
+		active?.line && passageLines.find( ( { id } ) => id === active.line );
 
+	// The map changes once the slider stops moving. Each change replaces the
+	// last, so Back doesn't go through them all.
+	const [ shownStrength, onStrengthChange ] = useSliderValue(
+		strength,
+		( value ) => go( { strength: value }, null, true ),
+		isVenn
+	);
 	const slider = (
 		<label className={ styles.slider }>
 			At least
@@ -344,73 +371,20 @@ export default function ConnectionMap( {
 				min={ 1 }
 				max={ 100 }
 				step={ 1 }
-				value={ strength }
-				// Each step replaces the last, so Back doesn't go through them
-				// all.
-				onChange={ ( event ) =>
-					go( { strength: Number( event.target.value ) }, null, true )
-				}
+				value={ shownStrength }
+				onChange={ onStrengthChange }
 			/>
 			<span className={ styles.sliderValue }>
-				{ strength }% of the strongest
+				{ shownStrength }% of the strongest
 			</span>
 		</label>
-	);
-
-	// The open verses' words, which link them to the verses that share them.
-	// Clicking one adds it to the map, or takes it off if it's on it.
-	const wordKey = shared.words.length > 0 && (
-		<ul className={ styles.wordKey } aria-label="Words">
-			{ shared.words.map( ( { strongs, count: verses } ) => (
-				<li
-					key={ strongs }
-					className={ classnames(
-						active?.strongs === strongs && styles.active
-					) }
-					onPointerEnter={ () => setActive( { strongs } ) }
-					onPointerLeave={ () => setActive( null ) }
-				>
-					<a
-						href={ getHref( {
-							opened: words.includes( strongs )
-								? opened.filter( ( { id } ) => id !== strongs )
-								: [
-										...opened,
-										{ id: strongs, limit: FIRST_VERSES },
-								  ],
-						} ) }
-						title={
-							words.includes( strongs )
-								? 'Remove from the map'
-								: 'Add to the map'
-						}
-						onFocus={ () => setActive( { strongs } ) }
-						onBlur={ () => setActive( null ) }
-						onClick={ onGo }
-					>
-						<span
-							className={ styles.swatch }
-							style={ { '--link': getColor( strongs ) } }
-						/>
-						<span className={ styles.lemma }>
-							{ data.dictionary[ strongs ]?.lemma }
-						</span>
-						{ data.usualEnglish[ strongs ] }
-						<span className={ styles.number }>
-							{ strongs } · { verses.toLocaleString( 'en' ) }
-						</span>
-						{ words.includes( strongs ) && ' ✓' }
-					</a>
-				</li>
-			) ) }
-		</ul>
 	);
 
 	const isActiveVerse = ( position, inVerse ) =>
 		active?.position === position ||
 		activeArc?.from === position ||
 		activeArc?.to === position ||
-		activeLine?.position === position ||
+		( position >= activeLine?.start && position < activeLine?.end ) ||
 		inVerse.includes( active?.strongs );
 
 	const renderList = ( title, verses ) =>
@@ -483,29 +457,31 @@ export default function ConnectionMap( {
 
 	return (
 		<>
+			{ sliders &&
+				hasWords &&
+				references.length > 0 &&
+				createPortal( slider, sliders ) }
 			{ controls &&
 				createPortal(
 					<>
-						{ hasWords && references.length > 0 && slider }
 						{ count > 0 && (
 							<span className={ styles.count }>
 								{ count.toLocaleString( 'en' ) }{ ' ' }
-								{ count === 1 ? 'verse' : 'verses' }
+								{ /* The Venn view counts verses, and the list
+								passages if there's context. */ }
+								{ ! isVenn && context
+									? `passage${ count === 1 ? '' : 's' }`
+									: `verse${ count === 1 ? '' : 's' }` }
 							</span>
 						) }
 					</>,
 					controls
 				) }
-			{ message && (
-				<>
-					<p className={ styles.message }>{ message }</p>
-					{ wordKey }
-				</>
-			) }
+			{ message && <p className={ styles.message }>{ message }</p> }
 			{ count > 0 && isVenn && (
 				<div className={ styles.map }>
 					<div className={ styles.picture }>
-						<VennDiagram
+						<VennShape
 							sets={ vennSets }
 							getRuns={ getVennRuns }
 							getRunName={ getRunName }
@@ -519,17 +495,12 @@ export default function ConnectionMap( {
 				</div>
 			) }
 			{ count > 0 && ! isVenn && (
-				<div
-					className={ classnames(
-						styles.map,
-						isCircle && styles.circleMap
-					) }
-				>
+				<div className={ styles.map }>
 					<div className={ styles.picture }>
 						{ hasLines && (
 							<WordLines
 								words={ words }
-								lines={ wordLines.lines }
+								lines={ passageLines }
 								verses={ wordLines.verses }
 								dictionary={ data.dictionary }
 								nameLink={ nameLink }
@@ -562,6 +533,7 @@ export default function ConnectionMap( {
 							isOver={ hasLines }
 							top={ hasLines ? WORDS_TOP : undefined }
 							getSearchWith={ getSearchWith }
+							getSearchWithWord={ getSearchWithWord }
 							nameLink={ nameLink }
 							active={ active }
 							setActive={ setActive }
@@ -580,8 +552,18 @@ export default function ConnectionMap( {
 						) }
 						<div ref={ setCorner } className={ styles.corner } />
 					</div>
-					<div className={ styles.lists }>
-						{ wordKey }
+				</div>
+			) }
+			{ lists &&
+				count > 0 &&
+				! isVenn &&
+				createPortal(
+					<div
+						className={ classnames(
+							styles.lists,
+							styles.inSidebar
+						) }
+					>
 						{ renderList(
 							'Old Testament',
 							listed.filter(
@@ -594,9 +576,9 @@ export default function ConnectionMap( {
 								( verse ) => verse.position >= NEW_TESTAMENT
 							)
 						) }
-					</div>
-				</div>
-			) }
+					</div>,
+					lists
+				) }
 		</>
 	);
 }
@@ -620,8 +602,19 @@ ConnectionMap.propTypes = {
 	isCircle: PropTypes.bool.isRequired,
 	// Whether to draw an Euler diagram of the open words' verses instead.
 	isVenn: PropTypes.bool,
-	// Where in the header to put the slider and the count.
+	// Whether the Venn view is a grid of rectangles, which names every passage,
+	// rather than circles.
+	isRectangles: PropTypes.bool,
+	// Where in the header to put the count.
 	controls: PropTypes.object,
+	// Where among the switches to put the slider.
+	sliders: PropTypes.object,
+	// Where in the page's sidebar to put the verses it's linked to.
+	lists: PropTypes.object,
+	// What's hovered or focused, here or in the sidebar: { arc }, { line },
+	// { position } or { strongs }.
+	active: PropTypes.object,
+	setActive: PropTypes.func.isRequired,
 	// Called with where the page puts its switches, at the picture's bottom
 	// right.
 	setCorner: PropTypes.func,

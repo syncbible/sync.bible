@@ -25,13 +25,6 @@ const MOST_DOT = 6;
 // How far a passage's patch reaches past its dots, against the space between
 // them, so neighbouring dots' patches join.
 const PATCH_SHARE = 0.6;
-// About how wide a letter of a passage's name is, and how tall the name is,
-// to keep names apart.
-const LETTER_WIDTH = 6;
-const NAME_HEIGHT = 13;
-// The same for a circle's name.
-const CIRCLE_LETTER_WIDTH = 8.5;
-const CIRCLE_NAME_HEIGHT = 16;
 // From a passage's highest dot to its name.
 const NAME_GAP = 4;
 
@@ -39,7 +32,7 @@ const NAME_GAP = 4;
  * An Euler diagram of the open words: a circle for each word's verses, as big
  * as how many it has, overlapping about as much as they share, with a dot for
  * each verse. A passage's dots are together on a patch of their own, named
- * where there's room.
+ * when it's hovered.
  */
 export default function VennDiagram( {
 	sets,
@@ -114,77 +107,30 @@ export default function VennDiagram( {
 				points.push( { position, ...toPage( dots.get( position ) ) } );
 			}
 			const place = toPage( passage );
-			const name = getRunName( passage );
-			// Within the page.
-			const x = Math.max(
-				NAME_SPACE,
-				Math.min( place.x, size.width - NAME_SPACE )
-			);
-			const y = place.y - dot - NAME_GAP;
 			return {
 				...passage,
 				points,
-				name,
-				x,
-				y,
-				// Where its name is, to keep names apart.
-				box: {
-					left: x - ( name.length * LETTER_WIDTH ) / 2,
-					right: x + ( name.length * LETTER_WIDTH ) / 2,
-					top: y - NAME_HEIGHT,
-					bottom: y,
-				},
+				name: getRunName( passage ),
+				// Its name's place, within the page.
+				x: Math.max(
+					NAME_SPACE,
+					Math.min( place.x, size.width - NAME_SPACE )
+				),
+				y: place.y - dot - NAME_GAP,
 			};
 		} );
-		const shownCircles = circles.map( ( circle ) => ( {
-			...toPage( circle ),
-			r: circle.r * scale,
-			// Those in the bottom half are named below.
-			isNamedBelow: circle.y > top + height / 2,
-		} ) );
-		// The circles' names first, then passages' where there's room, longest
-		// first.
-		const taken = shownCircles.map(
-			( { x, y, r, isNamedBelow }, index ) => {
-				const half =
-					( sets[ index ].name.length * CIRCLE_LETTER_WIDTH ) / 2;
-				const baseline = isNamedBelow
-					? y + r + NAME_BELOW
-					: y - r - NAME_ABOVE;
-				return {
-					left: x - half,
-					right: x + half,
-					top: baseline - CIRCLE_NAME_HEIGHT,
-					bottom: baseline,
-				};
-			}
-		);
-		const named = new Set();
-		[ ...shown ]
-			.sort( ( a, b ) => b.end - b.start - ( a.end - a.start ) )
-			.forEach( ( passage ) => {
-				const { box } = passage;
-				if (
-					taken.every(
-						( other ) =>
-							box.right < other.left ||
-							box.left > other.right ||
-							box.bottom < other.top ||
-							box.top > other.bottom
-					)
-				) {
-					taken.push( box );
-					named.add( passage.start );
-				}
-			} );
 		return {
-			circles: shownCircles,
+			circles: circles.map( ( circle ) => ( {
+				...toPage( circle ),
+				r: circle.r * scale,
+				// Those in the bottom half are named below.
+				isNamedBelow: circle.y > top + height / 2,
+			} ) ),
 			passages: shown,
-			named,
 			dot,
 			patch: Math.max( DOT_SPACE * scale * PATCH_SHARE, dot + 2 ),
 		};
-	}, [ size, placed, getRunName, sets ] );
+	}, [ size, placed, getRunName ] );
 
 	const activePassage =
 		layout && layout.passages.find( ( { start } ) => start === active );
@@ -264,24 +210,6 @@ export default function VennDiagram( {
 					) }
 					{ layout.passages.map( ( passage ) =>
 						renderPassage( passage, styles.dot, layout.dot )
-					) }
-					{ layout.passages.map(
-						( { start, end, x, y, name } ) =>
-							layout.named.has( start ) &&
-							active !== start && (
-								<text
-									key={ start }
-									className={ styles.vennPassageName }
-									x={ x }
-									y={ y }
-									textAnchor="middle"
-								>
-									{ name }
-									{ isOnMap(
-										Math.floor( ( start + end - 1 ) / 2 )
-									) && ' ✓' }
-								</text>
-							)
 					) }
 					{ /* Each circle's name, over the dots: above it, or below
 					it in the bottom half. */ }

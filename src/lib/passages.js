@@ -430,3 +430,82 @@ export function getNearMeetings( lines, context, bible ) {
 		} )
 		.sort( ( a, b ) => a - b );
 }
+
+/**
+ * Each open word's lines to the verses it's in, one to each passage: verses
+ * whose contexts touch, within a book, are one passage. With no context, each
+ * verse is its own.
+ *
+ * @param {Array}  lines   From the open words to their verses, as
+ *                         getWordLines gives them.
+ * @param {number} context How many verses either side count.
+ * @param {Object} bible   As in scoreVerses: only getBook is needed.
+ * @return {Array} { id, strongs, start, end, position, count } for each, word
+ *                 by word in the order they come, where the passage is from
+ *                 start to before end, position is its middle verse, and count
+ *                 is how many of its verses the word is in.
+ */
+export function groupWordLines( lines, context, bible ) {
+	const byWord = new Map();
+	lines.forEach( ( { strongs, position } ) => {
+		if ( ! byWord.has( strongs ) ) {
+			byWord.set( strongs, [] );
+		}
+		byWord.get( strongs ).push( position );
+	} );
+	return [ ...byWord ].flatMap( ( [ strongs, positions ] ) => {
+		const sorted = [ ...new Set( positions ) ].sort( ( a, b ) => a - b );
+		const runs = context
+			? getPassageRuns( widen( sorted, context, bible ), bible )
+			: sorted.map( ( position ) => ( {
+					start: position,
+					end: position + 1,
+			  } ) );
+		return runs.map( ( { start, end } ) => ( {
+			id: `${ strongs }-${ start }`,
+			strongs,
+			start,
+			end,
+			position: Math.floor( ( start + end - 1 ) / 2 ),
+			count: sorted.filter(
+				( position ) => position >= start && position < end
+			).length,
+		} ) );
+	} );
+}
+
+/**
+ * The open words' verses as passages, as groupWordLines finds them but for all
+ * the words together, for the list of what's linked.
+ *
+ * @param {Array}  verses  { position, words } for each, in order, as
+ *                         getWordLines gives them.
+ * @param {number} context How many verses either side count.
+ * @param {Object} bible   As in scoreVerses: only getBook is needed.
+ * @return {Array} { start, end, position, words } for each passage, in order,
+ *                 where it's from start to before end, position is its middle
+ *                 verse, and words are those in any of its verses.
+ */
+export function groupWordVerses( verses, context, bible ) {
+	const positions = verses.map( ( { position } ) => position );
+	const runs = context
+		? getPassageRuns( widen( positions, context, bible ), bible )
+		: positions.map( ( position ) => ( {
+				start: position,
+				end: position + 1,
+		  } ) );
+	return runs.map( ( { start, end } ) => ( {
+		start,
+		end,
+		position: Math.floor( ( start + end - 1 ) / 2 ),
+		words: [
+			...new Set(
+				verses
+					.filter(
+						( { position } ) => position >= start && position < end
+					)
+					.flatMap( ( { words } ) => words )
+			),
+		],
+	} ) );
+}

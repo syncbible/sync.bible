@@ -383,6 +383,17 @@
 	}
 }
 
+// The dot where arcs end, which is easier to click than it looks.
+.end {
+	cursor: pointer;
+	pointer-events: auto;
+
+	.endTarget {
+		fill: transparent;
+		stroke: none;
+	}
+}
+
 // The lines from words to their verses.
 .wordLines {
 	pointer-events: none;
@@ -390,7 +401,7 @@
 	line {
 		stroke: var(--link);
 		stroke-opacity: var(--opacity);
-		stroke-width: 1.5;
+		stroke-width: var(--width, 1.5);
 	}
 
 	&.faded line {
@@ -404,7 +415,7 @@
 	line {
 		stroke: var(--link);
 		stroke-opacity: 0.9;
-		stroke-width: 2;
+		stroke-width: var(--width, 2);
 	}
 
 	circle {
@@ -553,6 +564,15 @@
 	}
 }
 
+// The page's sidebar scrolls instead.
+.inSidebar {
+	background: none;
+	font-size: 1em;
+	max-height: none;
+	overflow: visible;
+	padding: 0;
+}
+
 .swatch {
 	background: var(--link);
 	border-radius: 50%;
@@ -587,52 +607,6 @@
 
 .sliderValue {
 	min-width: 9em;
-}
-
-// The open verses' words, with their colours.
-.wordKey {
-	display: flex;
-	flex-wrap: wrap;
-	font-size: 0.8em;
-	gap: 4px;
-	list-style: none;
-	padding: 0 16px 12px;
-
-	.lists & {
-		font-size: 1em;
-		padding: 0 0 12px;
-	}
-
-	a {
-		align-items: center;
-		border-radius: 1em;
-		color: inherit;
-		display: flex;
-		gap: 5px;
-		padding: 2px 8px;
-		text-decoration: none;
-		white-space: nowrap;
-
-		&:hover {
-			background: var(--hover);
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--color);
-		}
-	}
-
-	li.active a {
-		background: var(--hover);
-	}
-
-	.lemma {
-		font-size: 1.15em;
-	}
-
-	.number {
-		opacity: 0.6;
-	}
 }
 
 // An open word's verses in the Venn view.
@@ -694,4 +668,74 @@
 	stroke: var(--background);
 	stroke-linejoin: round;
 	stroke-width: 4px;
+}
+
+// The Venn view, which scrolls if its verses don't fit.
+.vennScroll {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 16px 16px 64px;
+}
+
+.venn {
+	display: grid;
+	font-size: 0.8em;
+	min-width: min-content;
+}
+
+// A word's verses: a band of columns or rows in its colour, each inside the
+// ones before it.
+.vennBand {
+	background: color-mix(in srgb, var(--link) 8%, transparent);
+	border: 2px solid var(--link);
+	border-radius: 8px;
+	margin: var(--inset);
+}
+
+// A word's name, at the start of its band, over it.
+.vennBandName {
+	font-weight: bold;
+	padding: 8px 12px;
+	position: relative;
+	white-space: nowrap;
+	z-index: 1;
+}
+
+// Where words meet, over their bands.
+.vennCell {
+	padding: 8px 12px;
+	position: relative;
+	z-index: 1;
+
+	h2 {
+		font-size: 1em;
+		font-weight: normal;
+		margin-bottom: 4px;
+		opacity: 0.6;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 4px;
+		list-style: none;
+	}
+
+	a {
+		border-radius: 1em;
+		color: inherit;
+		display: block;
+		padding: 1px 6px;
+		text-decoration: none;
+		white-space: nowrap;
+
+		&:hover {
+			background: var(--hover);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+		}
+	}
 }

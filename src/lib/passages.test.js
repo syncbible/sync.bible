@@ -11,6 +11,8 @@ import {
 	getPassages,
 	getRangeName,
 	getRarity,
+	groupWordLines,
+	groupWordVerses,
 	scoreVerses,
 	widen,
 } from './passages.js';
@@ -359,4 +361,140 @@ test( "each open verse's passages, above its own share of its strongest", () => 
 		getPassageLinks( [ 30 ], 0, 60, bible )[ 0 ].passages,
 		[]
 	);
+} );
+
+test( "an open word's lines to one passage are one line, to its middle", () => {
+	const bible = makeBible( {} );
+	const line = ( strongs, position ) => ( {
+		id: `${ strongs }-${ position }`,
+		strongs,
+		position,
+	} );
+	assert.deepEqual(
+		groupWordLines(
+			[
+				line( 'A', 10 ),
+				line( 'A', 15 ),
+				line( 'A', 30 ),
+				line( 'A', 36 ),
+				line( 'A', 98 ),
+				line( 'A', 101 ),
+				line( 'B', 10 ),
+			],
+			2,
+			bible
+		),
+		[
+			// Contexts that touch are one passage, with how many of its
+			// verses have the word.
+			{
+				id: 'A-8',
+				strongs: 'A',
+				start: 8,
+				end: 18,
+				position: 12,
+				count: 2,
+			},
+			// Those that don't are apart.
+			{
+				id: 'A-28',
+				strongs: 'A',
+				start: 28,
+				end: 33,
+				position: 30,
+				count: 1,
+			},
+			{
+				id: 'A-34',
+				strongs: 'A',
+				start: 34,
+				end: 39,
+				position: 36,
+				count: 1,
+			},
+			// And so are those in different books.
+			{
+				id: 'A-96',
+				strongs: 'A',
+				start: 96,
+				end: 100,
+				position: 97,
+				count: 1,
+			},
+			{
+				id: 'A-100',
+				strongs: 'A',
+				start: 100,
+				end: 104,
+				position: 101,
+				count: 1,
+			},
+			// Each word's are its own.
+			{
+				id: 'B-8',
+				strongs: 'B',
+				start: 8,
+				end: 13,
+				position: 10,
+				count: 1,
+			},
+		]
+	);
+} );
+
+test( 'with no context, each line is to its own verse', () => {
+	const bible = makeBible( {} );
+	assert.deepEqual(
+		groupWordLines(
+			[
+				{ id: 'A-10', strongs: 'A', position: 10 },
+				{ id: 'A-11', strongs: 'A', position: 11 },
+			],
+			0,
+			bible
+		),
+		[
+			{
+				id: 'A-10',
+				strongs: 'A',
+				start: 10,
+				end: 11,
+				position: 10,
+				count: 1,
+			},
+			{
+				id: 'A-11',
+				strongs: 'A',
+				start: 11,
+				end: 12,
+				position: 11,
+				count: 1,
+			},
+		]
+	);
+} );
+
+test( "the open words' verses as passages, with every word in each", () => {
+	const bible = makeBible( {} );
+	const verse = ( position, words ) => ( { position, words } );
+	const verses = [
+		verse( 10, [ 'A' ] ),
+		verse( 13, [ 'B', 'A' ] ),
+		verse( 30, [ 'B' ] ),
+		verse( 99, [ 'A' ] ),
+		verse( 100, [ 'A' ] ),
+	];
+	assert.deepEqual( groupWordVerses( verses, 2, bible ), [
+		// Whichever word put them there, by its middle verse.
+		{ start: 8, end: 16, position: 11, words: [ 'A', 'B' ] },
+		{ start: 28, end: 33, position: 30, words: [ 'B' ] },
+		// Not across books.
+		{ start: 97, end: 100, position: 98, words: [ 'A' ] },
+		{ start: 100, end: 103, position: 101, words: [ 'A' ] },
+	] );
+	// With no context, each verse is its own.
+	assert.deepEqual( groupWordVerses( verses.slice( 0, 2 ), 0, bible ), [
+		{ start: 10, end: 11, position: 10, words: [ 'A' ] },
+		{ start: 13, end: 14, position: 13, words: [ 'B', 'A' ] },
+	] );
 } );

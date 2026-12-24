@@ -75,7 +75,7 @@ export function readOpened( search ) {
 // How many verses either side of a verse count as its context, and the least
 // strength of a link from an open verse to a passage to show, as a percentage
 // of its strongest.
-export const DEFAULT_CONTEXT = 2;
+export const DEFAULT_CONTEXT = 0;
 export const MOST_CONTEXT = 10;
 export const DEFAULT_STRENGTH = 60;
 
@@ -83,9 +83,38 @@ export const DEFAULT_STRENGTH = 60;
 const readNumber = ( text ) =>
 	text === null || text.trim() === '' ? null : Number( text );
 
-// The ways to show what's open: a map of nodes in 2D or 3D, or every verse in
-// the Bible around a circle or along a line. The first is the default.
-const VIEWS = [ '2d', '3d', 'circle', 'line', 'venn' ];
+// The ways to show what's open, each with the shapes it can take: a map of
+// nodes in 2D or 3D, arcs across every verse in the Bible around a circle or
+// along a line, a Venn diagram of the open words as circles or rectangles, or a
+// grid of every word in the Bible, which has only the one shape. The first of
+// each is the default.
+const VIEWS = {
+	nodes: [ '2d', '3d' ],
+	arcs: [ 'circle', 'line' ],
+	venn: [ 'circles', 'rectangles' ],
+	grid: [],
+};
+const DEFAULT_VIEW = 'nodes';
+// The views from before they had shapes, as the view and shape they are now.
+const OLD_VIEWS = {
+	'2d': [ 'nodes', '2d' ],
+	'3d': [ 'nodes', '3d' ],
+	circle: [ 'arcs', 'circle' ],
+	line: [ 'arcs', 'line' ],
+};
+
+// The view, and a shape it has: its first if it's not given or not its own, or
+// null if it has none.
+const readView = ( view, shape ) => {
+	if ( OLD_VIEWS[ view ] ) {
+		return OLD_VIEWS[ view ];
+	}
+	const known = Object.hasOwn( VIEWS, view || '' ) ? view : DEFAULT_VIEW;
+	return [
+		known,
+		VIEWS[ known ].includes( shape ) ? shape : VIEWS[ known ][ 0 ] ?? null,
+	];
+};
 // What the circle and line can show: the open verses' cross references, and
 // links made by words, from the open words to where they're used, and from the
 // open verses to the verses that share their words. Both, by default.
@@ -105,9 +134,9 @@ const readLinks = ( text ) => {
 /**
  * Read the map page from its address.
  *
- * @param {string} search Such as ?open=John.3.16,G26&view=circle&links=words.
+ * @param {string} search Such as ?open=John.3.16,G26&view=arcs&shape=line&links=words.
  * @return {Object} { opened, hasUnknown } as readOpened gives them, and view,
- *                  links, isAll (whether to show every cross reference in the
+ *                  links, shape (the view's), isAll (whether to show every cross reference in the
  *                  Bible), context (how many verses either side count as near a
  *                  verse), strength (the weakest link to a passage to show, as
  *                  a percentage of the strongest) and versions (the app's, for
@@ -115,13 +144,17 @@ const readLinks = ( text ) => {
  */
 export function readMapPage( search ) {
 	const params = new URLSearchParams( search );
-	const view = params.get( 'view' );
+	const [ view, shape ] = readView(
+		params.get( 'view' ),
+		params.get( 'shape' )
+	);
 	const context = readNumber( params.get( 'context' ) );
 	const strength = readNumber( params.get( 'strength' ) );
 	return {
 		...readOpened( search ),
-		view: VIEWS.includes( view ) ? view : VIEWS[ 0 ],
+		view,
 		links: readLinks( params.get( 'links' ) ),
+		shape,
 		isAll: params.get( 'all' ) === '1',
 		context:
 			Number.isInteger( context ) &&
@@ -146,6 +179,7 @@ export function readMapPage( search ) {
  * @param {Array}     page.opened   What's open, as getVerseMap takes it.
  * @param {string=}   page.view     One of VIEWS.
  * @param {string[]=} page.links   Some of LINKS.
+ * @param {string=}   page.shape    One of its view's shapes.
  * @param {boolean=}  page.isAll    Whether to show every cross reference.
  * @param {number=}   page.context  From 0 to MOST_CONTEXT.
  * @param {number=}   page.strength From 1 to 100.
@@ -154,8 +188,9 @@ export function readMapPage( search ) {
  */
 export const writeMapPage = ( {
 	opened,
-	view = VIEWS[ 0 ],
+	view = DEFAULT_VIEW,
 	links = LINKS,
+	shape,
 	isAll = false,
 	context = DEFAULT_CONTEXT,
 	strength = DEFAULT_STRENGTH,
@@ -171,7 +206,9 @@ export const writeMapPage = ( {
 				).replaceAll( '%20', '+' )
 			)
 			.join( ',' ) }`,
-		view !== VIEWS[ 0 ] && `view=${ view }`,
+		view !== DEFAULT_VIEW && `view=${ view }`,
+		// Not its first, nor one of another view's.
+		VIEWS[ view ]?.slice( 1 ).includes( shape ) && `shape=${ shape }`,
 		links.length < LINKS.length &&
 			`links=${ LINKS.filter( ( kind ) => links.includes( kind ) ).join(
 				','
@@ -183,3 +220,34 @@ export const writeMapPage = ( {
 	]
 		.filter( Boolean )
 		.join( '&' );
+
+/**
+ * Keep the settings of the view that's showing, for when it's gone back to.
+ *
+ * @param {Object} remembered Each view's settings so far, by view.
+ * @param {Object} page       As readMapPage gives it.
+ * @return {Object} The same with this view's settings as they are now.
+ */
+export const rememberView = (
+	remembered,
+	{ view, shape, links, isAll, context, strength }
+) => ( {
+	...remembered,
+	[ view ]: { shape, links, isAll, context, strength },
+} );
+
+/**
+ * @param {Object} remembered As rememberView gives it.
+ * @param {string} view       One of VIEWS.
+ * @return {Object} What to change on the page to show the view as it was last,
+ *                  or as it starts if it hasn't been shown.
+ */
+export const getViewSettings = ( remembered, view ) => ( {
+	shape: null,
+	links: LINKS,
+	isAll: false,
+	context: DEFAULT_CONTEXT,
+	strength: DEFAULT_STRENGTH,
+	...remembered[ view ],
+	view,
+} );

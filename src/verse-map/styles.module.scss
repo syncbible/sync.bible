@@ -174,24 +174,37 @@ p.results {
 	padding: 16px;
 }
 
-// Scrolls when the map is too big to be read at the size of the screen.
+// Moved by dragging it, rather than scrolled.
 .canvas {
-	display: flex;
 	flex: 1;
 	min-height: 0;
-	overflow: auto;
-
-	// Dragging a finger on a node moves it, and anywhere else scrolls.
-	[data-node] {
-		touch-action: none;
-		user-select: none;
-	}
+	overflow: hidden;
+	position: relative;
 
 	svg {
-		display: block;
-		flex: 1 0 auto;
+		cursor: grab;
+		// Its own size never affects the space it's given.
 		height: 100%;
+		left: 0;
+		position: absolute;
+		top: 0;
+		touch-action: none;
+		user-select: none;
 		width: 100%;
+
+		&:active {
+			cursor: grabbing;
+		}
+
+		// Browsers outline a drawing when it's clicked too.
+		&:focus {
+			outline: none;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--mid);
+			outline-offset: -2px;
+		}
 	}
 }
 

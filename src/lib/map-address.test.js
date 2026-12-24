@@ -4,13 +4,16 @@ import assert from 'node:assert/strict';
 import {
 	getMapAddress,
 	getVerseMapAddress,
+	getWordsMapAddress,
 	getWordMapAddress,
 } from './cross-reference-map-address.js';
 import {
 	DEFAULT_CONTEXT,
 	DEFAULT_STRENGTH,
+	getViewSettings,
 	readMapPage,
 	readOpened,
+	rememberView,
 	writeMapPage,
 } from './map-address.js';
 
@@ -75,22 +78,33 @@ const john = [ { id: 'John.3.16', limit: 40 } ];
 test( 'the view, its links and the whole Bible are read from the address', () => {
 	assert.deepEqual(
 		readMapPage(
-			'?open=John.3.16&view=line&links=words&all=1&versions=ESV,KJV'
+			'?open=John.3.16&view=arcs&shape=line&links=words&all=1&versions=ESV,KJV'
 		),
 		{
 			opened: john,
 			hasUnknown: false,
-			view: 'line',
+			view: 'arcs',
 			links: [ 'words' ],
+			shape: 'line',
 			isAll: true,
 			context: DEFAULT_CONTEXT,
 			strength: DEFAULT_STRENGTH,
 			versions: [ 'ESV', 'KJV' ],
 		}
 	);
-	[ '2d', '3d', 'circle', 'line', 'venn' ].forEach( ( view ) =>
-		assert.equal( readMapPage( `?open=G26&view=${ view }` ).view, view )
-	);
+	// Each view and its shapes.
+	[
+		[ 'nodes', '2d' ],
+		[ 'nodes', '3d' ],
+		[ 'arcs', 'circle' ],
+		[ 'arcs', 'line' ],
+		[ 'venn', 'circles' ],
+		[ 'venn', 'rectangles' ],
+	].forEach( ( [ view, shape ] ) => {
+		const page = readMapPage( `?open=G26&view=${ view }&shape=${ shape }` );
+		assert.equal( page.view, view );
+		assert.equal( page.shape, shape );
+	} );
 	// Which kinds of links are drawn: both, one or none.
 	[
 		[ '', [ 'references', 'words' ] ],
@@ -100,18 +114,19 @@ test( 'the view, its links and the whole Bible are read from the address', () =>
 		[ '&links=', [] ],
 	].forEach( ( [ links, expected ] ) =>
 		assert.deepEqual(
-			readMapPage( `?open=G26&view=circle${ links }` ).links,
+			readMapPage( `?open=G26&view=arcs${ links }` ).links,
 			expected
 		)
 	);
 } );
 
-test( 'an address without them shows the 2D map, and cross references in a circle or line', () => {
+test( 'an address without them shows the nodes in 2D, and cross references in the arcs', () => {
 	assert.deepEqual( readMapPage( '?open=John.3.16' ), {
 		opened: john,
 		hasUnknown: false,
-		view: '2d',
+		view: 'nodes',
 		links: [ 'references', 'words' ],
+		shape: '2d',
 		isAll: false,
 		context: DEFAULT_CONTEXT,
 		strength: DEFAULT_STRENGTH,
@@ -123,17 +138,18 @@ test( "views, links and versions that aren't known are left out", () => {
 	const page = readMapPage(
 		'?open=John.3.16&view=nope&links=sideways&all=yes&versions=ESV,%2Fnope%26'
 	);
-	assert.equal( page.view, '2d' );
+	assert.equal( page.view, 'nodes' );
+	assert.equal( page.shape, '2d' );
 	assert.deepEqual( page.links, [ 'references', 'words' ] );
 	// Shared words are now part of words, so the old name is left out.
 	assert.deepEqual(
-		readMapPage( '?open=G26&view=circle&links=shared,references' ).links,
+		readMapPage( '?open=G26&view=arcs&links=shared,references' ).links,
 		[ 'references' ]
 	);
 	assert.equal( page.isAll, false );
 	assert.deepEqual( page.versions, [ 'ESV' ] );
 	// From before there were four views.
-	assert.equal( readMapPage( '?open=G26&view=words' ).view, '2d' );
+	assert.equal( readMapPage( '?open=G26&view=words' ).view, 'nodes' );
 } );
 
 test( 'everything on the page is written to the address and read back', () => {
@@ -143,8 +159,9 @@ test( 'everything on the page is written to the address and read back', () => {
 			{ id: 'G26', limit: 80 },
 		],
 		hasUnknown: false,
-		view: 'line',
+		view: 'arcs',
 		links: [ 'words' ],
+		shape: 'line',
 		isAll: true,
 		context: 4,
 		strength: 25,
@@ -153,7 +170,7 @@ test( 'everything on the page is written to the address and read back', () => {
 	const search = writeMapPage( page );
 	assert.equal(
 		search,
-		'?open=John.3.16,G26.80&view=line&links=words&all=1&context=4&strength=25&versions=KJV,ESV'
+		'?open=John.3.16,G26.80&view=arcs&shape=line&links=words&all=1&context=4&strength=25&versions=KJV,ESV'
 	);
 	assert.deepEqual( readMapPage( search ), page );
 } );
@@ -162,7 +179,8 @@ test( 'what the page starts with is left out of the address', () => {
 	assert.equal(
 		writeMapPage( {
 			opened: john,
-			view: '2d',
+			view: 'nodes',
+			shape: '2d',
 			links: [ 'references', 'words' ],
 			isAll: false,
 			context: DEFAULT_CONTEXT,
@@ -174,34 +192,36 @@ test( 'what the page starts with is left out of the address', () => {
 	assert.equal(
 		writeMapPage( {
 			opened: john,
-			view: 'circle',
+			view: 'arcs',
+			shape: 'circle',
 			links: [ 'words', 'references' ],
 		} ),
-		'?open=John.3.16&view=circle'
+		'?open=John.3.16&view=arcs'
 	);
 	// Neither is kept too.
 	assert.equal(
-		writeMapPage( { opened: john, view: 'circle', links: [] } ),
-		'?open=John.3.16&view=circle&links='
+		writeMapPage( { opened: john, view: 'arcs', links: [] } ),
+		'?open=John.3.16&view=arcs&links='
 	);
 	assert.deepEqual(
-		readMapPage( '?open=John.3.16&view=circle&links=' ).links,
+		readMapPage( '?open=John.3.16&view=arcs&links=' ).links,
 		[]
 	);
 } );
 
 test( 'switching views keeps what is open, how many verses each word shows, and the links', () => {
-	const page = readMapPage(
-		'?open=G26.80,John.3.16&view=circle&links=words'
+	const page = readMapPage( '?open=G26.80,John.3.16&view=arcs&links=words' );
+	const search = writeMapPage( { ...page, shape: 'line' } );
+	assert.equal(
+		search,
+		'?open=G26.80,John.3.16&view=arcs&shape=line&links=words'
 	);
-	const search = writeMapPage( { ...page, view: 'line' } );
-	assert.equal( search, '?open=G26.80,John.3.16&view=line&links=words' );
 	assert.deepEqual( readMapPage( search ).opened, page.opened );
 	assert.deepEqual( readMapPage( search ).links, [ 'words' ] );
 } );
 
 test( 'an empty map stays empty, and no address at all starts at the first verse', () => {
-	assert.deepEqual( readMapPage( '?open=&view=circle' ).opened, [] );
+	assert.deepEqual( readMapPage( '?open=&view=arcs' ).opened, [] );
 	assert.deepEqual(
 		readMapPage( '' ).opened.map( ( { id } ) => id ),
 		[ 'Genesis.1.1' ]
@@ -215,13 +235,14 @@ test( 'the link from a bookmark opens its cross references in a circle', () => {
 	);
 	assert.equal(
 		address,
-		'map/?open=Song+of+Solomon.1.2&view=circle&versions=KJV,original'
+		'map/?open=Song+of+Solomon.1.2&view=arcs&versions=KJV,original'
 	);
 	assert.deepEqual( readMapPage( address.slice( address.indexOf( '?' ) ) ), {
 		opened: [ { id: 'Song of Solomon.1.2', limit: 40 } ],
 		hasUnknown: false,
-		view: 'circle',
+		view: 'arcs',
 		links: [ 'references', 'words' ],
+		shape: 'circle',
 		isAll: false,
 		context: DEFAULT_CONTEXT,
 		strength: DEFAULT_STRENGTH,
@@ -231,10 +252,22 @@ test( 'the link from a bookmark opens its cross references in a circle', () => {
 
 test( "the link from a word opens where it's used in a circle", () => {
 	const address = getWordMapAddress( 'G26' );
-	assert.equal( address, 'map/?open=G26&view=circle' );
+	assert.equal( address, 'map/?open=G26&view=arcs' );
 	const page = readMapPage( address.slice( address.indexOf( '?' ) ) );
-	assert.equal( page.view, 'circle' );
+	assert.equal( page.view, 'arcs' );
+	assert.equal( page.shape, 'circle' );
 	assert.deepEqual( page.links, [ 'references', 'words' ] );
+} );
+
+test( 'the link from the words panel opens its words on the map', () => {
+	const address = getWordsMapAddress( [ 'G26', 'H430' ] );
+	assert.equal( address, 'map/?open=G26,H430' );
+	const page = readMapPage( address.slice( address.indexOf( '?' ) ) );
+	assert.equal( page.view, 'nodes' );
+	assert.deepEqual(
+		page.opened.map( ( { id } ) => id ),
+		[ 'G26', 'H430' ]
+	);
 } );
 
 test( 'the link from a verse opens the 2D map', () => {
@@ -246,13 +279,13 @@ test( 'the link from a verse opens the 2D map', () => {
 
 test( 'how much context and the strength cutoff are kept in the address', () => {
 	const page = readMapPage(
-		'?open=John.3.16&view=circle&context=5&strength=30'
+		'?open=John.3.16&view=arcs&context=5&strength=30'
 	);
 	assert.equal( page.context, 5 );
 	assert.equal( page.strength, 30 );
 	assert.equal(
 		writeMapPage( page ),
-		'?open=John.3.16&view=circle&context=5&strength=30'
+		'?open=John.3.16&view=arcs&context=5&strength=30'
 	);
 	// The defaults are left out.
 	assert.equal(
@@ -261,12 +294,13 @@ test( 'how much context and the strength cutoff are kept in the address', () => 
 			context: DEFAULT_CONTEXT,
 			strength: DEFAULT_STRENGTH,
 		} ),
-		'?open=John.3.16&view=circle'
+		'?open=John.3.16&view=arcs'
 	);
-	const plain = readMapPage( '?open=John.3.16&view=circle' );
+	const plain = readMapPage( '?open=John.3.16&view=arcs' );
 	assert.equal( plain.context, DEFAULT_CONTEXT );
 	assert.equal( plain.strength, DEFAULT_STRENGTH );
-	assert.equal( DEFAULT_CONTEXT, 2 );
+	// The verse alone.
+	assert.equal( DEFAULT_CONTEXT, 0 );
 	// A share of the strongest link, as a percentage.
 	assert.equal( DEFAULT_STRENGTH, 60 );
 	assert.equal( readMapPage( '?open=G26&strength=100' ).strength, 100 );
@@ -291,6 +325,108 @@ test( "context and strength the controls can't give fall back to the defaults", 
 	);
 } );
 
-test( 'the passages view, which was taken out, opens the 2D map', () => {
-	assert.equal( readMapPage( '?open=John.3.16&view=passages' ).view, '2d' );
+test( 'the passages view, which was taken out, opens the nodes in 2D', () => {
+	const page = readMapPage( '?open=John.3.16&view=passages' );
+	assert.equal( page.view, 'nodes' );
+	assert.equal( page.shape, '2d' );
+} );
+
+test( 'addresses from before the views had shapes open the same view', () => {
+	[
+		[ '2d', 'nodes', '2d' ],
+		[ '3d', 'nodes', '3d' ],
+		[ 'circle', 'arcs', 'circle' ],
+		[ 'line', 'arcs', 'line' ],
+		[ 'venn', 'venn', 'circles' ],
+	].forEach( ( [ old, view, shape ] ) => {
+		const page = readMapPage( `?open=G26&view=${ old }` );
+		assert.equal( page.view, view );
+		assert.equal( page.shape, shape );
+	} );
+	// And are written the new way.
+	assert.equal(
+		writeMapPage( readMapPage( '?open=G26&view=line' ) ),
+		'?open=G26&view=arcs&shape=line'
+	);
+} );
+
+test( "a shape that isn't one of its view's is that view's first", () => {
+	assert.equal(
+		readMapPage( '?open=G26&view=arcs&shape=3d' ).shape,
+		'circle'
+	);
+	assert.equal( readMapPage( '?open=G26&shape=line' ).shape, '2d' );
+	// So switching views starts on the new view's first shape.
+	assert.equal(
+		writeMapPage( { opened: john, view: 'arcs', shape: '3d' } ),
+		'?open=John.3.16&view=arcs'
+	);
+} );
+
+test( "the Venn view's shape is kept in the address, circles by default", () => {
+	const page = readMapPage( '?open=G2889,G622&view=venn&shape=rectangles' );
+	assert.equal( page.shape, 'rectangles' );
+	assert.equal(
+		writeMapPage( page ),
+		'?open=G2889,G622&view=venn&shape=rectangles'
+	);
+	// Circles are left out.
+	assert.equal(
+		writeMapPage( { ...page, shape: 'circles' } ),
+		'?open=G2889,G622&view=venn'
+	);
+	assert.equal( readMapPage( '?open=G2889&view=venn' ).shape, 'circles' );
+	[ 'nope', '', 'squares' ].forEach( ( shape ) =>
+		assert.equal(
+			readMapPage( `?open=G2889&view=venn&shape=${ shape }` ).shape,
+			'circles'
+		)
+	);
+} );
+
+test( 'the grid is a view with no shapes', () => {
+	const page = readMapPage( '?open=G26&view=grid&shape=line' );
+	assert.equal( page.view, 'grid' );
+	assert.equal( page.shape, null );
+	assert.equal( writeMapPage( page ), '?open=G26&view=grid' );
+	// To another view, on its first shape.
+	assert.equal(
+		readMapPage( writeMapPage( { ...page, view: 'arcs' } ) ).shape,
+		'circle'
+	);
+} );
+
+test( 'each view goes back to the settings it was left with', () => {
+	const arcs = readMapPage(
+		'?open=G26&view=arcs&shape=line&links=words&context=4&strength=80'
+	);
+	const nodes = readMapPage( '?open=John.3.16&shape=3d&context=3' );
+	const remembered = rememberView( rememberView( {}, arcs ), nodes );
+	// What's open is the same in every view, so it's not one of them.
+	assert.equal(
+		writeMapPage( { ...nodes, ...getViewSettings( remembered, 'arcs' ) } ),
+		'?open=John.3.16&view=arcs&shape=line&links=words&context=4&strength=80'
+	);
+	assert.equal(
+		writeMapPage( { ...arcs, ...getViewSettings( remembered, 'nodes' ) } ),
+		'?open=G26&shape=3d&context=3'
+	);
+} );
+
+test( "a view that hasn't been shown starts with its own defaults", () => {
+	const nodes = readMapPage( '?open=G26&shape=3d&context=7' );
+	const remembered = rememberView( {}, nodes );
+	assert.equal(
+		writeMapPage( { ...nodes, ...getViewSettings( remembered, 'venn' ) } ),
+		'?open=G26&view=venn'
+	);
+} );
+
+test( 'a view is remembered as it was last', () => {
+	const remembered = [ 'context=4', 'context=9' ].reduce(
+		( all, setting ) =>
+			rememberView( all, readMapPage( `?open=G26&${ setting }` ) ),
+		{}
+	);
+	assert.equal( getViewSettings( remembered, 'nodes' ).context, 9 );
 } );

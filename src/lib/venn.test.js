@@ -5,6 +5,7 @@ import {
 	getDistanceForOverlap,
 	getOverlapArea,
 	getRegions,
+	getVennGrid,
 	getVennSets,
 	groupDots,
 	placeCircles,
@@ -189,6 +190,88 @@ test( 'a verse in three sets is drawn where all three circles meet', () => {
 	);
 } );
 
+// Verses in each way some sets meet, from how many there are of each.
+const getSetsOf = ( count, areas ) => {
+	const sets = Array.from( { length: count }, () => ( { positions: [] } ) );
+	let position = 0;
+	areas.forEach( ( [ inSets, size ] ) => {
+		for ( let verse = 0; verse < size; verse++, position++ ) {
+			inSets.forEach( ( index ) =>
+				sets[ index ].positions.push( position )
+			);
+		}
+	} );
+	return sets;
+};
+
+const FOUR_WORDS = [
+	[ [ 0 ], 747 ],
+	[ [ 0, 1, 2, 3 ], 5 ],
+	[ [ 0, 2 ], 9 ],
+	[ [ 0, 3 ], 5 ],
+	[ [ 1 ], 80 ],
+	[ [ 2 ], 249 ],
+	[ [ 3 ], 148 ],
+];
+
+// The verses whose dots are outside a circle they should be in, or inside one
+// they shouldn't.
+const getMisplaced = ( sets, circles ) => {
+	const dots = placeDots( circles, getRegions( sets ) );
+	return [ ...dots ].filter( ( [ position, dot ] ) =>
+		sets.some(
+			( { positions }, index ) =>
+				isIn( dot, circles[ index ] ) !== positions.includes( position )
+		)
+	);
+};
+
+test( 'circles grow until every verse fits in its own', () => {
+	// As tribe, perverse, reprove and plague, two verses either side.
+	const sets = getSetsOf( 4, FOUR_WORDS );
+	const circles = placeCircles( sets );
+	assert.deepEqual( getMisplaced( sets, circles ), [] );
+	circles.forEach( ( { r }, index ) =>
+		assert.ok(
+			Math.PI * r ** 2 >= sets[ index ].positions.length - 1e-6,
+			'no smaller than its verses'
+		)
+	);
+} );
+
+test( "circles that have room for their verses don't grow", () => {
+	const sets = getSetsOf( 3, [
+		[ [ 0 ], 40 ],
+		[ [ 1 ], 30 ],
+		[ [ 2 ], 20 ],
+		[ [ 0, 1 ], 10 ],
+	] );
+	placeCircles( sets ).forEach( ( { r }, index ) =>
+		near( Math.PI * r ** 2, sets[ index ].positions.length )
+	);
+} );
+
+test( "verses are inside their own circles even when the areas can't all be drawn", () => {
+	// Four circles can't meet in every way that four sets can.
+	const sets = getSetsOf(
+		4,
+		Array.from( { length: 15 }, ( item, index ) => [
+			[ 0, 1, 2, 3 ].filter( ( set ) => ( index + 1 ) & ( 1 << set ) ),
+			10,
+		] )
+	);
+	const circles = placeCircles( sets );
+	const dots = placeDots( circles, getRegions( sets ) );
+	sets.forEach( ( { positions }, index ) =>
+		positions.forEach( ( position ) =>
+			assert.ok(
+				isIn( dots.get( position ), circles[ index ] ),
+				`${ position } in set ${ index }`
+			)
+		)
+	);
+} );
+
 // Neighbouring verses are one passage.
 const getRuns = ( positions ) => {
 	const runs = [];
@@ -272,4 +355,99 @@ test( "each passage's dots are named together: in the middle, above the highest"
 		{ start: 10, end: 13, x: 2, y: 2 },
 		{ start: 40, end: 41, x: 9, y: 9 },
 	] );
+} );
+
+// Whether a word's band covers a cell.
+const covers = ( band, cell ) =>
+	cell.column >= band.columns[ 0 ] &&
+	cell.column < band.columns[ 1 ] &&
+	cell.row >= band.rows[ 0 ] &&
+	cell.row < band.rows[ 1 ];
+
+// Sets for words whose verses meet in every way: verse n is in the sets whose
+// bits are set in n.
+const getEverySet = ( count ) =>
+	Array.from( { length: count }, ( item, index ) => ( {
+		positions: Array.from(
+			{ length: 2 ** count - 1 },
+			( other, n ) => n + 1
+		).filter( ( n ) => n & ( 1 << index ) ),
+	} ) );
+
+test( "one word's verses are one cell in one band", () => {
+	const grid = getVennGrid( [ { positions: [ 1, 2 ] } ] );
+	assert.deepEqual( grid.columns, [ [ 0 ] ] );
+	assert.deepEqual( grid.rows, [ [] ] );
+	assert.deepEqual( grid.cells, [
+		{ column: 0, row: 0, sets: [ 0 ], positions: [ 1, 2 ] },
+	] );
+	assert.deepEqual( grid.bands, [
+		{ set: 0, columns: [ 0, 1 ], rows: [ 0, 1 ] },
+	] );
+} );
+
+test( 'two words are a band of columns and a band of rows that cross', () => {
+	const grid = getVennGrid( [
+		{ positions: [ 1, 2, 3 ] },
+		{ positions: [ 3, 4 ] },
+	] );
+	// The first word across, the second down.
+	assert.deepEqual( grid.columns, [ [], [ 0 ] ] );
+	assert.deepEqual( grid.rows, [ [], [ 1 ] ] );
+	assert.deepEqual( grid.cells, [
+		{ column: 1, row: 0, sets: [ 0 ], positions: [ 1, 2 ] },
+		{ column: 1, row: 1, sets: [ 0, 1 ], positions: [ 3 ] },
+		{ column: 0, row: 1, sets: [ 1 ], positions: [ 4 ] },
+	] );
+	assert.deepEqual( grid.bands, [
+		{ set: 0, columns: [ 1, 2 ], rows: [ 0, 2 ] },
+		{ set: 1, columns: [ 0, 2 ], rows: [ 1, 2 ] },
+	] );
+} );
+
+test( 'only the ways words meet that have verses get columns, rows and cells', () => {
+	// Nothing is in the first word alone, so it needs no column of its own.
+	const grid = getVennGrid( [
+		{ positions: [ 3 ] },
+		{ positions: [ 3, 4 ] },
+	] );
+	assert.deepEqual( grid.columns, [ [], [ 0 ] ] );
+	assert.deepEqual( grid.rows, [ [ 1 ] ] );
+	assert.equal( grid.cells.length, 2 );
+} );
+
+[ 3, 4, 5 ].forEach( ( count ) =>
+	test( `with ${ count } words, each way they meet is one cell, in the bands of its words and no others`, () => {
+		const sets = getEverySet( count );
+		const grid = getVennGrid( sets );
+		assert.equal( grid.cells.length, 2 ** count - 1 );
+		const places = grid.cells.map(
+			( { column, row } ) => `${ column },${ row }`
+		);
+		assert.equal( new Set( places ).size, places.length );
+		grid.cells.forEach( ( cell ) => {
+			assert.deepEqual( cell.positions, [
+				cell.sets.reduce( ( sum, index ) => sum + ( 1 << index ), 0 ),
+			] );
+			sets.forEach( ( set, index ) =>
+				assert.equal(
+					grid.bands.some(
+						( band ) => band.set === index && covers( band, cell )
+					),
+					cell.sets.includes( index ),
+					`cell ${ cell.sets } and word ${ index }`
+				)
+			);
+		} );
+	} )
+);
+
+test( 'up to four words are each one rectangle', () => {
+	[ 1, 2, 3, 4 ].forEach( ( count ) => {
+		const { bands } = getVennGrid( getEverySet( count ) );
+		assert.deepEqual(
+			bands.map( ( { set } ) => set ),
+			Array.from( { length: count }, ( item, index ) => index )
+		);
+	} );
 } );

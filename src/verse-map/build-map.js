@@ -2,6 +2,7 @@
 
 // Internal
 import { layoutMap } from '../lib/map-layout.js';
+import { getRangeName } from '../lib/passages.js';
 import { getReferenceText } from '../lib/reference.js';
 import { shortenWordings } from '../lib/verse-english.js';
 import { getVerseMap } from '../lib/verse-map.js';
@@ -54,10 +55,13 @@ const getContents = ( {
 	getVerse,
 	getVerses,
 	getNearby,
+	getPassages = ( map ) => map,
 	getEnglish,
 	usualEnglish,
 } ) => {
-	const map = getVerseMap( { opened, getVerse, getVerses, getNearby } );
+	const map = getPassages(
+		getVerseMap( { opened, getVerse, getVerses, getNearby } )
+	);
 	// What to say about an open word or verse that has nothing more to show.
 	const getNote = ( { strongs, reference } ) => {
 		if ( reference && ! getVerse( reference )?.length ) {
@@ -83,7 +87,14 @@ const getContents = ( {
 		return {
 			...node,
 			type: 'verse',
-			label: getReferenceText( node.reference ),
+			// A passage is named by its verses.
+			label: node.range
+				? getRangeName(
+						getReferenceText( node.range.first ),
+						node.range.first,
+						node.range.last
+				  )
+				: getReferenceText( node.reference ),
 		};
 	} );
 	const edges = map.edges.map( ( { word, verse, count, distance } ) => ( {

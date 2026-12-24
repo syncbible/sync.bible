@@ -7,6 +7,7 @@ import { getReferencePosition } from './cross-references.js';
 import { getWordVerses } from './verse-map.js';
 import {
 	getLinkName,
+	getNextWord,
 	getWordColor,
 	getWordLines,
 	placeWords,
@@ -185,4 +186,27 @@ test( 'a link made by a word is named by its verse, then the word', () => {
 		getLinkName( 'John 3:16', 'G9999', dictionary, usualEnglish ),
 		'John 3:16 · G9999'
 	);
+} );
+
+test( "a verse that isn't in the list of verses is left out", () => {
+	// The list ends at Revelation 22:20, so the last verse has no place.
+	const grace = [ [ 'χαρις', 'G5485', 'N-NSF' ] ];
+	const { verses, lines } = getWordLines( [ 'G5485' ], {
+		'Revelation of John': [
+			...Array( 21 ).fill( [] ),
+			[ ...Array( 19 ).fill( [] ), grace, grace ],
+		],
+	} );
+	assert.deepEqual(
+		verses.map( ( { reference } ) => reference ),
+		[ verse( 'Revelation of John', 22, 20 ) ]
+	);
+	assert.equal( lines.length, 1 );
+} );
+
+test( "a link's strongest word that isn't open is the next to add", () => {
+	const words = [ 'G25', 'G26', 'G3439' ];
+	assert.equal( getNextWord( words, [ 'John.3.16' ] ), 'G25' );
+	assert.equal( getNextWord( words, [ 'G25', 'John.3.16' ] ), 'G26' );
+	assert.equal( getNextWord( words, words ), undefined );
 } );

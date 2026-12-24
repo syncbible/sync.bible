@@ -9,6 +9,7 @@ import {
 import {
 	chooseLabels,
 	getAllLinks,
+	getArcEnds,
 	getBookSpans,
 	getLinks,
 	getNearby,
@@ -310,4 +311,33 @@ test( "a verse's neighbours within its context, nearest first, within its book",
 		{ reference: verse( 'Genesis', 50, 25 ), distance: 1 },
 	] );
 	assert.deepEqual( getNearby( verse( 'John', 3, 16 ), 0 ), [] );
+} );
+
+test( 'each verse that arcs go to has one dot, from the arc on top', () => {
+	const arcs = [
+		{ id: 'a', from: 5, to: 20 },
+		{ id: 'b', from: 5, to: 10 },
+		// The last is drawn on top.
+		{ id: 'c', from: 7, to: 20 },
+	];
+	assert.deepEqual(
+		getArcEnds( arcs ).map( ( { id, to } ) => [ id, to ] ),
+		[
+			[ 'b', 10 ],
+			[ 'c', 20 ],
+		]
+	);
+} );
+
+test( "verses with dots of their own don't get another", () => {
+	const arcs = [
+		{ id: 'a', from: 5, to: 20 },
+		{ id: 'b', from: 5, to: 7 },
+		{ id: 'c', from: 7, to: 30 },
+	];
+	assert.deepEqual(
+		getArcEnds( arcs, [ 5, 7, 30 ] ).map( ( { to } ) => to ),
+		[ 20 ]
+	);
+	assert.deepEqual( getArcEnds( [] ), [] );
 } );

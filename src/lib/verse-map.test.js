@@ -6,6 +6,7 @@ import {
 	getVerseNodes,
 	getWordVerses,
 	getMoreLimit,
+	groupVerseMap,
 	MOST_ADDED,
 } from './verse-map.js';
 
@@ -325,4 +326,142 @@ test( 'getVerseMap counts only the verses a word is in as shown', () => {
 	const map = getMap( [ 'H9', C ], 40, 1 );
 	assert.equal( map.nodes.find( ( { id } ) => id === 'H9' ).left, 0 );
 	assert.equal( map.nodes.find( ( { id } ) => id === C ).isOpen, true );
+} );
+
+// A made-up Bible of two books of one chapter, A from 0 to 99 and B from 100 to
+// 199.
+const twoBooks = {
+	getBook: ( position ) =>
+		position < 100 ? { start: 0, end: 100 } : { start: 100, end: 200 },
+	getReference: ( position ) => ( {
+		book: position < 100 ? 'A' : 'B',
+		chapter: 1,
+		verse: ( position % 100 ) + 1,
+	} ),
+	getPosition: ( { book, verse } ) => ( book === 'A' ? 0 : 100 ) + verse - 1,
+};
+const at = ( position ) => twoBooks.getReference( position );
+const idAt = ( position ) => {
+	const { book, chapter, verse } = at( position );
+	return `${ book }.${ chapter }.${ verse }`;
+};
+const verseAt = ( position, isOpen = false ) => ( {
+	id: idAt( position ),
+	reference: at( position ),
+	isOpen,
+} );
+const word = { id: 'W', strongs: 'W', forms: [ 'w' ], isOpen: true, left: 0 };
+const edge = ( position, count, distance = 0 ) => ( {
+	word: 'W',
+	verse: idAt( position ),
+	count,
+	distance,
+} );
+
+test( "groupVerseMap makes each passage's verses one node, named by the passage", () => {
+	const map = {
+		nodes: [
+			word,
+			verseAt( 10 ),
+			verseAt( 13 ),
+			verseAt( 80 ),
+			verseAt( 98 ),
+			verseAt( 101 ),
+		],
+		edges: [
+			edge( 10, 2 ),
+			edge( 13, 1 ),
+			edge( 80, 1, 2 ),
+			edge( 98, 1 ),
+			edge( 101, 1 ),
+		],
+	};
+	assert.deepEqual( groupVerseMap( map, 2, twoBooks ), {
+		nodes: [
+			word,
+			// By its middle verse, which opens it.
+			{
+				id: idAt( 11 ),
+				reference: at( 11 ),
+				isOpen: false,
+				range: { first: at( 8 ), last: at( 15 ) },
+			},
+			// A verse on its own is its passage, with its context.
+			{
+				id: idAt( 80 ),
+				reference: at( 80 ),
+				isOpen: false,
+				range: { first: at( 78 ), last: at( 82 ) },
+			},
+			// Passages end with their book.
+			{
+				id: idAt( 97 ),
+				reference: at( 97 ),
+				isOpen: false,
+				range: { first: at( 96 ), last: at( 99 ) },
+			},
+			{
+				id: idAt( 101 ),
+				reference: at( 101 ),
+				isOpen: false,
+				range: { first: at( 100 ), last: at( 103 ) },
+			},
+		],
+		edges: [
+			// One line to the passage, counting the word in each verse.
+			{ word: 'W', verse: idAt( 11 ), count: 3, distance: 0 },
+			{ word: 'W', verse: idAt( 80 ), count: 1, distance: 2 },
+			{ word: 'W', verse: idAt( 97 ), count: 1, distance: 0 },
+			{ word: 'W', verse: idAt( 101 ), count: 1, distance: 0 },
+		],
+	} );
+} );
+
+test( "groupVerseMap puts verses in an open verse's passage with it, but keeps open verses apart", () => {
+	const map = {
+		nodes: [
+			word,
+			verseAt( 50, true ),
+			verseAt( 53, true ),
+			verseAt( 51 ),
+			verseAt( 56 ),
+		],
+		edges: [
+			edge( 50, 1, 1 ),
+			edge( 53, 1, 2 ),
+			edge( 51, 1 ),
+			edge( 56, 2 ),
+		],
+	};
+	assert.deepEqual( groupVerseMap( map, 2, twoBooks ), {
+		nodes: [
+			word,
+			// Still itself and open, named by its passage.
+			{
+				id: idAt( 50 ),
+				reference: at( 50 ),
+				isOpen: true,
+				range: { first: at( 48 ), last: at( 53 ) },
+			},
+			{
+				id: idAt( 53 ),
+				reference: at( 53 ),
+				isOpen: true,
+				range: { first: at( 51 ), last: at( 58 ) },
+			},
+		],
+		edges: [
+			// The nearest, and only the verses the word is in counted.
+			{ word: 'W', verse: idAt( 50 ), count: 1, distance: 0 },
+			{ word: 'W', verse: idAt( 53 ), count: 2, distance: 0 },
+		],
+	} );
+} );
+
+test( 'groupVerseMap leaves the map alone with no context', () => {
+	const map = {
+		nodes: [ word, verseAt( 10 ), verseAt( 11 ) ],
+		edges: [ edge( 10, 1 ), edge( 11, 1 ) ],
+	};
+	assert.deepEqual( groupVerseMap( map, 0, twoBooks ), map );
 } );

@@ -9,7 +9,7 @@ export const getMapAddress = ( reference, versions ) =>
 	'map/' +
 	writeMapPage( {
 		opened: [ { id: getVerseId( reference ) } ],
-		view: 'circle',
+		view: 'arcs',
 		versions,
 	} );
 
@@ -18,8 +18,12 @@ export const getWordMapAddress = ( strongs ) =>
 	'map/' +
 	writeMapPage( {
 		opened: [ { id: strongs } ],
-		view: 'circle',
+		view: 'arcs',
 	} );
+
+// The map of every word in the words panel, from the panel in the main app.
+export const getWordsMapAddress = ( words ) =>
+	'map/' + writeMapPage( { opened: words.map( ( id ) => ( { id } ) ) } );
 
 // The map of a verse and its words, from the verse in the main app.
 export const getVerseMapAddress = ( reference ) =>

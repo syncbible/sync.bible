@@ -21,6 +21,11 @@ export function getWordLines( words, text ) {
 			( { book, chapter, verse } ) => {
 				const reference = { book, chapter, verse };
 				const position = getReferencePosition( reference );
+				// A couple of verses aren't in the list of verses, so there's
+				// nowhere to draw them.
+				if ( position < 0 ) {
+					return;
+				}
 				if ( ! verses.has( position ) ) {
 					verses.set( position, { reference, position, words: [] } );
 				}
@@ -90,3 +95,11 @@ export const getLinkName = ( verseName, strongs, dictionary, usualEnglish ) =>
 	]
 		.filter( Boolean )
 		.join( ' ' ) }`;
+
+/**
+ * @param {string[]} words   The words that make a link, strongest first.
+ * @param {string[]} openIds The ids of what's open.
+ * @return {string|undefined} The strongest that isn't open yet, if any.
+ */
+export const getNextWord = ( words, openIds ) =>
+	words.find( ( strongs ) => ! openIds.includes( strongs ) );

@@ -249,3 +249,21 @@ export const getNearby = ( reference, context ) => {
 	}
 	return nearby;
 };
+
+/**
+ * @param {Array}    arcs    In the order they're drawn: { to }.
+ * @param {number[]} skipped Positions with dots of their own.
+ * @return {Array} The arc to draw each verse's dot for, the last to go to it,
+ *                 also in the order they're drawn.
+ */
+export const getArcEnds = ( arcs, skipped = [] ) => {
+	const ends = new Map();
+	arcs.forEach( ( arc ) => {
+		if ( ! skipped.includes( arc.to ) ) {
+			// Deleted first, so it's in its last arc's place.
+			ends.delete( arc.to );
+			ends.set( arc.to, arc );
+		}
+	} );
+	return [ ...ends.values() ];
+};

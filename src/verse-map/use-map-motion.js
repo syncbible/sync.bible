@@ -64,7 +64,7 @@ const copyLeavers = ( { nodes, lines, counts } ) =>
 
 /**
  * Animates the verse map from how it looked on screen to how it looks now,
- * when nodes are opened or closed or it's scrolled to one.
+ * when nodes are opened or closed or it goes to one.
  *
  * As in the word tree, the page is changed directly, as rendering it all with
  * React for every frame would be too slow. React renders everything where it
@@ -75,7 +75,6 @@ const copyLeavers = ( { nodes, lines, counts } ) =>
  *                                     data-node, lines a data-line and counts a
  *                                     data-count.
  * @param {Object}  options.leaversRef An empty group to fade nodes out in.
- * @param {Object}  options.latestRef  The node to scroll to, if any.
  * @param {Object}  options.map        { nodes, edges, from }, where from is the
  *                                     id of the node that new ones come out of.
  * @return {Object} { beforeChange, drawNodes }. Call beforeChange just before
@@ -83,7 +82,7 @@ const copyLeavers = ( { nodes, lines, counts } ) =>
  *                  Call drawNodes with a Map of id => { x, y } to draw those
  *                  nodes somewhere else, until the map changes.
  */
-export function useMapMotion( { svgRef, leaversRef, latestRef, map } ) {
+export function useMapMotion( { svgRef, leaversRef, map } ) {
 	const stopRef = useRef( () => {} );
 	const drawNodesRef = useRef( () => {} );
 	// Where each node was last drawn: id => { x, y, scale }.
@@ -154,13 +153,6 @@ export function useMapMotion( { svgRef, leaversRef, latestRef, map } ) {
 			draw( all, 1, () => false );
 		};
 
-		// What was opened can be out of view when the map is too big for the
-		// screen.
-		latestRef.current?.scrollIntoView( {
-			block: 'center',
-			inline: 'center',
-		} );
-
 		const isSmall = map.nodes.length + map.edges.length <= MAX_MOVING;
 		if ( ! oldView || ! oldElements || ! isSmall ) {
 			draw( ends, 1, () => false );
@@ -219,7 +211,7 @@ export function useMapMotion( { svgRef, leaversRef, latestRef, map } ) {
 			);
 		drawAt( 0 );
 		stopRef.current = animate( drawAt );
-	}, [ map, svgRef, leaversRef, latestRef ] );
+	}, [ map, svgRef, leaversRef ] );
 
 	useLayoutEffect( () => () => stopRef.current(), [] );
 

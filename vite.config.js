@@ -12,7 +12,7 @@ export default defineConfig( {
 		rollupOptions: {
 			input: {
 				main: resolve( import.meta.dirname, 'index.html' ),
-				wordgrid: resolve( import.meta.dirname, 'wordgrid/index.html' ),
+				map: resolve( import.meta.dirname, 'map/index.html' ),
 				wordtree: resolve( import.meta.dirname, 'wordtree/index.html' ),
 			},
 			output: {
@@ -25,8 +25,7 @@ export default defineConfig( {
 				assetFileNames: 'assets/[name]-[hash][extname]',
 				// React, Redux and the router go in assets/vendor.js, to keep
 				// main.js smaller. Only these: other libraries are left where
-				// Rollup puts them, so the word grid page (which doesn't use
-				// React) doesn't have to download this file.
+				// Rollup puts them.
 				manualChunks: ( id ) =>
 					VENDOR.test( id ) ? 'vendor' : undefined,
 			},

@@ -1,5 +1,5 @@
 // External
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useSelector, useDispatch, shallowEqual } from 'react-redux';
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
@@ -13,6 +13,7 @@ import {
 	getGroupedResults,
 	getCombinedResults,
 } from '../../lib/reference';
+import CopyToClipboard from '../copy-to-clipboard';
 import ExpandedSearchResults from '../expanded-search-results';
 import InlineResultsToggle from '../inline-results-toggle';
 import { getReferenceStringByGroup, getCountedResults } from './utils';
@@ -32,7 +33,10 @@ const SortGroupResults = ( {
 	minCountToShow = 1,
 	precomputedResults = null,
 	showCountBars = true,
+	canCopy = false,
+	buttons,
 } ) => {
+	const resultsRef = useRef( null );
 	const dispatch = useDispatch();
 	const t = useTranslate();
 	const [ group, setGroup ] = useState( initialGroup );
@@ -264,7 +268,7 @@ const SortGroupResults = ( {
 	};
 
 	return (
-		<div className={ styles.sortGroupResults }>
+		<div className={ styles.sortGroupResults } ref={ resultsRef }>
 			<fieldset>
 				{ groupSelector }
 				{ sortSelector }
@@ -273,6 +277,12 @@ const SortGroupResults = ( {
 			{ selectedResultsGrouped.length > 0 && group === 'verse' && (
 				<InlineResultsToggle />
 			) }
+			{ canCopy && selectedResultsGrouped.length > 0 && (
+				<span className={ styles.copyResults }>
+					<CopyToClipboard textToCopy={ resultsRef } />
+				</span>
+			) }
+			{ buttons }
 
 			{ Object.keys( selectedResultsGrouped ).map( ( result, index ) => {
 				const referenceString = getReferenceStringByGroup(
@@ -368,6 +378,10 @@ SortGroupResults.propTypes = {
 	minCountToShow: PropTypes.number,
 	precomputedResults: PropTypes.array,
 	showCountBars: PropTypes.bool,
+	// Whether to have an icon that copies the results.
+	canCopy: PropTypes.bool,
+	// More icons to show beside it.
+	buttons: PropTypes.node,
 };
 
 const MemoizedSortGroupResults = React.memo( SortGroupResults );

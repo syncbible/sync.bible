@@ -1,0 +1,217 @@
+// The choice of view, which stands for the page's title. Under #root, to be
+// above the colour it gives links.
+:global(#root) .switch {
+	display: flex;
+	flex-shrink: 0;
+
+	a,
+	button {
+		// Readable over the picture.
+		background: var(--background);
+		border: 1px solid var(--mid);
+		color: var(--color);
+		cursor: pointer;
+		font: inherit;
+		padding: 4px 12px;
+		text-decoration: none;
+		white-space: nowrap;
+
+		&:first-child {
+			border-radius: 1em 0 0 1em;
+		}
+
+		&:last-child {
+			border-radius: 0 1em 1em 0;
+		}
+
+		& + a,
+		& + button {
+			border-left: 0;
+		}
+
+		&[aria-current="page"],
+		&[aria-pressed="true"] {
+			background: var(--color);
+			color: var(--background);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color);
+			outline-offset: 1px;
+		}
+	}
+}
+
+// A view's own buttons and count, in the header's row.
+.controls {
+	display: contents;
+}
+
+// The switches, one above the other at the right.
+.switches {
+	align-items: flex-end;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	pointer-events: auto;
+}
+
+// The sliders, under the switches, with their values lined up.
+.sliders {
+	align-items: center;
+	background: var(--background);
+	border: 1px solid var(--mid);
+	border-radius: 1em;
+	column-gap: 6px;
+	display: grid;
+	grid-template-columns: auto auto auto;
+	padding: 4px 12px;
+	row-gap: 2px;
+
+	&:empty {
+		display: none;
+	}
+
+	label {
+		display: contents;
+	}
+
+	// So that they fit across a phone.
+	@media (max-width: 500px) {
+		box-sizing: border-box;
+		max-width: calc(100vw - 24px);
+
+		label input {
+			width: 70px;
+		}
+
+		label span {
+			line-height: 1.2;
+			min-width: 0;
+			white-space: normal;
+		}
+	}
+}
+
+// In the picture's bottom right when the view has no corner of its own.
+.floating {
+	bottom: 16px;
+	position: absolute;
+	right: 16px;
+	z-index: 10;
+}
+
+// The picture, with the sidebar below it, or at its right if there's room.
+.body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+	position: relative;
+}
+
+.sidebar {
+	background: var(--background-ui);
+	flex-shrink: 0;
+	font-size: 0.8em;
+	max-height: 32vh;
+	overflow: auto;
+	padding: 12px 16px;
+}
+
+@media (min-width: 900px) {
+	.body {
+		flex-direction: row;
+	}
+
+	.sidebar {
+		max-height: none;
+		width: 320px;
+	}
+}
+
+.verse {
+	font-size: 1.25em;
+	line-height: 1.6;
+	margin-bottom: 16px;
+
+	h2 {
+		font-size: 0.8em;
+	}
+
+	p {
+		margin: 0 0 6px;
+	}
+}
+
+// Under #root, to be above the colour it gives links.
+:global(#root) .word {
+	border-radius: 3px;
+	color: inherit;
+	text-decoration: none;
+
+	// Hovered, or on the map, like its pill in the header.
+	&.active,
+	&.open {
+		background: var(--word);
+		box-shadow: 0 0 0 2px var(--word);
+		color: var(--on-word);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--color);
+		outline-offset: 2px;
+	}
+}
+
+// Every word of the Bible as a block.
+.grid {
+	background: var(--background-ui);
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	// So the last blocks can be scrolled clear of the switches.
+	padding-bottom: 60px;
+
+	canvas {
+		display: block;
+	}
+}
+
+// Over the blocks, so they don't move when it goes.
+.hint {
+	background: var(--background);
+	border-radius: 1em;
+	left: 16px;
+	margin: 0 16px 0 0;
+	padding: 4px 12px;
+	pointer-events: none;
+	position: absolute;
+	top: 12px;
+}
+
+// Not shown, but gives the colour of the blocks that aren't lit: only just
+// above the background, so even the darkest words' colours stand out.
+.unlit {
+	background: color-mix(in srgb, var(--mid) 40%, var(--background-ui));
+}
+
+.tooltip {
+	background: var(--background-smoke);
+	border-radius: 4px;
+	box-shadow: 0 1px 4px var(--shadow);
+	font-size: 0.875rem;
+	max-width: 50vw;
+	padding: 4px 8px;
+	pointer-events: none;
+	position: fixed;
+	z-index: 20;
+}

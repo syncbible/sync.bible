@@ -1,0 +1,509 @@
+// External
+import clamp from 'lodash/clamp.js';
+import PropTypes from 'prop-types';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+
+// Internal
+import {
+	faceNode,
+	getFrame,
+	layoutMap3d,
+	moveInView,
+	project,
+	startLiveLayout3d,
+	turn,
+} from '../lib/map-3d.js';
+import { getFollowers } from '../lib/map-layout.js';
+import {
+	getWheelZoom,
+	KEY_ZOOMS,
+	MAX_ZOOM,
+	MIN_ZOOM,
+} from '../lib/map-view.js';
+import { mixNumbers } from '../../lib/word-tree-motion.js';
+import { animate, elementsById } from '../../word-tree/use-tree-motion.js';
+import { startLiveDrag, THRESHOLD } from './live-drag.js';
+import MapLines from './map-lines';
+import { getRoom } from './node-looks.js';
+import { placeLine } from './use-map-motion.js';
+import styles from './styles.module.scss';
+
+// A little to one side, so that it doesn't look flat.
+const START = { yaw: -0.5, pitch: 0.35, zoom: 1 };
+// How far an arrow key turns the map, as if it was dragged that many pixels.
+const KEY_TURN = 30;
+// Labels don't get as large or small as the map does, so that they can be read
+// and zooming in spreads them out.
+const MIN_NODE_SCALE = 0.5;
+const MAX_NODE_SCALE = 1.3;
+// How faint things are at the back.
+const FAINTEST = 0.2;
+
+const KEY_TURNS = {
+	ArrowLeft: [ -KEY_TURN, 0 ],
+	ArrowRight: [ KEY_TURN, 0 ],
+	ArrowUp: [ 0, -KEY_TURN ],
+	ArrowDown: [ 0, KEY_TURN ],
+};
+
+const getVisibility = ( depth ) =>
+	FAINTEST + ( 1 - FAINTEST ) * clamp( ( depth + 1 ) / 1.6, 0, 1 );
+
+const getNumbers = ( { yaw, pitch, zoom, radius } ) => [
+	yaw,
+	pitch,
+	zoom,
+	radius,
+];
+
+const mixPlaces = ( a, b, amount ) => {
+	const [ x, y, z ] = mixNumbers(
+		[ a.x, a.y, a.z ],
+		[ b.x, b.y, b.z ],
+		amount
+	);
+	return { x, y, z };
+};
+
+/**
+ * The verse map in three dimensions, which can be turned by dragging it. Each
+ * node is a drawing of its own, so that the nearer ones can go in front.
+ *
+ * React renders what there is, and this puts it in place, as rendering it all
+ * for every frame would be too slow.
+ *
+ * @param {Object}   props
+ * @param {Object}   props.map        { nodes, edges, from, latest }. The nodes'
+ *                                    places are for the flat map.
+ * @param {Function} props.getColor   Gives a word's colour, as in the app.
+ * @param {Function} props.renderNode Renders a node, in the middle of its
+ *                                    drawing.
+ */
+export default function Map3d( { map, getColor, renderNode } ) {
+	const canvasRef = useRef( null );
+	// What's on screen: { nodes, places, camera, elements, newIds,
+	// amount }, where nodes are the map's, newIds are fading in and amount is how far they've got.
+	const shownRef = useRef( null );
+	// Where it's going to be, which is the same once nothing's moving.
+	const endRef = useRef( null );
+	const stopRef = useRef( () => {} );
+	// The last node dragged, which stays where it was put.
+	const placedRef = useRef( null );
+	const pointersRef = useRef( new Map() );
+	const dragRef = useRef( null );
+	const ignoreClickRef = useRef( false );
+
+	const draw = () => {
+		const { places, camera, elements, newIds, amount } = shownRef.current;
+		const getFade = ( ...ids ) =>
+			ids.some( ( id ) => newIds.has( id ) ) ? amount : 1;
+		const points = new Map();
+		places.forEach( ( place, id ) => {
+			const point = project( place, camera );
+			points.set( id, point );
+			const { style } = elements.nodes.get( id );
+			const scale = clamp( point.scale, MIN_NODE_SCALE, MAX_NODE_SCALE );
+			style.transform = `translate(${ point.x }px,${ point.y }px) scale(${ scale })`;
+			style.zIndex = Math.round( 1000 * ( point.depth + 5 ) );
+			style.opacity = getVisibility( point.depth ) * getFade( id );
+		} );
+		map.edges.forEach( ( { id, ends } ) => {
+			const [ from, to ] = ends.map( ( end ) => points.get( end ) );
+			const opacity =
+				getVisibility( ( from.depth + to.depth ) / 2 ) *
+				getFade( ...ends );
+			const line = elements.lines.get( id );
+			const count = elements.counts.get( id );
+			placeLine( line, count, from, to );
+			line.style.opacity = opacity;
+			if ( count ) {
+				count.style.opacity = opacity;
+			}
+		} );
+	};
+
+	// Show the map turned or enlarged, even if it's on its way somewhere else.
+	const changeCamera = ( change ) => {
+		finish();
+		const camera = change( shownRef.current.camera );
+		shownRef.current.camera = camera;
+		endRef.current.camera = camera;
+		draw();
+	};
+
+	// Go straight to where things are gliding to.
+	const finish = () => {
+		stopRef.current();
+		Object.assign( shownRef.current, endRef.current, { amount: 1 } );
+	};
+
+	const glideTo = ( end ) => {
+		stopRef.current();
+		const start = { ...shownRef.current };
+		endRef.current = end;
+		stopRef.current = animate( ( amount ) => {
+			const [ yaw, pitch, zoom, radius ] = mixNumbers(
+				getNumbers( start.camera ),
+				getNumbers( end.camera ),
+				amount
+			);
+			Object.assign( shownRef.current, {
+				amount,
+				places: new Map(
+					[ ...end.places ].map( ( [ id, place ] ) => [
+						id,
+						mixPlaces( start.places.get( id ), place, amount ),
+					] )
+				),
+				camera: {
+					...shownRef.current.camera,
+					yaw,
+					pitch,
+					zoom,
+					radius,
+					centre: mixPlaces(
+						start.camera.centre,
+						end.camera.centre,
+						amount
+					),
+				},
+			} );
+			draw();
+		} );
+	};
+
+	const getEdges = () => map.edges.map( ( { ends } ) => ends );
+
+	const arrange = ( places ) =>
+		layoutMap3d( {
+			nodes: map.nodes.map( ( { id } ) => ( {
+				id,
+				...places.get( id ),
+				isFixed: id === placedRef.current && places.has( id ),
+			} ) ),
+			edges: getEdges(),
+		} );
+
+	useLayoutEffect( () => {
+		const canvas = canvasRef.current;
+		const old = shownRef.current;
+		const { nodes, from, latest } = map;
+		dragRef.current = null;
+		const isSame = old?.nodes === nodes;
+
+		const before = old ? endRef.current.places : new Map();
+		const places = isSame
+			? before
+			: arrange( map.isRedrawn ? new Map() : before );
+		const size = {
+			width: canvas.clientWidth,
+			height: canvas.clientHeight,
+		};
+		let camera = {
+			...( old ? endRef.current.camera : START ),
+			...( isSame ? {} : getFrame( places ) ),
+			...size,
+		};
+		const target = places.get( latest );
+		// Turn to what's just been opened if it's at the back, and to what's
+		// been asked for anyway.
+		if (
+			old &&
+			target &&
+			( isSame || project( target, camera ).depth < 0 )
+		) {
+			camera = faceNode( target, camera );
+		}
+
+		// It starts as the flat map, then new nodes come out of the one that was
+		// clicked.
+		const getStart = ( { id, x, y } ) => {
+			if ( ! old ) {
+				return { x, y, z: 0 };
+			}
+			return (
+				old.places.get( id ) ||
+				old.places.get( from ) ||
+				places.get( id )
+			);
+		};
+		const starts = new Map(
+			nodes.map( ( node ) => [ node.id, getStart( node ) ] )
+		);
+		shownRef.current = {
+			nodes,
+			places: starts,
+			camera: old
+				? { ...old.camera, ...size }
+				: { ...camera, ...getFrame( starts ), yaw: 0, pitch: 0 },
+			elements: {
+				nodes: elementsById( canvas, 'data-drawing' ),
+				lines: elementsById( canvas, 'data-line' ),
+				counts: elementsById( canvas, 'data-count' ),
+			},
+			newIds: new Set(
+				old
+					? nodes
+							.filter( ( { id } ) => ! old.places.has( id ) )
+							.map( ( { id } ) => id )
+					: []
+			),
+			amount: 0,
+		};
+		draw();
+		glideTo( { places, camera } );
+		// Here and not in an effect of its own, which would stop the next map's
+		// as well.
+		return () => {
+			stopRef.current();
+			dragRef.current?.live?.stop();
+		};
+		// Only when the map changes.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ map ] );
+
+	useEffect( () => {
+		const canvas = canvasRef.current;
+		const observer = new window.ResizeObserver( () => {
+			const size = {
+				width: canvas.clientWidth,
+				height: canvas.clientHeight,
+			};
+			Object.assign( shownRef.current.camera, size );
+			Object.assign( endRef.current.camera, size );
+			draw();
+		} );
+		observer.observe( canvas );
+
+		// React's own can't stop the page from zooming.
+		const onWheel = ( event ) => {
+			event.preventDefault();
+			zoomBy( getWheelZoom( event ) );
+		};
+		canvas.addEventListener( 'wheel', onWheel, { passive: false } );
+		return () => {
+			observer.disconnect();
+			canvas.removeEventListener( 'wheel', onWheel );
+		};
+	} );
+
+	const zoomBy = ( amount ) =>
+		changeCamera( ( camera ) => ( {
+			...camera,
+			zoom: clamp( camera.zoom * amount, MIN_ZOOM, MAX_ZOOM ),
+		} ) );
+
+	const startDrag = ( drag ) => {
+		finish();
+		const { places } = shownRef.current;
+		drag.target = places.get( drag.id );
+		drag.live = startLiveDrag(
+			startLiveLayout3d( {
+				nodes: map.nodes.map( ( { id } ) => ( {
+					id,
+					...places.get( id ),
+				} ) ),
+				edges: getEdges(),
+				id: drag.id,
+				followers: getFollowers( drag.id, map ),
+			} ),
+			( newPlaces ) => {
+				shownRef.current.places = newPlaces;
+				draw();
+			}
+		);
+	};
+
+	const endDrag = ( drag ) => {
+		placedRef.current = drag.id;
+		shownRef.current.places = drag.live.finish();
+		// Nothing new to fade in.
+		shownRef.current.newIds = new Set();
+		const places = arrange( shownRef.current.places );
+		glideTo( {
+			places,
+			camera: { ...shownRef.current.camera, ...getFrame( places ) },
+		} );
+	};
+
+	const getSpread = () => {
+		const [ a, b ] = [ ...pointersRef.current.values() ];
+		return Math.hypot( a.x - b.x, a.y - b.y ) || 1;
+	};
+
+	const onPointerDown = ( event ) => {
+		if ( event.button !== 0 ) {
+			return;
+		}
+		const pointers = pointersRef.current;
+		if ( event.isPrimary ) {
+			ignoreClickRef.current = false;
+			pointers.clear();
+		}
+		pointers.set( event.pointerId, {
+			x: event.clientX,
+			y: event.clientY,
+		} );
+		if ( pointers.size === 1 ) {
+			dragRef.current = {
+				// None when it's the map that's dragged.
+				id: event.target
+					.closest( '[data-node]' )
+					?.getAttribute( 'data-node' ),
+				pointerId: event.pointerId,
+				startX: event.clientX,
+				startY: event.clientY,
+				isMoving: false,
+			};
+		} else if ( dragRef.current && ! dragRef.current.live ) {
+			// A second finger makes it a pinch, unless a node's being moved.
+			dragRef.current = null;
+			ignoreClickRef.current = true;
+		}
+	};
+
+	const onPointerMove = ( event ) => {
+		const pointers = pointersRef.current;
+		const last = pointers.get( event.pointerId );
+		if ( ! last ) {
+			return;
+		}
+		// It was let go outside the drawing.
+		if ( ! event.buttons ) {
+			onPointerEnd( event );
+			return;
+		}
+		const spread = pointers.size === 2 ? getSpread() : null;
+		const point = { x: event.clientX, y: event.clientY };
+		pointers.set( event.pointerId, point );
+		const drag = dragRef.current;
+		if ( ! drag ) {
+			if ( spread ) {
+				zoomBy( getSpread() / spread );
+			}
+			return;
+		}
+		if ( drag.pointerId !== event.pointerId ) {
+			return;
+		}
+		let [ x, y ] = [ point.x - last.x, point.y - last.y ];
+		if ( ! drag.isMoving ) {
+			[ x, y ] = [ point.x - drag.startX, point.y - drag.startY ];
+			if ( Math.hypot( x, y ) < THRESHOLD ) {
+				return;
+			}
+			canvasRef.current.setPointerCapture( event.pointerId );
+			drag.isMoving = true;
+			if ( drag.id ) {
+				startDrag( drag );
+			}
+		}
+		if ( ! drag.id ) {
+			changeCamera( ( camera ) => turn( camera, x, y ) );
+			return;
+		}
+		drag.target = moveInView( drag.target, x, y, shownRef.current.camera );
+		drag.live.moveTo( drag.target );
+	};
+
+	const onPointerEnd = ( event ) => {
+		pointersRef.current.delete( event.pointerId );
+		const drag = dragRef.current;
+		if ( drag?.pointerId !== event.pointerId ) {
+			return;
+		}
+		dragRef.current = null;
+		if ( drag.isMoving ) {
+			// The click that ends a drag doesn't open or close the node.
+			ignoreClickRef.current = true;
+			if ( drag.id ) {
+				endDrag( drag );
+			}
+		}
+	};
+
+	const onClickCapture = ( event ) => {
+		// A key press is a click too, but has no pointer.
+		if ( ignoreClickRef.current && event.detail ) {
+			ignoreClickRef.current = false;
+			event.stopPropagation();
+		}
+	};
+
+	const onKeyDown = ( event ) => {
+		if ( event.metaKey || event.ctrlKey || event.altKey ) {
+			return;
+		}
+		if ( KEY_TURNS[ event.key ] ) {
+			event.preventDefault();
+			changeCamera( ( camera ) =>
+				turn( camera, ...KEY_TURNS[ event.key ] )
+			);
+		} else if ( KEY_ZOOMS[ event.key ] ) {
+			event.preventDefault();
+			zoomBy( KEY_ZOOMS[ event.key ] );
+		}
+	};
+
+	return (
+		<div
+			ref={ canvasRef }
+			className={ styles.globe }
+			role="group"
+			aria-label="Map in 3D. Arrow keys turn it, plus and minus zoom."
+			// It's turned with the keyboard.
+			tabIndex={ 0 }
+			onPointerDown={ onPointerDown }
+			onPointerMove={ onPointerMove }
+			onPointerUp={ onPointerEnd }
+			onPointerCancel={ onPointerEnd }
+			onClickCapture={ onClickCapture }
+			onKeyDown={ onKeyDown }
+		>
+			<svg className={ styles.globeLines }>
+				<MapLines edges={ map.edges } getColor={ getColor } />
+			</svg>
+			{ map.nodes.map( ( flatNode ) => {
+				// Labels all go below, as there's no above when it's turned.
+				const node = { ...flatNode, x: 0, y: 0, isAbove: false };
+				const room = getRoom( node );
+				// Room for the circle's outline, and the gaps around letters.
+				const width = room.width + 20;
+				const top = room.top - 4;
+				const height = room.bottom + 8 - top;
+				return (
+					<svg
+						key={ node.id }
+						data-drawing={ node.id }
+						className={ styles.globeNode }
+						width={ width }
+						height={ height }
+						viewBox={ `${
+							-width / 2
+						} ${ top } ${ width } ${ height }` }
+						style={ {
+							left: -width / 2,
+							top,
+							transformOrigin: `${ width / 2 }px ${ -top }px`,
+						} }
+					>
+						{ renderNode( node ) }
+					</svg>
+				);
+			} ) }
+		</div>
+	);
+}
+
+Map3d.propTypes = {
+	map: PropTypes.shape( {
+		nodes: PropTypes.array.isRequired,
+		edges: PropTypes.array.isRequired,
+		// Whether to lay it all out again, rather than from where it was.
+		isRedrawn: PropTypes.bool,
+		from: PropTypes.string,
+		latest: PropTypes.string,
+	} ).isRequired,
+	getColor: PropTypes.func.isRequired,
+	renderNode: PropTypes.func.isRequired,
+};

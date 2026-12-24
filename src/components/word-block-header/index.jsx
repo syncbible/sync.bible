@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 
 // Internal
 import RemoveSvg from '../svg/remove';
+import HubSvg from '../svg/hub';
 import BookSvg from '../svg/book';
 import AddSvg from '../svg/add';
 import MinusSvg from '../svg/minus';
@@ -19,10 +20,11 @@ export default function WordBlockHeader( {
 	textToCopy,
 	onRemove,
 	reference,
+	mapAddress,
+	mapTitle,
 	onShowWordList,
 	showWordListTitle,
 	wordListMode,
-	buttons,
 	onToggle,
 	open,
 } ) {
@@ -44,9 +46,21 @@ export default function WordBlockHeader( {
 				children
 			) }
 			<span className={ styles.buttons }>
-				{ buttons }
 				{ reference && (
 					<ReferenceLink reference={ reference } isIcon={ true } />
+				) }
+				{ mapAddress && (
+					<a
+						title={ mapTitle }
+						aria-label={ mapTitle }
+						href={ mapAddress }
+						target="_blank"
+						rel="noreferrer"
+						// Not a click on the header, which opens and closes it.
+						onClick={ ( event ) => event.stopPropagation() }
+					>
+						<HubSvg />
+					</a>
 				) }
 				{ onShowWordList && (
 					<a
@@ -90,10 +104,12 @@ WordBlockHeader.propTypes = {
 	textToCopy: PropTypes.oneOfType( [ PropTypes.string, PropTypes.object ] ),
 	onRemove: PropTypes.func,
 	reference: PropTypes.object,
+	// The address of the map of the verse or word, and what to call it.
+	mapAddress: PropTypes.string,
+	mapTitle: PropTypes.string,
 	onShowWordList: PropTypes.func,
 	showWordListTitle: PropTypes.string,
 	wordListMode: PropTypes.oneOf( [ 'replace', 'add', 'remove' ] ),
-	buttons: PropTypes.node,
 	onToggle: PropTypes.func,
 	open: PropTypes.bool,
 };

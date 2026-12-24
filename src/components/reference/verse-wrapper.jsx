@@ -9,7 +9,9 @@ import CopyToClipboard from '../copy-to-clipboard';
 import AudioButton from '../audio-button';
 import StatsSvg from '../svg/stats';
 import CompareSvg from '../svg/compare';
+import HubSvg from '../svg/hub';
 import { addTray, setReferenceInfo } from '../../actions';
+import { getVerseMapAddress } from '../../map/links';
 import { useTranslate } from '../../lib/i18n';
 import activateOnKey from '../../lib/activate-on-key';
 import Verse from './verse';
@@ -129,6 +131,15 @@ export default function VerseWrapper( {
 						) }
 					>
 						<CompareSvg />
+					</a>
+					<a
+						title={ t( 'Verse map' ) }
+						aria-label={ t( 'Verse map' ) }
+						href={ getVerseMapAddress( { book, chapter, verse } ) }
+						target="_blank"
+						rel="noreferrer"
+					>
+						<HubSvg />
 					</a>
 				</div>
 			) }

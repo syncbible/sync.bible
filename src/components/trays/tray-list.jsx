@@ -12,11 +12,12 @@ import PropTypes from 'prop-types';
 
 // Internal
 import { fetchData, settingsChange } from '../../actions';
+import { getWordsMapAddress } from '../../map/links';
 import { mapVersionToData } from '../../lib/reference';
 import TrayHeaderButtons from './tray-header-buttons';
 import VersionSelect from '../version-select';
 import LibraryBooksSvg from '../svg/library-books';
-import GridSvg from '../svg/grid';
+import HubSvg from '../svg/hub';
 import styles from './styles.module.scss';
 import {
 	TRAY_WIDTH,
@@ -67,8 +68,8 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 		return itemsOfType.some( ( item ) => userInterface[ item.id ] );
 	};
 
-	// Opens the word grid with every word in the Words tray selected.
-	const openWordGrid = () => {
+	// Opens the map with every word in the Words tray.
+	const openMap = () => {
 		const words = [
 			...new Set(
 				list
@@ -76,11 +77,7 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 					.map( ( item ) => item.data.lemma )
 			),
 		];
-		window.open(
-			`wordgrid/?strongs=${ words.join( '+' ) }`,
-			'_blank',
-			'noopener'
-		);
+		window.open( getWordsMapAddress( words ), '_blank', 'noopener' );
 	};
 
 	const changeInterfaceLanguage = useCallback(
@@ -164,10 +161,10 @@ const TrayList = ( { trays, sidebarWidth } ) => {
 							<button
 								className={ styles.trayHeaderButton }
 								type="button"
-								onClick={ openWordGrid }
-								title={ t( 'Open in word grid' ) }
+								onClick={ openMap }
+								title={ t( 'Open on the map' ) }
 							>
-								<GridSvg />
+								<HubSvg />
 							</button>
 						) }
 						<TrayHeaderButtons

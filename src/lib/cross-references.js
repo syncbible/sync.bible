@@ -1,5 +1,5 @@
 import bible from '../data/bible.js';
-import referenceArray from '../data/reference-array';
+import referenceArray from '../data/reference-array.js';
 
 export const getCrossReferencesArray = ( data, referencePosition ) => {
 	if (
@@ -29,14 +29,18 @@ function getReverseCrossRefs( data, referencePosition ) {
 	return reverseCrossRefs.map( ( crossRef ) => parseInt( crossRef ) );
 }
 
-function getReferencePosition( reference ) {
+// Where each verse is in the list, as looking through it for each takes long.
+let positions;
+
+export function getReferencePosition( reference ) {
+	positions =
+		positions ||
+		new Map( referenceArray.map( ( item, index ) => [ item, index ] ) );
 	const { book, chapter, verse } = reference;
 	const bookID = bible.getBookId( book ) - 1;
 	const shortBookCode =
 		bible.Data.books[ bookID ][ bible.Data.books[ bookID ].length - 1 ];
-	return referenceArray.indexOf(
-		shortBookCode + '.' + chapter + '.' + verse
-	);
+	return positions.get( shortBookCode + '.' + chapter + '.' + verse ) ?? -1;
 }
 
 export const getCrossReferences = ( data, reference ) => {
@@ -44,7 +48,7 @@ export const getCrossReferences = ( data, reference ) => {
 		return [];
 	}
 	const referencePosition = getReferencePosition( reference );
-	if ( ! referencePosition ) {
+	if ( referencePosition < 0 ) {
 		return [];
 	}
 	const crossReferenceArray = getCrossReferencesArray(
@@ -55,7 +59,10 @@ export const getCrossReferences = ( data, reference ) => {
 
 	// Combine both sets of cross refs and remove duplicates.
 	const combinedCrossRefs = crossReferenceArray.concat( reverseCrossRefs );
-	const uniqueCrossRefs = [ ...new Set( combinedCrossRefs ) ];
+	// The data has -1 for a verse that isn't in the list of verses.
+	const uniqueCrossRefs = [ ...new Set( combinedCrossRefs ) ].filter(
+		( crossRef ) => crossRef !== -1
+	);
 
 	return uniqueCrossRefs.map( ( referencePosition ) => {
 		let firstReferencePosition = referencePosition;

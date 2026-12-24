@@ -8,6 +8,7 @@ import KJVDef from './kjv-def';
 import morphology from '../../lib/morphology';
 import stripPointing from '../../lib/strip-pointing.js';
 import { getFamily, getLinkedWords } from '../../lib/word';
+import { getWordMapAddress } from '../../map/links';
 import WordBlockLink from './word-block-link';
 import { useTranslate } from '../../lib/i18n';
 import { selectWord } from '../../actions';
@@ -163,6 +164,16 @@ const MoreDetails = ( { morphologyProp, strongsNumber, version } ) => {
 					rel="noreferrer"
 				>
 					{ t( 'Word tree' ) }
+				</a>
+			</div>
+			<div>
+				<a
+					className={ styles.wordTreeLink }
+					href={ getWordMapAddress( strongsNumber ) }
+					target="_blank"
+					rel="noreferrer"
+				>
+					{ t( 'Map of its verses' ) }
 				</a>
 			</div>
 			<br />

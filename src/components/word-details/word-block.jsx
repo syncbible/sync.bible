@@ -16,6 +16,7 @@ import {
 	toggleListItemVisible,
 } from '../../actions';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
+import { getWordsMapAddress } from '../../map/links';
 import { useTranslate } from '../../lib/i18n';
 import { getWords, isWordReference } from '../../lib/reference';
 
@@ -44,7 +45,6 @@ const WordBlock = ( props ) => {
 	const strongsDictionaryWithFamilies = useSelector(
 		( state ) => state.data.strongsDictionaryWithFamilies
 	);
-	const wordBlockRef = useRef( null );
 	const collapsibleRef = useRef( null );
 
 	// Scroll into view when this item becomes visible (newly added)
@@ -131,7 +131,8 @@ const WordBlock = ( props ) => {
 			open={ visible }
 			onToggle={ () => dispatch( toggleListItemVisible( props ) ) }
 			className={ getClassName( lemma ) }
-			textToCopy={ wordBlockRef }
+			mapAddress={ getWordsMapAddress( [ lemma ] ) }
+			mapTitle={ t( 'Map of its verses' ) }
 			onRemove={ () => {
 				setFocus( null );
 				dispatch( removeFromList( props ) );
@@ -149,7 +150,7 @@ const WordBlock = ( props ) => {
 					{ getHighlight( lemma, strongsDictionaryWithFamilies ) }
 				</style>
 			) }
-			<div ref={ wordBlockRef }>
+			<div>
 				<div className={ styles.wordBlock }>
 					<WordBlockDetails
 						word={ word }

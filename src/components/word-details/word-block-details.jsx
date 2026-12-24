@@ -1,5 +1,5 @@
 // External
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import PropTypes from 'prop-types';
 
@@ -12,6 +12,7 @@ import styles from './styles.module.scss';
 import SearchLink from '../search-link';
 import InlineResultsToggle from '../inline-results-toggle';
 import SortForm from '../sort-form';
+import CopyToClipboard from '../copy-to-clipboard';
 import { searchForWord, addSearchResults, fetchData } from '../../actions';
 import MoreDetails from './more-details';
 import WordStats from './word-stats';
@@ -44,6 +45,7 @@ const WordBlockDetails = ( {
 	const [ activeTab, setActiveTab ] = useState( 'search' );
 	const [ sortBy, setSortBy ] = useState( 'reference' );
 	const [ filterBook, setFilterBook ] = useState( 'all' );
+	const resultsRef = useRef( null );
 
 	let numberOfUses =
 		strongsWithFamilies &&
@@ -196,13 +198,16 @@ const WordBlockDetails = ( {
 		if ( results ) {
 			return (
 				<>
+					<InlineResultsToggle />
+					<span className={ styles.copyResults }>
+						<CopyToClipboard textToCopy={ resultsRef } />
+					</span>
 					{ tn(
 						'Found {count} use in {version}:',
 						'Found {count} uses in {version}:',
 						numberOfUses,
 						{ version }
-					) }{ ' ' }
-					<InlineResultsToggle />
+					) }
 					<SortForm
 						sortBy={ sortBy }
 						onSortChange={ setSortBy }
@@ -212,6 +217,7 @@ const WordBlockDetails = ( {
 						filterOptions={ filterOptions }
 					/>
 					<ol
+						ref={ resultsRef }
 						className={ styles.results }
 						dir={
 							bible.isRtlVersion( interfaceLanguage )

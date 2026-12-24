@@ -14,6 +14,7 @@ import WordStatsTable from '../word-stats-table';
 import Shuffle from '../svg/shuffle';
 import Stats from '../svg/stats';
 import bible from '../../data/bible.js';
+import { getMapAddress } from '../../map/links';
 import { calculateCommonWords } from '../../lib/reference';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import searchStyles from '../search/styles.module.scss';
@@ -32,6 +33,7 @@ export default function Single( { bookmark, index } ) {
 	const userInterface = useSelector( ( state ) => state.userInterface );
 	const [ activeTab, setActiveTab ] = useState( 'crossReferences' );
 	const [ sort, setSort ] = useState( 'significanceDesc' );
+	const columns = useSelector( ( state ) => state.reference );
 	const isVisible = userInterface[ bookmark.id ];
 
 	// Scroll into view when this bookmark becomes visible (newly added)
@@ -173,6 +175,11 @@ export default function Single( { bookmark, index } ) {
 			textToCopy={ bookmarkRef }
 			onRemove={ () => dispatch( removeFromList( bookmark ) ) }
 			reference={ reference }
+			mapAddress={ getMapAddress(
+				[ reference ],
+				columns.map( ( { version } ) => version )
+			) }
+			mapTitle={ t( 'Verse map' ) }
 		>
 			<div ref={ bookmarkRef }>{ renderTabs() }</div>
 		</Collapsible>

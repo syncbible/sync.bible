@@ -11,6 +11,7 @@ const getResultId = ( listId, index ) => `${ listId }-${ index }`;
  * A box to search for verses and words to add to the map.
  *
  * @param {Object}   props
+ * @param {string=}  props.label      What the box is for.
  * @param {boolean}  props.isDisabled
  * @param {Object}   props.openIds    A Set of the ids of what's open already.
  * @param {Function} props.onPrepare  Called before there's anything to search
@@ -19,6 +20,7 @@ const getResultId = ( listId, index ) => `${ listId }-${ index }`;
  * @param {Function} props.onAdd      Called with the id of what's chosen.
  */
 export default function AddBox( {
+	label: boxLabel = 'Add a verse or word',
 	isDisabled,
 	openIds,
 	onPrepare,
@@ -77,7 +79,7 @@ export default function AddBox( {
 			<input
 				type="text"
 				role="combobox"
-				aria-label="Add a verse or word"
+				aria-label={ boxLabel }
 				aria-autocomplete="list"
 				aria-expanded={ results.length > 0 }
 				aria-controls={ listId }
@@ -89,7 +91,7 @@ export default function AddBox( {
 				autoComplete="off"
 				autoCapitalize="off"
 				spellCheck="false"
-				placeholder="Add a verse or word…"
+				placeholder={ `${ boxLabel }…` }
 				disabled={ isDisabled }
 				value={ text }
 				onFocus={ () => {
@@ -151,6 +153,7 @@ export default function AddBox( {
 }
 
 AddBox.propTypes = {
+	label: PropTypes.string,
 	isDisabled: PropTypes.bool.isRequired,
 	openIds: PropTypes.instanceOf( Set ).isRequired,
 	onPrepare: PropTypes.func.isRequired,

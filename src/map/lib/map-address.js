@@ -45,18 +45,13 @@ const readItem = ( text ) => {
 /**
  * Read what's open on the verse map from the page's address.
  *
- * @param {string} search Such as ?open=John.3.16,G2889. It can also be just a
- *                        verse, as in ?verse=John.3.16.
+ * @param {string} search Such as ?open=John.3.16,G2889.
  * @return {Object} { opened, hasUnknown }, where opened is as getVerseMap takes
  *                  it, and hasUnknown is whether anything else was there.
  */
 export function readOpened( search ) {
 	const params = new URLSearchParams( search );
-	const items = (
-		params.get( 'open' ) ??
-		params.get( 'verse' ) ??
-		DEFAULT_VERSE
-	)
+	const items = ( params.get( 'open' ) ?? DEFAULT_VERSE )
 		.split( ',' )
 		.filter( Boolean )
 		.map( readItem );
@@ -101,20 +96,10 @@ const VIEWS = {
 	grid: [],
 };
 const DEFAULT_VIEW = 'nodes';
-// The views from before they had shapes, as the view and shape they are now.
-const OLD_VIEWS = {
-	'2d': [ 'nodes', '2d' ],
-	'3d': [ 'nodes', '3d' ],
-	circle: [ 'arcs', 'circle' ],
-	line: [ 'arcs', 'line' ],
-};
 
 // The view, and a shape it has: its first if it's not given or not its own, or
 // null if it has none.
 const readView = ( view, shape ) => {
-	if ( OLD_VIEWS[ view ] ) {
-		return OLD_VIEWS[ view ];
-	}
 	const known = Object.hasOwn( VIEWS, view || '' ) ? view : DEFAULT_VIEW;
 	return [
 		known,

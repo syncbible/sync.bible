@@ -13,6 +13,7 @@ import {
 	VERSE_COUNT,
 } from '../lib/cross-reference-map.js';
 import { getReferencePosition } from '../../lib/cross-references.js';
+import { getReferenceFromString } from '../../lib/reference.js';
 import { FIRST_VERSES } from '../lib/map-address.js';
 import {
 	getBibleWords,
@@ -53,12 +54,6 @@ const getRunName = ( { start, end } ) => {
 	);
 };
 
-// A verse's id on the map, such as John.3.16, as { book, chapter, verse }.
-const toReference = ( id ) => {
-	const [ book, chapter, verse ] = id.split( '.' );
-	return { book, chapter: Number( chapter ), verse: Number( verse ) };
-};
-
 /**
  * Every verse in the Bible around a circle or along a line, with what's open
  * linked to other verses: the open verses' cross references, the passages that
@@ -97,7 +92,7 @@ export default function ConnectionMap( {
 		() =>
 			opened
 				.filter( ( { id } ) => ! isStrongs( id ) )
-				.map( ( { id } ) => toReference( id ) ),
+				.map( ( { id } ) => getReferenceFromString( id ) ),
 		[ opened ]
 	);
 	const positions = useMemo(
@@ -324,7 +319,8 @@ export default function ConnectionMap( {
 			opened: opened.filter(
 				( { id } ) =>
 					isStrongs( id ) ||
-					getReferencePosition( toReference( id ) ) !== position
+					getReferencePosition( getReferenceFromString( id ) ) !==
+						position
 			),
 		} );
 

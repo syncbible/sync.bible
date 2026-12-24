@@ -22,7 +22,7 @@ import {
 	writeMapPage,
 } from './lib/map-address.js';
 import { indexWords, searchMap } from './lib/map-search.js';
-import { getReferenceText } from '../lib/reference.js';
+import { getReferenceFromString, getReferenceText } from '../lib/reference.js';
 import { getWordColor } from './lib/word-map.js';
 import { isStrongs } from '../lib/word.js';
 import AddBox from './nodes/add-box';
@@ -97,12 +97,6 @@ const readRemembered = () => {
 	} catch {
 		return {};
 	}
-};
-
-// A verse's id, such as John.3.16, as { book, chapter, verse }.
-const toReference = ( id ) => {
-	const [ book, chapter, verse ] = id.split( '.' );
-	return { book, chapter: Number( chapter ), verse: Number( verse ) };
 };
 
 /** Verses and words, shown as a map, their cross references, or where the words are. */
@@ -249,7 +243,10 @@ export default function MapPage() {
 					forms: [ data?.dictionary[ id ]?.lemma || '' ],
 					english: data?.usualEnglish[ id ],
 			  }
-			: { type: 'verse', label: getReferenceText( toReference( id ) ) };
+			: {
+					type: 'verse',
+					label: getReferenceText( getReferenceFromString( id ) ),
+			  };
 
 	// The arcs are named by their shape, as they were before they had one.
 	const viewName = {
@@ -416,7 +413,7 @@ export default function MapPage() {
 	);
 	const openReferences = opened
 		.filter( ( { id } ) => ! isStrongs( id ) )
-		.map( ( { id } ) => toReference( id ) );
+		.map( ( { id } ) => getReferenceFromString( id ) );
 	// Beside the picture in every view, or below it in a narrow window.
 	const sidebar = data && opened.length > 0 && (
 		<aside className={ styles.sidebar }>
@@ -581,7 +578,7 @@ export default function MapPage() {
 								href={
 									isBible && ! isStrongs( id )
 										? getPassageAddress(
-												toReference( id ),
+												getReferenceFromString( id ),
 												versions.length
 													? versions
 													: [ 'KJV' ]

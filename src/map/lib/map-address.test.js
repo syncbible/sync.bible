@@ -48,14 +48,6 @@ test( 'an address with nothing in it starts at the first verse', () => {
 	assert.deepEqual( ids( '' ), [ 'Genesis.1.1' ] );
 } );
 
-test( 'addresses from before there were several still work', () => {
-	assert.deepEqual( ids( '?verse=John.3.16' ), [ 'John.3.16' ] );
-	assert.deepEqual( readOpened( '?verse=John.3.99' ), {
-		opened: [],
-		hasUnknown: true,
-	} );
-} );
-
 test( "leaves out repeats and what doesn't exist", () => {
 	const { opened, hasUnknown } = readOpened(
 		'?open=John.3.16,Nowhere.1.1,John.3.99,John.0.1,g2889,G2889,X12,John.3.16'
@@ -140,21 +132,13 @@ test( "views, links and versions that aren't known are left out", () => {
 	assert.equal( page.view, 'nodes' );
 	assert.equal( page.shape, '2d' );
 	assert.deepEqual( page.links, [ 'references', 'words' ] );
-	// Shared words are now part of words, so the old name is left out.
 	assert.deepEqual(
-		readMapPage( '?open=G26&view=arcs&links=shared,references' ).links,
+		readMapPage( '?open=G26&view=arcs&links=sideways,references' ).links,
 		[ 'references' ]
 	);
 	assert.deepEqual( page.versions, [ 'ESV' ] );
-	// From before there were four views.
-	assert.equal( readMapPage( '?open=G26&view=words' ).view, 'nodes' );
-} );
-
-test( 'the whole Bible, which was taken out, opens the arcs as usual', () => {
-	assert.deepEqual(
-		readMapPage( '?open=John.3.16&view=arcs&all=1' ),
-		readMapPage( '?open=John.3.16&view=arcs' )
-	);
+	// A shape isn't a view.
+	assert.equal( readMapPage( '?open=G26&view=line' ).view, 'nodes' );
 } );
 
 test( 'everything on the page is written to the address and read back', () => {
@@ -354,31 +338,6 @@ test( "context and uses the controls can't give fall back to the defaults", () =
 			readMapPage( `?open=G26&view=arcs&uses=${ uses }` ).uses,
 			DEFAULT_USES
 		)
-	);
-} );
-
-test( 'the passages view, which was taken out, opens the nodes in 2D', () => {
-	const page = readMapPage( '?open=John.3.16&view=passages' );
-	assert.equal( page.view, 'nodes' );
-	assert.equal( page.shape, '2d' );
-} );
-
-test( 'addresses from before the views had shapes open the same view', () => {
-	[
-		[ '2d', 'nodes', '2d' ],
-		[ '3d', 'nodes', '3d' ],
-		[ 'circle', 'arcs', 'circle' ],
-		[ 'line', 'arcs', 'line' ],
-		[ 'venn', 'venn', 'circles' ],
-	].forEach( ( [ old, view, shape ] ) => {
-		const page = readMapPage( `?open=G26&view=${ old }` );
-		assert.equal( page.view, view );
-		assert.equal( page.shape, shape );
-	} );
-	// And are written the new way.
-	assert.equal(
-		writeMapPage( readMapPage( '?open=G26&view=line' ) ),
-		'?open=G26&view=arcs&shape=line'
 	);
 } );
 

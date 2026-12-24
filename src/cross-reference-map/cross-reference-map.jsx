@@ -83,7 +83,11 @@ export default function CrossReferenceMap( {
 	);
 	const names = references.map( getVerseName ).join( ', ' );
 	const positions = useMemo(
-		() => references.map( getReferencePosition ),
+		() =>
+			references
+				.map( getReferencePosition )
+				// A few verses aren't in the list of verses.
+				.filter( ( position ) => position >= 0 ),
 		[ references ]
 	);
 

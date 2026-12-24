@@ -172,6 +172,11 @@ export function useMapView( { svgRef, map, bounds, nodeDrag } ) {
 		if ( ! last ) {
 			return;
 		}
+		// It was let go outside the drawing.
+		if ( ! event.buttons ) {
+			onPointerCancel( event );
+			return;
+		}
 		const isPinch = pointers.size === 2 && ! nodeDrag.isDragging();
 		const before = isPinch ? getPinch() : null;
 		const point = { x: event.clientX, y: event.clientY };

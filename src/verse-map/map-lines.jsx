@@ -14,10 +14,11 @@ const NEAR_OPACITY = 0.35;
  * once. Lines to a word in a verse nearby are fainter. PlaceLine puts them where
  * they go.
  *
- * @param {Object} props
- * @param {Array}  props.edges Each { id, word, count, distance }.
+ * @param {Object}   props
+ * @param {Array}    props.edges    Each { id, word, count, distance }.
+ * @param {Function} props.getColor Gives a word's colour, as in the app.
  */
-export default function MapLines( { edges } ) {
+export default function MapLines( { edges, getColor } ) {
 	return (
 		<>
 			<g className={ styles.edges }>
@@ -25,7 +26,9 @@ export default function MapLines( { edges } ) {
 					<line
 						key={ id }
 						data-line={ id }
-						stroke={ wordColor( isStrongs( word ) ? word : null ) }
+						stroke={
+							isStrongs( word ) ? getColor( word ) : wordColor()
+						}
 						strokeOpacity={ distance ? NEAR_OPACITY : undefined }
 					/>
 				) ) }
@@ -57,4 +60,5 @@ MapLines.propTypes = {
 			distance: PropTypes.number,
 		} )
 	).isRequired,
+	getColor: PropTypes.func.isRequired,
 };

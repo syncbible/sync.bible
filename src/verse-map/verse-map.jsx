@@ -42,6 +42,7 @@ export default function VerseMap( {
 	showing,
 	is3d,
 	context,
+	getColor,
 	onChange,
 } ) {
 	// The map since it was changed, or null if it hasn't been: { opened, nodes,
@@ -108,11 +109,8 @@ export default function VerseMap( {
 	useEffect( () => {
 		if ( shownContext.current !== context ) {
 			shownContext.current = context;
-			changeView( {
-				...buildMap( getKnown( opened ), source ),
-				latest: null,
-				openedFrom: opened,
-			} );
+			// Already worked out for this context.
+			changeView( { ...start, latest: null } );
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ context ] );
@@ -166,17 +164,23 @@ export default function VerseMap( {
 			key={ node.id }
 			node={ node }
 			entry={ data.dictionary[ node.strongs ] }
+			getColor={ getColor }
 			onClick={ () => onClickNode( node ) }
 			onMore={ () => onMore( node ) }
 		/>
 	);
 
 	return is3d ? (
-		<Map3d map={ current } renderNode={ renderNode } />
+		<Map3d
+			map={ current }
+			getColor={ getColor }
+			renderNode={ renderNode }
+		/>
 	) : (
 		<FlatMap
 			ref={ flatRef }
 			map={ current }
+			getColor={ getColor }
 			renderNode={ renderNode }
 			onMove={ ( nodes ) =>
 				changeView( {
@@ -204,6 +208,8 @@ VerseMap.propTypes = {
 	is3d: PropTypes.bool.isRequired,
 	// How many verses either side of a verse count as near it.
 	context: PropTypes.number.isRequired,
+	// A word's colour, as in the app.
+	getColor: PropTypes.func.isRequired,
 	// Called with what's open and the id of what to scroll to.
 	onChange: PropTypes.func.isRequired,
 };

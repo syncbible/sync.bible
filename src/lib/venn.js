@@ -3,6 +3,8 @@
 // their sets share verses, with a dot for each verse in the area of the sets
 // it's in. A passage's dots are together, apart from other passages'. Circles
 // are bigger than that when their verses wouldn't fit otherwise.
+import memoize from 'lodash/memoize.js';
+
 import { makeRoom } from './venn-fit.js';
 
 // How many steps to move the circles towards where they should be.
@@ -22,7 +24,9 @@ const getScatter = ( { x, y } ) => {
 	return value - Math.floor( value );
 };
 
-const getDistance = ( a, b ) => Math.hypot( a.x - b.x, a.y - b.y );
+// Several times quicker than Math.hypot, as it's called so often.
+const getDistance = ( a, b ) =>
+	Math.sqrt( ( a.x - b.x ) ** 2 + ( a.y - b.y ) ** 2 );
 // How much more it counts for circles to meet than for pairs to overlap by
 // the right amount.
 const MEETING_WEIGHT = 3;
@@ -501,15 +505,20 @@ export function placeDots( circles, regions, getRuns = toAlone ) {
 			// The free points around those taken, nearest the seed first.
 			const around = new Set( seed ? [ seed ] : [] );
 			for ( let position = run.start; position < run.end; position++ ) {
-				const getNearest = ( list ) =>
-					list.sort(
-						( a, b ) =>
-							getDistance( a, seed ) - getDistance( b, seed )
-					)[ 0 ];
+				const getNearest = ( isAllowed ) => {
+					let nearest;
+					let least = Infinity;
+					around.forEach( ( point ) => {
+						const distance = getDistance( point, seed );
+						if ( distance < least && isAllowed( point ) ) {
+							least = distance;
+							nearest = point;
+						}
+					} );
+					return nearest;
+				};
 				// Next to its own dots, and apart from others' if it can be.
-				const point =
-					getNearest( [ ...around ].filter( isRoom ) ) ||
-					getNearest( [ ...around ].filter( isFree ) );
+				const point = getNearest( isRoom ) || getNearest( isFree );
 				if ( ! point ) {
 					left.push( position );
 					continue;
@@ -558,6 +567,21 @@ export function placeDots( circles, regions, getRuns = toAlone ) {
 			} );
 		}
 	} );
+	// All the points by the circles they're in, even if they're near an edge.
+	const getAreas = memoize( () => {
+		const areas = new Map();
+		points.forEach( ( point ) => {
+			const inside = circles.flatMap( ( circle, index ) =>
+				getDistance( point, circle ) < circle.r ? index : []
+			);
+			const key = inside.join( ',' );
+			if ( ! areas.has( key ) ) {
+				areas.set( key, { inside, points: [] } );
+			}
+			areas.get( key ).points.push( point );
+		} );
+		return areas;
+	} );
 	// Then those that didn't fit: in their area if a closer look finds room
 	// the grid missed, or else in their own circles, or on the nearest points
 	// left.
@@ -570,23 +594,39 @@ export function placeDots( circles, regions, getRuns = toAlone ) {
 		}
 		// How wrong a point is: outside its own circles is worse than inside
 		// others as well.
-		const getCost = ( point ) =>
-			circles.reduce( ( cost, circle, index ) => {
-				const isInside = getDistance( point, circle ) < circle.r;
-				if ( sets.includes( index ) ) {
-					return isInside ? cost : cost + circles.length;
-				}
-				return isInside ? cost + 1 : cost;
-			}, 0 );
-		const nearest = points
-			.filter( ( point ) => ! used.has( point ) )
-			.map( ( point ) => ( {
-				point,
-				cost: getCost( point ),
-				distance: getDistance( point, centre ),
-			} ) )
-			.sort( ( a, b ) => a.cost - b.cost || a.distance - b.distance )
-			.map( ( { point } ) => point );
+		const getCost = ( inside ) => {
+			const own = inside.filter( ( index ) => sets.includes( index ) );
+			return (
+				( sets.length - own.length ) * circles.length +
+				inside.length -
+				own.length
+			);
+		};
+		const byCost = [];
+		getAreas().forEach( ( { inside, points: inArea } ) => {
+			const cost = getCost( inside );
+			byCost[ cost ] = [ ...( byCost[ cost ] || [] ), inArea ];
+		} );
+		// Only as many as there are verses, the least wrong first.
+		const nearest = [];
+		for (
+			let cost = 0;
+			cost < byCost.length && nearest.length < positions.length;
+			cost++
+		) {
+			nearest.push(
+				...( byCost[ cost ] || [] )
+					.flat()
+					.filter( ( point ) => ! used.has( point ) )
+					.map( ( point ) => ( {
+						point,
+						distance: getDistance( point, centre ),
+					} ) )
+					.sort( ( a, b ) => a.distance - b.distance )
+					.slice( 0, positions.length )
+					.map( ( { point } ) => point )
+			);
+		}
 		positions.forEach( ( position, index ) =>
 			take( position, nearest[ index ] )
 		);
@@ -623,20 +663,25 @@ export const groupDots = ( dots, regions, getRuns = toAlone ) =>
 // The Venn view can also be a grid, so the names of the passages can be read.
 
 /**
- * Every way some words can meet, in an order where each changes from the one
- * before by one word, so each word's ways are together: all of the first
- * word's, the second's in no more than two runs, and so on.
+ * Puts ways that words meet in order. If every way was there, each would change
+ * from the one before by one word, so each word's ways are together: all of the
+ * first word's, the second's in no more than two runs, and so on.
  *
- * @param {Array} words Indexes of the words.
- * @return {Array} Lists of indexes.
+ * @param {Array} a The words in one, in order.
+ * @param {Array} b The words in the other.
+ * @return {number} Less than 0 if a is first.
  */
-const getOrder = ( words ) =>
-	Array.from( { length: 2 ** words.length }, ( item, index ) => {
-		const code = index ^ ( index >> 1 );
-		return words.filter(
-			( word, place ) => code & ( 1 << ( words.length - 1 - place ) )
-		);
-	} );
+const compareWays = ( a, b ) => {
+	const place = a.findIndex( ( word, index ) => word !== b[ index ] );
+	// The first word that only one has, after place words that both have.
+	const shared = place === -1 ? a.length : place;
+	if ( shared === a.length && shared === b.length ) {
+		return 0;
+	}
+	const isInA = ( a[ shared ] ?? Infinity ) < ( b[ shared ] ?? Infinity );
+	// The order is reversed inside each word that they share.
+	return isInA === ( shared % 2 === 0 ) ? 1 : -1;
+};
 
 // The runs of places next to each other where a word is.
 const getBandRuns = ( ways, word ) => {
@@ -679,14 +724,15 @@ export function getVennGrid( sets ) {
 	const key = ( words ) => words.join( ',' );
 	// Only the ways that have verses.
 	const getWays = ( words ) => {
-		const used = new Set(
-			regions.map( ( region ) =>
-				key(
-					region.sets.filter( ( index ) => words.includes( index ) )
-				)
-			)
+		const used = new Map(
+			regions.map( ( region ) => {
+				const way = region.sets.filter( ( index ) =>
+					words.includes( index )
+				);
+				return [ key( way ), way ];
+			} )
 		);
-		return getOrder( words ).filter( ( way ) => used.has( key( way ) ) );
+		return [ ...used.values() ].sort( compareWays );
 	};
 	const columns = getWays( across );
 	const rows = getWays( down );

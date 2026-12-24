@@ -68,8 +68,11 @@ export function getWordVerses( text, strongs ) {
 	bible.Data.books.forEach( ( [ book ] ) => {
 		text[ book ]?.forEach( ( verses, chapterIndex ) => {
 			verses.forEach( ( words, verseIndex ) => {
-				const count = ( words || [] ).filter( ( [ , lemma ] ) =>
-					getParts( lemma ).includes( strongs )
+				const count = ( words || [] ).filter(
+					( [ , lemma ] ) =>
+						// Quicker than dividing up every word there is.
+						lemma?.includes( strongs ) &&
+						getParts( lemma ).includes( strongs )
 				).length;
 				if ( count ) {
 					found.push( {
@@ -242,7 +245,11 @@ export function groupVerseMap( map, context, bible ) {
 	if ( ! context ) {
 		return map;
 	}
-	const verses = map.nodes.filter( ( { reference } ) => reference );
+	// Not those that aren't in the list of verses, such as Revelation 22:21,
+	// which stay as they are.
+	const verses = map.nodes.filter(
+		( { reference } ) => reference && bible.getPosition( reference ) >= 0
+	);
 	const positionOf = new Map(
 		verses.map( ( node ) => [
 			node.id,
@@ -298,11 +305,11 @@ export function groupVerseMap( map, context, bible ) {
 
 	const nodes = new Map();
 	map.nodes.forEach( ( node ) => {
-		if ( ! node.reference ) {
+		const groupId = groupOf.get( node.id );
+		if ( ! groupId ) {
 			nodes.set( node.id, node );
 			return;
 		}
-		const groupId = groupOf.get( node.id );
 		if ( nodes.has( groupId ) ) {
 			return;
 		}

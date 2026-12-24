@@ -75,7 +75,9 @@ const getMiss = ( x, y, circles, mask, isShared ) => {
 		const circle = circles[ index ];
 		const isOwn = mask & ( 1 << index );
 		if ( isOwn || ! isShared ) {
-			const outside = Math.hypot( x - circle.x, y - circle.y ) - circle.r;
+			const outside =
+				Math.sqrt( ( x - circle.x ) ** 2 + ( y - circle.y ) ** 2 ) -
+				circle.r;
 			most = Math.max( most, isOwn ? outside : -outside );
 		}
 	}

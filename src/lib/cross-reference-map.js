@@ -231,7 +231,7 @@ let bookSpans;
  *                 { reference, distance }.
  */
 export const getNearby = ( reference, context ) => {
-	const position = getReferencePosition( reference );
+	const position = context ? getReferencePosition( reference ) : -1;
 	if ( position < 0 ) {
 		return [];
 	}

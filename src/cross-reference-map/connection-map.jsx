@@ -103,7 +103,11 @@ export default function ConnectionMap( {
 		[ opened ]
 	);
 	const positions = useMemo(
-		() => references.map( getReferencePosition ),
+		() =>
+			references
+				.map( getReferencePosition )
+				// A few verses aren't in the list of verses.
+				.filter( ( position ) => position >= 0 ),
 		[ references ]
 	);
 	// Without any that aren't in Strong's.

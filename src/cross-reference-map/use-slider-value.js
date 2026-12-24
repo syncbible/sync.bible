@@ -19,6 +19,11 @@ export default function useSliderValue( value, onChange, owner ) {
 	// Its value while it's moving, or null when the page has it.
 	const [ moving, setMoving ] = useState( null );
 	const timer = useRef();
+	// The latest, as the page can change while the slider waits.
+	const latestOnChange = useRef( onChange );
+	useEffect( () => {
+		latestOnChange.current = onChange;
+	} );
 	useEffect(
 		() => () => {
 			clearTimeout( timer.current );
@@ -31,7 +36,7 @@ export default function useSliderValue( value, onChange, owner ) {
 		setMoving( next );
 		clearTimeout( timer.current );
 		timer.current = setTimeout( () => {
-			onChange( next );
+			latestOnChange.current( next );
 			setMoving( null );
 		}, DELAY );
 	};

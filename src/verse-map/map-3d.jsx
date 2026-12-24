@@ -75,10 +75,11 @@ const mixPlaces = ( a, b, amount ) => {
  * @param {Object}   props
  * @param {Object}   props.map        { nodes, edges, from, latest }. The nodes'
  *                                    places are for the flat map.
+ * @param {Function} props.getColor   Gives a word's colour, as in the app.
  * @param {Function} props.renderNode Renders a node, in the middle of its
  *                                    drawing.
  */
-export default function Map3d( { map, renderNode } ) {
+export default function Map3d( { map, getColor, renderNode } ) {
 	const canvasRef = useRef( null );
 	// What's on screen: { nodes, places, camera, elements, newIds,
 	// amount }, where nodes are the map's, newIds are fading in and amount is how far they've got.
@@ -365,6 +366,11 @@ export default function Map3d( { map, renderNode } ) {
 		if ( ! last ) {
 			return;
 		}
+		// It was let go outside the drawing.
+		if ( ! event.buttons ) {
+			onPointerEnd( event );
+			return;
+		}
 		const spread = pointers.size === 2 ? getSpread() : null;
 		const point = { x: event.clientX, y: event.clientY };
 		pointers.set( event.pointerId, point );
@@ -453,7 +459,7 @@ export default function Map3d( { map, renderNode } ) {
 			onKeyDown={ onKeyDown }
 		>
 			<svg className={ styles.globeLines }>
-				<MapLines edges={ map.edges } />
+				<MapLines edges={ map.edges } getColor={ getColor } />
 			</svg>
 			{ map.nodes.map( ( flatNode ) => {
 				// Labels all go below, as there's no above when it's turned.
@@ -494,5 +500,6 @@ Map3d.propTypes = {
 		from: PropTypes.string,
 		latest: PropTypes.string,
 	} ).isRequired,
+	getColor: PropTypes.func.isRequired,
 	renderNode: PropTypes.func.isRequired,
 };

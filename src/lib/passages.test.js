@@ -498,3 +498,24 @@ test( "the open words' verses as passages, with every word in each", () => {
 		{ start: 13, end: 14, position: 13, words: [ 'B', 'A' ] },
 	] );
 } );
+
+test( "a verse that isn't in the list of verses has no context or passages", () => {
+	// Such as Revelation 22:21, whose position is -1.
+	const listed = makeBible( { 10: [ 'A' ], 50: [ 'A' ] } );
+	const bible = {
+		...listed,
+		getBook: ( position ) =>
+			position < 0 ? undefined : listed.getBook( position ),
+	};
+	assert.deepEqual( widen( [ -1, 10 ], 1, bible ), [ 9, 10, 11 ] );
+	[ 0, 2 ].forEach( ( context ) => {
+		const [ missing, found ] = getPassageLinks(
+			[ -1, 10 ],
+			context,
+			60,
+			bible
+		);
+		assert.deepEqual( missing, { source: -1, passages: [] } );
+		assert.equal( found.passages[ 0 ].position, 50 );
+	} );
+} );

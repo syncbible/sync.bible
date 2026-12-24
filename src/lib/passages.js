@@ -28,9 +28,14 @@ export const getRarity = ( count, verseCount ) =>
  */
 export const getNearness = ( distance ) => 1 / ( 1 + distance );
 
-// The verses around one, within its book.
+// The verses around one, within its book. None for a verse that isn't in the
+// list of verses, such as Revelation 22:21.
 const getContext = ( position, context, bible ) => {
-	const { start, end } = bible.getBook( position );
+	const book = bible.getBook( position );
+	if ( ! book ) {
+		return [];
+	}
+	const { start, end } = book;
 	const verses = [];
 	for (
 		let other = Math.max( start, position - context );

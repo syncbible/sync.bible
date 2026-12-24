@@ -41,11 +41,12 @@ const getBounds = ( nodes ) => {
  * @param {Object}   props.ref        Given { beforeChange }, to call just before
  *                                    changing the map so that it's animated.
  * @param {Object}   props.map        { nodes, edges, from, latest }.
+ * @param {Function} props.getColor   Gives a word's colour, as in the app.
  * @param {Function} props.renderNode Renders a node, given it.
  * @param {Function} props.onMove     Called with the nodes in their new places
  *                                    when one's been dragged.
  */
-export default function FlatMap( { ref, map, renderNode, onMove } ) {
+export default function FlatMap( { ref, map, getColor, renderNode, onMove } ) {
 	const svgRef = useRef( null );
 	const leaversRef = useRef( null );
 	const { beforeChange, drawNodes } = useMapMotion( {
@@ -85,11 +86,11 @@ export default function FlatMap( { ref, map, renderNode, onMove } ) {
 	const drawing = useMemo(
 		() => (
 			<>
-				<MapLines edges={ map.edges } />
+				<MapLines edges={ map.edges } getColor={ getColor } />
 				{ map.nodes.map( ( node ) => renderNode( node ) ) }
 			</>
 		),
-		[ map, renderNode ]
+		[ map, getColor, renderNode ]
 	);
 	return (
 		<div className={ styles.canvas }>
@@ -120,6 +121,7 @@ FlatMap.propTypes = {
 		from: PropTypes.string,
 		latest: PropTypes.string,
 	} ).isRequired,
+	getColor: PropTypes.func.isRequired,
 	renderNode: PropTypes.func.isRequired,
 	onMove: PropTypes.func.isRequired,
 };

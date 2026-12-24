@@ -2,6 +2,8 @@
 const getRounds = ( count ) =>
 	Math.round( Math.min( 300, Math.max( 100, 50000 / count ) ) );
 const TIDYING_ROUNDS = 100;
+// Far fewer when there's more to add, as it's all going to move again.
+const ROUGH_ROUNDS = 30;
 // Fewer for each frame of a drag, and the furthest a node goes in one, so that
 // they glide rather than jump.
 const LIVE_TIDYING_ROUNDS = 6;
@@ -398,8 +400,9 @@ const moveNodes = ( items, links, cooling, furthest = Infinity ) => {
  * @param {boolean=} options.isSpacedOut Whether they're spread out already, as
  *                                 by startLiveLayout, so that it only has to see
  *                                 to overlaps and crossings.
- * @param {boolean=} options.isRough Whether to leave lines crossing, which is a
- *                                 lot quicker, as there's more to add.
+ * @param {boolean=} options.isRough Whether to only put them about in place,
+ *                                 overlapping and with lines crossing, which is
+ *                                 a lot quicker, as there's more to add.
  * @return {Map} Each id's { x, y }.
  */
 export function layoutMap( {
@@ -409,20 +412,22 @@ export function layoutMap( {
 	isRough = false,
 } ) {
 	const { items, links } = prepare( { nodes, edges } );
-	const rounds = isSpacedOut ? 0 : getRounds( items.length );
+	const getAllRounds = () =>
+		isRough ? ROUGH_ROUNDS : getRounds( items.length );
+	const rounds = isSpacedOut ? 0 : getAllRounds();
 	for ( let round = 0; round < rounds; round++ ) {
 		const cooling = 1 - round / rounds;
 
 		moveNodes( items, links, cooling );
 		// Only once they're about in place, so that they can pass each other.
-		if ( round > rounds / 2 ) {
+		if ( ! isRough && round > rounds / 2 ) {
 			separate( items );
 		}
 	}
 
-	tidy( items, TIDYING_ROUNDS );
-	placeInTurn( items );
 	if ( ! isRough ) {
+		tidy( items, TIDYING_ROUNDS );
+		placeInTurn( items );
 		untangle( items, links );
 	}
 	return getPlaces( items );

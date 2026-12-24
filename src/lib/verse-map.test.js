@@ -465,3 +465,41 @@ test( 'groupVerseMap leaves the map alone with no context', () => {
 	};
 	assert.deepEqual( groupVerseMap( map, 0, twoBooks ), map );
 } );
+
+test( "groupVerseMap leaves a verse that isn't in the list of verses on its own", () => {
+	const bible = {
+		...twoBooks,
+		getBook: ( position ) =>
+			position < 0 ? undefined : twoBooks.getBook( position ),
+		getPosition: ( reference ) =>
+			reference.book === 'C' ? -1 : twoBooks.getPosition( reference ),
+	};
+	const missing = ( verse, isOpen ) => ( {
+		id: `C.1.${ verse }`,
+		reference: { book: 'C', chapter: 1, verse },
+		isOpen,
+	} );
+	const edgeTo = ( { id } ) => ( {
+		word: 'W',
+		verse: id,
+		count: 1,
+		distance: 0,
+	} );
+	const open = missing( 1, true );
+	const closed = missing( 2, false );
+	const { nodes, edges } = groupVerseMap(
+		{
+			nodes: [ word, open, closed, verseAt( 0 ) ],
+			edges: [ edgeTo( open ), edgeTo( closed ), edge( 0, 1 ) ],
+		},
+		2,
+		bible
+	);
+	assert.deepEqual( nodes.slice( 0, 3 ), [ word, open, closed ] );
+	assert.deepEqual( nodes[ 3 ].range, { first: at( 0 ), last: at( 2 ) } );
+	assert.deepEqual( edges, [
+		edgeTo( open ),
+		edgeTo( closed ),
+		{ ...edge( 0, 1 ), verse: nodes[ 3 ].id },
+	] );
+} );

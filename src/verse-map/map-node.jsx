@@ -16,7 +16,7 @@ import {
 } from './node-looks.js';
 import styles from './styles.module.scss';
 
-const WordDrawing = ( { node, entry } ) => {
+const WordDrawing = ( { node, entry, getColor } ) => {
 	const { strongs, forms, english, wordings, isUsual, left, isAbove } = node;
 	const above =
 		NODE_RADIUS +
@@ -36,7 +36,10 @@ const WordDrawing = ( { node, entry } ) => {
 					.filter( Boolean )
 					.join( ' | ' ) }
 			</title>
-			<circle r={ NODE_RADIUS } fill={ wordColor( strongs ) } />
+			<circle
+				r={ NODE_RADIUS }
+				fill={ strongs ? getColor( strongs ) : wordColor() }
+			/>
 			<text
 				className={ styles.label }
 				y={ isAbove ? -above : NODE_RADIUS + 20 }
@@ -83,6 +86,7 @@ WordDrawing.propTypes = {
 		xlit: PropTypes.string,
 		kjv_def: PropTypes.string,
 	} ),
+	getColor: PropTypes.func.isRequired,
 };
 
 // The button for more of a word's verses, under its label.
@@ -134,12 +138,12 @@ MoreButton.propTypes = {
 };
 
 // A word, a verse, or a note that there's nothing more to show.
-export default function MapNode( { node, entry, onClick, onMore } ) {
+export default function MapNode( { node, entry, getColor, onClick, onMore } ) {
 	const { type, label, strongs, isOpen, left, isAbove, x, y } = node;
 	const transform = `translate(${ x },${ y })`;
 	const drawing =
 		type === 'word' ? (
-			<WordDrawing node={ node } entry={ entry } />
+			<WordDrawing node={ node } entry={ entry } getColor={ getColor } />
 		) : (
 			<>
 				<circle className={ styles.verseNode } r={ VERSE_RADIUS } />
@@ -190,6 +194,8 @@ MapNode.propTypes = {
 		y: PropTypes.number.isRequired,
 	} ).isRequired,
 	entry: PropTypes.object,
+	// A word's colour, as in the app.
+	getColor: PropTypes.func.isRequired,
 	onClick: PropTypes.func.isRequired,
 	onMore: PropTypes.func.isRequired,
 };

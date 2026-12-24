@@ -29,14 +29,18 @@ function getReverseCrossRefs( data, referencePosition ) {
 	return reverseCrossRefs.map( ( crossRef ) => parseInt( crossRef ) );
 }
 
+// Where each verse is in the list, as looking through it for each takes long.
+let positions;
+
 export function getReferencePosition( reference ) {
+	positions =
+		positions ||
+		new Map( referenceArray.map( ( item, index ) => [ item, index ] ) );
 	const { book, chapter, verse } = reference;
 	const bookID = bible.getBookId( book ) - 1;
 	const shortBookCode =
 		bible.Data.books[ bookID ][ bible.Data.books[ bookID ].length - 1 ];
-	return referenceArray.indexOf(
-		shortBookCode + '.' + chapter + '.' + verse
-	);
+	return positions.get( shortBookCode + '.' + chapter + '.' + verse ) ?? -1;
 }
 
 export const getCrossReferences = ( data, reference ) => {

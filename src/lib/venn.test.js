@@ -451,3 +451,22 @@ test( 'up to four words are each one rectangle', () => {
 		);
 	} );
 } );
+
+test( 'a grid of far more words than could have every way they meet listed', () => {
+	// Each word shares a verse with the next.
+	const sets = Array.from( { length: 66 }, ( item, index ) => ( {
+		positions: [ index, index + 1 ],
+	} ) );
+	const grid = getVennGrid( sets );
+	// The first and last verses are in one word, and the rest are in two.
+	assert.equal( grid.cells.length, 67 );
+	grid.cells.forEach( ( cell ) => {
+		assert.equal( cell.positions.length, 1 );
+		assert.deepEqual(
+			[ ...grid.columns[ cell.column ], ...grid.rows[ cell.row ] ].sort(
+				( a, b ) => a - b
+			),
+			cell.sets
+		);
+	} );
+} );

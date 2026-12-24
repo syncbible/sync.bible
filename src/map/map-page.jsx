@@ -468,6 +468,7 @@ export default function MapPage() {
 				showing={ showing }
 				is3d={ shape === '3d' }
 				context={ context }
+				getColor={ getColor }
 				onChange={ ( newOpened, newLatest ) =>
 					go( { opened: newOpened }, newLatest )
 				}

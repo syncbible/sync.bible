@@ -1,0 +1,391 @@
+.page {
+	background: var(--background);
+	color: var(--color);
+	display: flex;
+	flex-direction: column;
+	font-size: 16px;
+	height: 100vh;
+	height: 100dvh;
+	overflow: hidden;
+
+	button {
+		color: inherit;
+		cursor: pointer;
+		font: inherit;
+	}
+
+	button:focus-visible,
+	.map:focus-visible {
+		outline: 2px solid var(--color);
+		outline-offset: 1px;
+	}
+
+	ul {
+		list-style: none;
+	}
+
+	b {
+		font-weight: 600;
+	}
+}
+
+.header {
+	align-items: center;
+	background: var(--background-ui);
+	box-shadow: 0 0 10px 0 var(--shadow);
+	display: flex;
+	gap: 12px;
+	min-height: 60px;
+	padding: 8px 16px;
+	position: relative;
+	z-index: 2;
+
+	// The search box's results, which start after the logo.
+	[role="listbox"] {
+		min-width: min(340px, calc(100vw - 76px));
+	}
+}
+
+.home {
+	display: flex;
+	flex-shrink: 0;
+
+	img {
+		height: 32px;
+		width: 32px;
+	}
+}
+
+.quiet {
+	background: none;
+	flex-shrink: 0;
+	padding: 6px 0;
+	text-decoration: underline;
+}
+
+.button {
+	background: var(--background);
+	border: 1px solid var(--mid);
+	border-radius: 1.5em;
+	padding: 8px 16px;
+}
+
+// A button with only a picture.
+.icon {
+	background: none;
+	border-radius: 50%;
+	display: flex;
+	flex-shrink: 0;
+	padding: 10px;
+
+	&[aria-pressed="true"] {
+		background: var(--mid);
+	}
+}
+
+.icon svg,
+.cluster svg {
+	fill: var(--color);
+}
+
+.space {
+	flex: 1;
+}
+
+.message {
+	padding: 24px 16px;
+	text-align: center;
+
+	img {
+		height: 48px;
+		width: 48px;
+	}
+}
+
+// The map above the verse, or beside it if there's room.
+.body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.map {
+	border-bottom: 1px solid var(--mid);
+	display: flex;
+	flex: 0 0 36%;
+	overflow: auto;
+	padding: 8px;
+}
+
+.canvas {
+	flex-shrink: 0;
+	margin: auto;
+	position: relative;
+
+	svg {
+		display: block;
+	}
+
+	line {
+		stroke: color-mix(in srgb, var(--word) 75%, var(--color));
+	}
+}
+
+.node,
+.lineLabel {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	white-space: nowrap;
+}
+
+.node {
+	background: var(--background);
+	border: 1px solid var(--color);
+	border-radius: 1.5em;
+	font-size: 13px;
+	max-width: 166px;
+	overflow: hidden;
+	padding: 8px 12px;
+	text-overflow: ellipsis;
+}
+
+.page .activeNode {
+	background: var(--color);
+	color: var(--background);
+}
+
+// Balls are 14 pixels across on the map, to fit the room each verse has.
+.balls {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: var(--gap, 3px);
+	justify-content: center;
+}
+
+.page .ball {
+	background: radial-gradient(circle, var(--inner) 36%, var(--outer) 40%);
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px var(--shadow);
+	flex-shrink: 0;
+	height: var(--size, 14px);
+	width: var(--size, 14px);
+}
+
+.page .faint {
+	opacity: 0.2;
+}
+
+.page .selectedBall {
+	outline: 3px solid var(--color);
+	outline-offset: 3px;
+}
+
+.page .ballNode {
+	line-height: 0;
+	max-width: 160px;
+	padding: 7px 10px;
+	white-space: normal;
+	width: max-content;
+}
+
+// The shown verse, with balls large enough to tap.
+.bigBalls {
+	--gap: 14px;
+	--size: 44px;
+
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	justify-content: space-between;
+
+	.balls {
+		flex: 1;
+		justify-content: flex-start;
+	}
+}
+
+.clusters {
+	--gap: 6px;
+	--size: 24px;
+
+	display: grid;
+	gap: 10px;
+	grid-template-columns: repeat(2, 1fr);
+	margin: 24px auto 0;
+	max-width: 520px;
+
+	li {
+		display: flex;
+	}
+}
+
+.cluster {
+	align-items: center;
+	background: var(--background-ui);
+	border: 2px solid transparent;
+	border-radius: 16px;
+	display: flex;
+	justify-content: center;
+	min-height: 64px;
+	padding: 12px;
+	width: 100%;
+
+	&[aria-pressed="true"] {
+		border-color: var(--color);
+	}
+}
+
+.lineLabel {
+	background: var(--background);
+	border-radius: 1em;
+	font-size: 11px;
+	padding: 1px 6px;
+	pointer-events: none;
+}
+
+.panel {
+	flex: 1;
+	line-height: 1.5;
+	min-height: 0;
+	overflow: auto;
+	padding: 16px;
+}
+
+@media (min-width: 800px) {
+	.body {
+		flex-direction: row-reverse;
+	}
+
+	.map {
+		border-bottom: 0;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.panel {
+		border-right: 1px solid var(--mid);
+		flex: 0 0 400px;
+	}
+
+	// With nothing on the map, there's only the panel.
+	.panel:only-child {
+		border: 0;
+		flex: 1;
+	}
+}
+
+.start {
+	margin: 0 auto;
+	max-width: 520px;
+	padding: 24px 0;
+
+	h1 {
+		font-size: 24px;
+		font-weight: 400;
+		margin-bottom: 12px;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 20px;
+	}
+}
+
+.verse {
+	header {
+		align-items: baseline;
+		display: flex;
+		gap: 16px;
+	}
+
+	h2 {
+		flex: 1;
+		font-size: 16px;
+		font-weight: 600;
+	}
+
+	p {
+		font-size: 19px;
+		line-height: 1.8;
+	}
+
+	.original {
+		margin-top: 8px;
+	}
+}
+
+// A word that can be followed, or that verses share.
+.word {
+	background: none;
+	// Dark or pale colours still have to stand out from the page.
+	border-bottom: 3px solid color-mix(in srgb, var(--word) 75%, var(--color));
+}
+
+.page .selected {
+	background: var(--color);
+	color: var(--background);
+}
+
+.note {
+	color: var(--color-dimmed);
+	font-size: 14px;
+	margin: 12px 0;
+}
+
+.news {
+	background: var(--background-ui);
+	border-left: 4px solid var(--color);
+	margin: 8px 0;
+	padding: 8px 12px;
+}
+
+.choices,
+.links {
+	margin-top: 16px;
+
+	header {
+		align-items: baseline;
+		display: flex;
+		gap: 16px;
+	}
+
+	h3 {
+		flex: 1;
+		font-size: 16px;
+		font-weight: 600;
+	}
+
+	li {
+		margin: 8px 0;
+	}
+}
+
+.choice {
+	background: var(--background-ui);
+	border-radius: 8px;
+	display: block;
+	line-height: 1.6;
+	padding: 10px 12px;
+	text-align: left;
+	width: 100%;
+}
+
+.choiceTitle {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+
+	small {
+		color: var(--color-dimmed);
+	}
+}
+
+.shared {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin-top: 4px;
+}

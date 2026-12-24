@@ -1,9 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { getBall, sortShared } from './balls.js';
 import { getWords } from './explore.js';
+
+const file = new URL( '../../../public/bibles/original.json', import.meta.url );
+// The Bibles aren't checked out on GitHub, where the test that needs them is
+// skipped.
+const skip = ! existsSync( file ) && 'public/bibles is not checked out';
 
 const look = ( strongs ) => Object.values( getBall( strongs ) ).join();
 
@@ -16,12 +21,8 @@ test( 'a Hebrew and a Greek word with the same number differ', () => {
 	assert.notEqual( look( 'H738' ), look( 'G738' ) );
 } );
 
-test( 'few verses have two words that look the same', () => {
-	const { books } = JSON.parse(
-		readFileSync(
-			new URL( '../../../public/bibles/original.json', import.meta.url )
-		)
-	);
+test( 'few verses have two words that look the same', { skip }, () => {
+	const { books } = JSON.parse( readFileSync( file ) );
 	const verses = [ ...getWords( books ).wordsAt.values() ];
 	const alike = verses.filter(
 		( words ) => new Set( words.map( look ) ).size < words.length

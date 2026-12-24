@@ -1,5 +1,5 @@
 // External
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import countBy from 'lodash/countBy';
 import { useSelector, useDispatch } from 'react-redux';
 import PropTypes from 'prop-types';
@@ -9,6 +9,7 @@ import SearchLink from '../search-link';
 import styles from './styles.module.scss';
 import InlineResultsToggle from '../inline-results-toggle';
 import SortForm from '../sort-form';
+import CopyToClipboard from '../copy-to-clipboard';
 import bible from '../../data/bible.js';
 import { selectWord } from '../../actions';
 import activateOnKey from '../../lib/activate-on-key';
@@ -47,6 +48,7 @@ const SearchBlock = ( props ) => {
 	const [ sortBy, setSortBy ] = useState( 'reference' );
 
 	const [ filterBy, setFilterBy ] = useState( 'all' );
+	const resultsRef = useRef( null );
 
 	const filteredResults = useMemo(
 		() =>
@@ -232,6 +234,9 @@ const SearchBlock = ( props ) => {
 	return (
 		<div dir={ bible.isRtlVersion( interfaceLanguage ) ? 'rtl' : 'ltr' }>
 			<InlineResultsToggle />
+			<span className={ styles.copyResults }>
+				<CopyToClipboard textToCopy={ resultsRef } />
+			</span>
 			{ tn(
 				'Found {count} result in {version}',
 				'Found {count} results in {version}',
@@ -248,11 +253,13 @@ const SearchBlock = ( props ) => {
 					filterOptions={ filterOptions }
 				/>
 			) }
-			{ sortBy === 'strongs' || sorted ? (
-				<div>{ renderedResults }</div>
-			) : (
-				<ol className={ styles.results }>{ renderedResults }</ol>
-			) }
+			<div ref={ resultsRef }>
+				{ sortBy === 'strongs' || sorted ? (
+					renderedResults
+				) : (
+					<ol className={ styles.results }>{ renderedResults }</ol>
+				) }
+			</div>
 		</div>
 	);
 };

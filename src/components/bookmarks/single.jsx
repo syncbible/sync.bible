@@ -179,6 +179,7 @@ export default function Single( { bookmark, index } ) {
 				reference,
 				columns.map( ( { version } ) => version )
 			) }
+			mapTitle={ t( 'Verse map' ) }
 		>
 			<div ref={ bookmarkRef }>{ renderTabs() }</div>
 		</Collapsible>

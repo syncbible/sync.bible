@@ -24,6 +24,7 @@ const Collapsible = React.forwardRef(
 			open,
 			reference,
 			mapAddress,
+			mapTitle,
 			onShowWordList,
 			showWordListTitle,
 			wordListMode,
@@ -53,6 +54,7 @@ const Collapsible = React.forwardRef(
 						onRemove={ onRemove }
 						reference={ reference }
 						mapAddress={ mapAddress }
+						mapTitle={ mapTitle }
 						onShowWordList={ onShowWordList }
 						showWordListTitle={ showWordListTitle }
 						wordListMode={ wordListMode }
@@ -91,6 +93,7 @@ Collapsible.propTypes = {
 	open: PropTypes.bool,
 	reference: PropTypes.object,
 	mapAddress: PropTypes.string,
+	mapTitle: PropTypes.string,
 	onShowWordList: PropTypes.func,
 	showWordListTitle: PropTypes.string,
 	wordListMode: PropTypes.oneOf( [ 'replace', 'add', 'remove' ] ),

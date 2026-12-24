@@ -25,7 +25,6 @@ const SearchResultItem = ( {
 	const dispatch = useDispatch();
 	const t = useTranslate();
 	const userInterface = useSelector( ( state ) => state.userInterface );
-	const textToCopy = useRef( null );
 	const collapsibleRef = useRef( null );
 	const isVisible = userInterface[ searchTerm.id ];
 
@@ -91,11 +90,7 @@ const SearchResultItem = ( {
 
 	const getActiveTab = () => {
 		if ( activeTab === 'search' ) {
-			return (
-				<div ref={ textToCopy }>
-					<SearchBlock { ...searchTerm } />
-				</div>
-			);
+			return <SearchBlock { ...searchTerm } />;
 		}
 
 		if ( activeTab === 'stats' ) {
@@ -110,7 +105,6 @@ const SearchResultItem = ( {
 			key={ index }
 			header={ header }
 			open={ userInterface[ searchTerm.id ] }
-			textToCopy={ textToCopy }
 			onToggle={ () => dispatch( toggleListItemVisible( searchTerm ) ) }
 			onRemove={ () => dispatch( removeFromList( searchTerm ) ) }
 		>

@@ -21,6 +21,7 @@ export default function WordBlockHeader( {
 	onRemove,
 	reference,
 	mapAddress,
+	mapTitle,
 	onShowWordList,
 	showWordListTitle,
 	wordListMode,
@@ -52,8 +53,8 @@ export default function WordBlockHeader( {
 				) }
 				{ mapAddress && (
 					<a
-						title={ t( 'Verse map' ) }
-						aria-label={ t( 'Verse map' ) }
+						title={ mapTitle }
+						aria-label={ mapTitle }
 						href={ mapAddress }
 						target="_blank"
 						rel="noreferrer"
@@ -105,8 +106,9 @@ WordBlockHeader.propTypes = {
 	textToCopy: PropTypes.oneOfType( [ PropTypes.string, PropTypes.object ] ),
 	onRemove: PropTypes.func,
 	reference: PropTypes.object,
-	// The address of the map of the verse.
+	// The address of the map of the verse or word, and what to call it.
 	mapAddress: PropTypes.string,
+	mapTitle: PropTypes.string,
 	onShowWordList: PropTypes.func,
 	showWordListTitle: PropTypes.string,
 	wordListMode: PropTypes.oneOf( [ 'replace', 'add', 'remove' ] ),

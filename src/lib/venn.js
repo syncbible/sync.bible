@@ -10,7 +10,10 @@ import { makeRoom } from './venn-fit.js';
 // How many steps to move the circles towards where they should be.
 const STEPS = 3000;
 // The space between dots, where a verse has an area of 1.
-const DOT_SPACE = 0.6;
+export const DOT_SPACE = 0.6;
+// How far a passage's patch reaches past its dots, against the space between
+// them: less than half, so it doesn't touch the next passage's.
+export const PATCH_SHARE = 0.4;
 // Dots keep this far from a circle's edge, so it's clear which side they're
 // on.
 const EDGE = DOT_SPACE * 0.3;
@@ -659,6 +662,31 @@ export const groupDots = ( dots, regions, getRuns = toAlone ) =>
 			};
 		} )
 	);
+
+/**
+ * Which of a passage's dots are next to each other, to join them.
+ *
+ * @param {Map}    dots          As placeDots gives them.
+ * @param {Object} passage
+ * @param {number} passage.start Its first verse.
+ * @param {number} passage.end   After its last verse.
+ * @return {Array} Pairs of verse positions.
+ */
+export function getJoins( dots, { start, end } ) {
+	const joins = [];
+	for ( let position = start; position < end; position++ ) {
+		for ( let other = position + 1; other < end; other++ ) {
+			// A little over, for rounding.
+			if (
+				getDistance( dots.get( position ), dots.get( other ) ) <
+				DOT_SPACE * 1.01
+			) {
+				joins.push( [ position, other ] );
+			}
+		}
+	}
+	return joins;
+}
 
 // The Venn view can also be a grid, so the names of the passages can be read.
 

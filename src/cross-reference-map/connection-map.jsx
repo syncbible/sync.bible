@@ -33,7 +33,6 @@ import Arcs from './arcs.jsx';
 import VennDiagram from './venn-diagram.jsx';
 import VennGrid from './venn-grid.jsx';
 import styles from './styles.module.scss';
-import useSliderValue from './use-slider-value.js';
 import WordLines, { WORDS_TOP } from './word-lines.jsx';
 
 const NEW_TESTAMENT = getBookSpans().find( ( { isNew } ) => isNew ).start;
@@ -71,14 +70,13 @@ export default function ConnectionMap( {
 	opened,
 	links,
 	context,
-	strength,
+	uses,
 	families,
 	getColor,
 	isCircle,
 	isVenn = false,
 	isRectangles = false,
 	controls,
-	sliders,
 	lists,
 	active,
 	setActive,
@@ -137,7 +135,7 @@ export default function ConnectionMap( {
 	// Back and forward.
 	useEffect(
 		() => setActive( null ),
-		[ setActive, opened, links, context, strength ]
+		[ setActive, opened, links, context, uses ]
 	);
 
 	const referenceLinks = useMemo(
@@ -160,10 +158,8 @@ export default function ConnectionMap( {
 	// Each open verse's passages, linked by the words they share.
 	const passageLinks = useMemo(
 		() =>
-			hasWords
-				? getPassageLinks( positions, context, strength, bible )
-				: [],
-		[ hasWords, positions, context, strength, bible ]
+			hasWords ? getPassageLinks( positions, context, uses, bible ) : [],
+		[ hasWords, positions, context, uses, bible ]
 	);
 	// As arcs and a list.
 	const shared = useMemo( () => {
@@ -360,30 +356,6 @@ export default function ConnectionMap( {
 	const activeLine =
 		active?.line && passageLines.find( ( { id } ) => id === active.line );
 
-	// The map changes once the slider stops moving. Each change replaces the
-	// last, so Back doesn't go through them all.
-	const [ shownStrength, onStrengthChange ] = useSliderValue(
-		strength,
-		( value ) => go( { strength: value }, null, true ),
-		isVenn
-	);
-	const slider = (
-		<label className={ styles.slider }>
-			At least
-			<input
-				type="range"
-				min={ 1 }
-				max={ 100 }
-				step={ 1 }
-				value={ shownStrength }
-				onChange={ onStrengthChange }
-			/>
-			<span className={ styles.sliderValue }>
-				{ shownStrength }% of the strongest
-			</span>
-		</label>
-	);
-
 	const isActiveVerse = ( position, inVerse ) =>
 		active?.position === position ||
 		activeArc?.from === position ||
@@ -461,10 +433,6 @@ export default function ConnectionMap( {
 
 	return (
 		<>
-			{ sliders &&
-				hasWords &&
-				references.length > 0 &&
-				createPortal( slider, sliders ) }
 			{ controls &&
 				createPortal(
 					<>
@@ -596,9 +564,8 @@ ConnectionMap.propTypes = {
 	links: PropTypes.arrayOf( PropTypes.string ).isRequired,
 	// How many verses either side of a verse count as near it.
 	context: PropTypes.number.isRequired,
-	// The weakest link from an open verse to a passage to draw, as a
-	// percentage of its strongest.
-	strength: PropTypes.number.isRequired,
+	// How many verses a word can be in to link an open verse to others.
+	uses: PropTypes.number.isRequired,
 	// strongsObjectWithFamilies, for links made by words of the same family.
 	families: PropTypes.object,
 	// A word's colour, as in the app.
@@ -611,8 +578,6 @@ ConnectionMap.propTypes = {
 	isRectangles: PropTypes.bool,
 	// Where in the header to put the count.
 	controls: PropTypes.object,
-	// Where among the switches to put the slider.
-	sliders: PropTypes.object,
 	// Where in the page's sidebar to put the verses it's linked to.
 	lists: PropTypes.object,
 	// What's hovered or focused, here or in the sidebar: { arc }, { line },

@@ -155,12 +155,13 @@ const A = 'Genesis.1.1';
 const B = 'Genesis.1.2';
 const C = 'Genesis.1.3';
 
-const getMap = ( opened, limit = 40, context = 0 ) =>
+const getMap = ( opened, limit = 40, context = 0, isRare = undefined ) =>
 	getVerseMap( {
 		opened: opened.map( ( id ) => ( { id, limit } ) ),
 		getVerse: ( { book, chapter, verse } ) =>
 			mapText[ book ][ chapter - 1 ][ verse - 1 ],
 		getVerses: ( strongs ) => getWordVerses( mapText, strongs ),
+		isRare,
 		// The verses either side, in the one chapter.
 		getNearby: ( { book, chapter, verse } ) =>
 			[ -1, 1, -2, 2 ]
@@ -502,4 +503,46 @@ test( "groupVerseMap leaves a verse that isn't in the list of verses on its own"
 		edgeTo( closed ),
 		{ ...edge( 0, 1 ), verse: nodes[ 3 ].id },
 	] );
+} );
+
+test( "getVerseMap leaves out an open verse's words that aren't rare enough", () => {
+	const isRare = ( strongs ) => strongs !== 'H1';
+	// A has H1 and H2.
+	const map = getMap( [ A ], 40, 0, isRare );
+	assert.deepEqual( ids( map ), [ A, 'H2' ] );
+	assert.deepEqual( lines( map ), [ `H2 ${ A }` ] );
+	// The same for the words near it: C, before D, has H1.
+	assert.ok( ! ids( getMap( [ D ], 40, 1, isRare ) ).includes( 'H1' ) );
+	// But not one that's open, which is joined to all its verses.
+	const open = getMap( [ A, 'H1' ], 40, 0, isRare );
+	assert.deepEqual( ids( open ), [ A, B, C, 'H1', 'H2' ] );
+	assert.ok( lines( open ).includes( `H1 ${ A }` ) );
+} );
+
+test( "getVerseMap joins an open word's verses to the other words on the map", () => {
+	// B is there for H3, and has H1 and H2, which are there for A.
+	const map = getMap( [ A, 'H3' ] );
+	assert.deepEqual( ids( map ), [ A, B, 'H1', 'H2', 'H3' ] );
+	assert.deepEqual( lines( map ), [
+		`H1 ${ A }`,
+		`H1 ${ B }`,
+		`H2 ${ A }`,
+		`H2 ${ B }`,
+		`H3 ${ B }`,
+	] );
+	// It's in B twice.
+	assert.equal(
+		map.edges.find( ( { word, verse } ) => word === 'H1' && verse === B )
+			.count,
+		2
+	);
+	// The same whichever was opened first.
+	assert.deepEqual( lines( getMap( [ 'H3', A ] ) ), lines( map ) );
+} );
+
+test( "getVerseMap joins an open word's verses to words on the map in their context", () => {
+	// D is there for H9, and is next to C, which has H1.
+	const map = getMap( [ A, 'H9' ], 40, 1 );
+	assert.equal( distanceOf( map, 'H1', D ), 1 );
+	assert.equal( distanceOf( getMap( [ A, 'H9' ] ), 'H1', D ), undefined );
 } );

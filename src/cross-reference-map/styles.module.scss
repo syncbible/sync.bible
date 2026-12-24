@@ -623,9 +623,18 @@
 	cursor: pointer;
 	outline: none;
 
+	// Lines as wide as the patch, joining its dots.
 	.patch {
-		fill: currentcolor;
-		opacity: 0.12;
+		fill: none;
+		opacity: 0.3;
+		stroke: currentcolor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	// Nothing to join, so it's only there to be hovered.
+	.alone {
+		opacity: 0;
 	}
 
 	.dot {
@@ -635,7 +644,7 @@
 
 	&.active {
 		.patch {
-			opacity: 0.25;
+			opacity: 0.5;
 		}
 
 		.dot {
@@ -670,12 +679,85 @@
 	stroke-width: 4px;
 }
 
+// A word in a circle of verses: a dot in its colour, ringed when it's hovered or
+// on the map.
+.vennDot {
+	cursor: pointer;
+	outline: none;
+
+	circle {
+		fill: var(--word);
+		// So the lightest colours can be seen.
+		stroke: color-mix(in srgb, var(--word) 60%, var(--color));
+	}
+
+	&.active,
+	&.open {
+		circle {
+			stroke: var(--color);
+			stroke-width: 3;
+		}
+	}
+}
+
+// A word in a rectangle: outlined in its colour, and filled with it when it's
+// hovered or on the map, as in the sidebar.
+.venn a.vennWordName {
+	background: color-mix(in srgb, var(--word) 15%, var(--background));
+	border: 1px solid var(--word);
+	margin: 1px 0;
+
+	&.active,
+	&.open {
+		background: var(--word);
+		color: var(--on-word);
+	}
+}
+
 // The Venn view, which scrolls if its verses don't fit.
 .vennScroll {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 16px 16px 64px;
+	// So the last can be scrolled clear of the switches.
+	padding: 16px 16px 280px;
+}
+
+// The Venn diagrams of the words and of the verses: circles side by side, with
+// the switches below so they don't cover any.
+.venns {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+}
+
+.vennsPart {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+	position: relative;
+}
+
+.vennsSwitches {
+	display: flex;
+	justify-content: flex-end;
+	padding: 0 12px 12px;
+}
+
+// Rectangles one above the other, scrolling together, with the switches over
+// them.
+.vennsStacked {
+	display: block;
+	overflow: auto;
+	padding-bottom: 264px;
+
+	.vennScroll {
+		overflow: visible;
+		padding-bottom: 16px;
+	}
 }
 
 .venn {

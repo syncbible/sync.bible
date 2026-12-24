@@ -55,12 +55,13 @@ const getContents = ( {
 	getVerse,
 	getVerses,
 	getNearby,
+	isRare,
 	getPassages = ( map ) => map,
 	getEnglish,
 	usualEnglish,
 } ) => {
 	const map = getPassages(
-		getVerseMap( { opened, getVerse, getVerses, getNearby } )
+		getVerseMap( { opened, getVerse, getVerses, getNearby, isRare } )
 	);
 	// What to say about an open word or verse that has nothing more to show.
 	const getNote = ( { strongs, reference } ) => {
@@ -169,6 +170,23 @@ const getPlaceBeside = ( id, edges, places ) => {
 	};
 };
 
+// A word with the label it had before, as the verse that's from might have
+// closed.
+const keepLabel = ( node, before ) => {
+	if ( ! before ) {
+		return node;
+	}
+	const { english, wordings, isUsual } =
+		node.isUsual && before.english ? before : node;
+	return {
+		...node,
+		forms: before.forms || node.forms,
+		english,
+		wordings,
+		isUsual,
+	};
+};
+
 /**
  * Find a place for everything on the map.
  *
@@ -194,22 +212,8 @@ const placeNodes = ( { nodes, edges }, previous, from, isRough = false ) => {
 	const keepPlaces = () =>
 		nodes.map( ( node ) => {
 			const place = places.get( node.id );
-			const { x, y, isAbove, isPlaced, forms } = place;
-			// The verse a word's English came from might have closed.
-			const { english, wordings, isUsual } =
-				node.isUsual && place.english ? place : node;
-			return {
-				...node,
-				x,
-				y,
-				isAbove,
-				isPlaced,
-				// So that a word's label doesn't change when a verse closes.
-				forms: forms || node.forms,
-				english,
-				wordings,
-				isUsual,
-			};
+			const { x, y, isAbove, isPlaced } = place;
+			return { ...keepLabel( node, place ), x, y, isAbove, isPlaced };
 		} );
 	if ( ! added.length && ! places.get( from )?.isNew ) {
 		return keepPlaces();
@@ -257,10 +261,22 @@ const placeNodes = ( { nodes, edges }, previous, from, isRough = false ) => {
 };
 
 // The map for what's open, from nothing. It's put together in the order things
-// were opened, so that it's much like it was.
-export const buildMap = ( opened, source ) => {
-	const open = ( count ) =>
-		getContents( { opened: opened.slice( 0, count ), ...source } );
+// were opened, so that it's much like it was. Words keep the labels of any nodes
+// from before.
+export const buildMap = ( opened, source, before = [] ) => {
+	const labels = new Map( before.map( ( node ) => [ node.id, node ] ) );
+	const open = ( count ) => {
+		const { nodes, edges } = getContents( {
+			opened: opened.slice( 0, count ),
+			...source,
+		} );
+		return {
+			nodes: nodes.map( ( node ) =>
+				keepLabel( node, labels.get( node.id ) )
+			),
+			edges,
+		};
+	};
 	if ( ! opened.length ) {
 		return { opened, nodes: [], edges: [] };
 	}
@@ -282,8 +298,9 @@ export const buildMap = ( opened, source ) => {
  * @param {Array}  opened What's to be open, as getVerseMap takes it.
  * @param {Object} map    The map before: { opened, nodes, edges }.
  * @param {Object} source How to look up words and verses, as getContents takes.
- * @return {Object} { opened, nodes, edges, from }, where from is the id of the
- *                  node that was opened or closed.
+ * @return {Object} { opened, nodes, edges, from, isRedrawn }, where from is the
+ *                  id of the node that was opened or closed, and isRedrawn is
+ *                  whether it was all laid out again, as something closed.
  */
 export const changeMap = ( opened, map, source ) => {
 	const getNew = ( items, others ) =>
@@ -295,6 +312,13 @@ export const changeMap = ( opened, map, source ) => {
 		);
 	const added = getNew( opened, map.opened );
 	const from = ( added[ 0 ] || getNew( map.opened, opened )[ 0 ] )?.id;
+	if ( from && ! added.length && opened.length ) {
+		return {
+			...buildMap( opened, source, map.nodes ),
+			from,
+			isRedrawn: true,
+		};
+	}
 	const isPlain =
 		opened.length === 1 &&
 		! isStrongs( opened[ 0 ].id ) &&

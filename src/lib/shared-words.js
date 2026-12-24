@@ -64,3 +64,15 @@ export function indexWordVerses( text ) {
 
 // It takes a moment, so once for the page, not each time a view is shown.
 export const getWordIndex = memoize( indexWordVerses );
+
+/**
+ * @param {Object}  text    The books from original.json.
+ * @param {?string} strongs A word's Strong's number. Words with no number can't
+ *                          be counted, so they're only rare enough when any
+ *                          number of verses will do.
+ * @param {number}  uses    The most verses it can be in, or Infinity.
+ * @return {boolean} Whether it's in that many verses or fewer.
+ */
+export const isRareWord = ( text, strongs, uses ) =>
+	uses === Infinity ||
+	( strongs !== null && getWordIndex( text ).get( strongs )?.length <= uses );

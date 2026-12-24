@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+	DOT_SPACE,
+	getJoins,
+	PATCH_SHARE,
 	getDistanceForOverlap,
 	getOverlapArea,
 	getRegions,
@@ -469,4 +472,63 @@ test( 'a grid of far more words than could have every way they meet listed', () 
 			cell.sets
 		);
 	} );
+} );
+
+test( 'only neighbouring dots of one passage are joined', () => {
+	const dots = new Map( [
+		[ 10, { x: 0, y: 0 } ],
+		[ 11, { x: DOT_SPACE, y: 0 } ],
+		// In the same passage, but not next to them.
+		[ 12, { x: DOT_SPACE * 4, y: 0 } ],
+		// Next to 11, but another passage.
+		[ 40, { x: DOT_SPACE * 2, y: 0 } ],
+	] );
+	assert.deepEqual( getJoins( dots, { start: 10, end: 13 } ), [
+		[ 10, 11 ],
+	] );
+	assert.deepEqual( getJoins( dots, { start: 40, end: 41 } ), [] );
+} );
+
+test( "a passage's patch doesn't touch another's, however full its area is", () => {
+	// Many verses on their own, and some passages, close together.
+	const positions = Array.from( { length: 300 }, ( item, index ) =>
+		index % 5 === 0 ? index * 2 : index * 2 + ( index % 2 )
+	);
+	const sets = [ { positions: [ ...new Set( positions ) ] } ];
+	const regions = getRegions( sets );
+	const dots = placeDots( placeCircles( sets ), regions, getRuns );
+	const patches = getRuns( regions[ 0 ].positions ).map( ( run ) => ( {
+		run,
+		lines: getJoins( dots, run ).map( ( pair ) =>
+			pair.map( ( position ) => dots.get( position ) )
+		),
+	} ) );
+	assert.ok( patches.some( ( { lines } ) => lines.length ) );
+	const getGap = ( { x, y }, [ a, b ] ) => {
+		const [ dx, dy ] = [ b.x - a.x, b.y - a.y ];
+		const along = Math.max(
+			0,
+			Math.min(
+				1,
+				( ( x - a.x ) * dx + ( y - a.y ) * dy ) / ( dx ** 2 + dy ** 2 )
+			)
+		);
+		return getDistance(
+			{ x, y },
+			{ x: a.x + dx * along, y: a.y + dy * along }
+		);
+	};
+	patches.forEach( ( { run, lines } ) =>
+		dots.forEach( ( dot, position ) => {
+			if ( position >= run.start && position < run.end ) {
+				return;
+			}
+			lines.forEach( ( line ) =>
+				assert.ok(
+					getGap( dot, line ) > 2 * PATCH_SHARE * DOT_SPACE,
+					`${ position } touches the passage from ${ run.start }`
+				)
+			);
+		} )
+	);
 } );

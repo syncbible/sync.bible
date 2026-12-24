@@ -38,6 +38,20 @@ export const useSize = ( ref ) => {
 	return size;
 };
 
+// About half the width of a letter in a circle's name.
+const HALF_LETTER = 4.2;
+
+/**
+ * @param {number} x     Where the middle of a circle's name would be.
+ * @param {string} name
+ * @param {number} width The picture's.
+ * @return {number} The same, or as near as keeps the name within the picture.
+ */
+export const keepNameWithin = ( x, name, width ) => {
+	const half = Math.min( name.length * HALF_LETTER, width / 2 );
+	return Math.max( half, Math.min( x, width - half ) );
+};
+
 /**
  * @param {Object} size     The map's width and height.
  * @param {number} leastTop The least room above the line of books.

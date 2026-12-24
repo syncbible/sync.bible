@@ -1,5 +1,7 @@
 // External
+import classnames from 'classnames';
 import memoize from 'lodash/memoize.js';
+import noop from 'lodash/noop.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import storage from 'redux-persist-indexeddb-storage';
@@ -7,6 +9,7 @@ import storage from 'redux-persist-indexeddb-storage';
 // Internal
 import ConnectionMap from '../cross-reference-map/connection-map.jsx';
 import CrossReferenceMap from '../cross-reference-map/cross-reference-map.jsx';
+import VerseVenn from '../cross-reference-map/verse-venn.jsx';
 import mapStyles from '../cross-reference-map/styles.module.scss';
 import useSliderValue from '../cross-reference-map/use-slider-value.js';
 import { getPassageAddress } from '../lib/cross-reference-map.js';
@@ -16,6 +19,7 @@ import {
 	MOST_CONTEXT,
 	readMapPage,
 	rememberView,
+	USES,
 	writeMapPage,
 } from '../lib/map-address.js';
 import { indexWords, searchMap } from '../lib/map-search.js';
@@ -120,8 +124,6 @@ export default function MapPage() {
 	// Where in the picture a view puts the switches: its bottom right, beside
 	// any list. Null for the window's bottom right.
 	const [ corner, setCorner ] = useState( null );
-	// Where among the switches a view puts its own sliders.
-	const [ sliders, setSliders ] = useState( null );
 	// Where in the sidebar a view puts its own lists.
 	const [ lists, setLists ] = useState( null );
 	// What's hovered or focused, in the view or the sidebar: { arc }, { line },
@@ -143,8 +145,7 @@ export default function MapPage() {
 			// They're still remembered until the page is reloaded.
 		}
 	}, [ remembered ] );
-	const { opened, view, links, shape, isAll, context, strength, versions } =
-		page;
+	const { opened, view, links, shape, isAll, context, uses, versions } = page;
 	// The arcs, Venn diagram and grid, rather than the map of nodes.
 	const isBible = view !== 'nodes';
 	// The views of the open words and verses, rather than of cross references.
@@ -342,6 +343,46 @@ export default function MapPage() {
 		</label>
 	);
 
+	const [ shownStep, onStepChange ] = useSliderValue(
+		USES.indexOf( uses ),
+		( step ) => go( { uses: USES[ step ] }, null, true ),
+		view
+	);
+	const most = USES[ shownStep ];
+	const rareness =
+		most === Infinity
+			? 'in any number of verses'
+			: `in up to ${ most.toLocaleString( 'en' ) } verses`;
+	// Which of the open verses' words the nodes and circles show, or the arcs link them to
+	// other verses by.
+	const hasRareWords =
+		opened.some( ( { id } ) => ! isStrongs( id ) ) &&
+		( view === 'nodes' ||
+			view === 'venn' ||
+			( hasLinks && ! isAll && links.includes( 'words' ) ) );
+	const usesSlider = (
+		<label
+			className={ mapStyles.slider }
+			title={
+				hasLinks
+					? 'Link the open verses to others that share a word used in this many verses or fewer'
+					: 'Show the open verses’ words that are used in this many verses or fewer'
+			}
+		>
+			Rare words
+			<input
+				type="range"
+				min={ 0 }
+				max={ USES.length - 1 }
+				step={ 1 }
+				value={ shownStep }
+				aria-valuetext={ rareness }
+				onChange={ onStepChange }
+			/>
+			<span className={ mapStyles.sliderValue }>{ rareness }</span>
+		</label>
+	);
+
 	// The views, then the view's shape, what the arcs show and the sliders.
 	const switches = (
 		<div className={ styles.switches }>
@@ -364,9 +405,10 @@ export default function MapPage() {
 			</nav>
 			{ viewItem.shapes.length > 0 && renderShapes() }
 			{ renderLinks() }
-			<div ref={ setSliders } className={ styles.sliders }>
+			<div className={ styles.sliders }>
 				{ /* The grid is only of where the words are. */ }
 				{ opened.length > 0 && view !== 'grid' && contextSlider }
+				{ hasRareWords && usesSlider }
 			</div>
 		</div>
 	);
@@ -434,30 +476,74 @@ export default function MapPage() {
 				/>
 			);
 		}
-		if ( isBible ) {
+		const renderConnections = ( setItsCorner ) => (
+			<ConnectionMap
+				data={ data }
+				opened={ opened }
+				links={ links }
+				context={ context }
+				uses={ uses }
+				families={ families }
+				getColor={ getColor }
+				isCircle={ shape === 'circle' }
+				isVenn={ view === 'venn' }
+				isRectangles={ shape === 'rectangles' }
+				controls={ controls }
+				lists={ lists }
+				active={ active }
+				setActive={ setActive }
+				setCorner={ setItsCorner }
+				getHref={ getHref }
+				go={ go }
+				onGo={ onGo }
+			/>
+		);
+		// The open verses by their words, beside the open words by their
+		// verses.
+		if ( view === 'venn' && openReferences.length > 0 ) {
+			const isRectangles = shape === 'rectangles';
 			return (
-				<ConnectionMap
-					data={ data }
-					opened={ opened }
-					links={ links }
-					context={ context }
-					strength={ strength }
-					families={ families }
-					getColor={ getColor }
-					isCircle={ shape === 'circle' }
-					isVenn={ view === 'venn' }
-					isRectangles={ shape === 'rectangles' }
-					controls={ controls }
-					sliders={ sliders }
-					lists={ lists }
-					active={ active }
-					setActive={ setActive }
-					setCorner={ setCorner }
-					getHref={ getHref }
-					go={ go }
-					onGo={ onGo }
-				/>
+				<>
+					<div
+						className={ classnames(
+							mapStyles.venns,
+							isRectangles && mapStyles.vennsStacked
+						) }
+					>
+						<div className={ mapStyles.vennsPart }>
+							<VerseVenn
+								data={ data }
+								opened={ opened }
+								context={ context }
+								uses={ uses }
+								getColor={ getColor }
+								isRectangles={ isRectangles }
+								controls={ controls }
+								active={ active }
+								setActive={ setActive }
+								getHref={ getHref }
+								onGo={ onGo }
+							/>
+						</div>
+						{ openWords.length > 0 && (
+							<div className={ mapStyles.vennsPart }>
+								{ renderConnections( noop ) }
+							</div>
+						) }
+					</div>
+					<div
+						ref={ setCorner }
+						className={
+							isRectangles
+								? mapStyles.corner
+								: mapStyles.vennsSwitches
+						}
+					/>
+				</>
 			);
+		}
+		if ( isBible ) {
+			return renderConnections( setCorner );
 		}
 		return (
 			<VerseMap
@@ -468,6 +554,7 @@ export default function MapPage() {
 				showing={ showing }
 				is3d={ shape === '3d' }
 				context={ context }
+				uses={ uses }
 				getColor={ getColor }
 				onChange={ ( newOpened, newLatest ) =>
 					go( { opened: newOpened }, newLatest )

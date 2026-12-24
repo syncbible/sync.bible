@@ -19,6 +19,7 @@ const BAND_STEP = 4;
  */
 export default function VennGrid( {
 	sets,
+	renderCell,
 	getRuns,
 	getRunName,
 	isOnMap,
@@ -95,7 +96,9 @@ export default function VennGrid( {
 						...down.map( () => 'auto' ),
 						...grid.columns.map(
 							( way, column ) =>
-								`minmax(10em, ${ getWeight( column ) }fr)`
+								`minmax(${
+									renderCell ? 'min-content' : '10em'
+								}, ${ getWeight( column ) }fr)`
 						),
 					].join( ' ' ),
 					gridTemplateRows: [
@@ -163,7 +166,9 @@ export default function VennGrid( {
 								.map( ( index ) => sets[ index ].name )
 								.join( ' and ' ) }
 						>
-							{ renderPassages( getRuns( positions ) ) }
+							{ renderCell
+								? renderCell( positions )
+								: renderPassages( getRuns( positions ) ) }
 						</section>
 					)
 				) }
@@ -173,18 +178,21 @@ export default function VennGrid( {
 }
 
 VennGrid.propTypes = {
-	// { id, name, color, positions } for each open word.
+	// { id, name, color, positions } for each open word, or verse.
 	sets: PropTypes.array.isRequired,
+	// Draws what's in a cell, by its positions, if they aren't of verses. The
+	// rest is only for verses.
+	renderCell: PropTypes.func,
 	// Gives the runs of neighbouring verses among some: { start, end }.
-	getRuns: PropTypes.func.isRequired,
+	getRuns: PropTypes.func,
 	// Names a run, such as John 3:14–18.
-	getRunName: PropTypes.func.isRequired,
+	getRunName: PropTypes.func,
 	// Whether a verse is open.
-	isOnMap: PropTypes.func.isRequired,
+	isOnMap: PropTypes.func,
 	// The address of the page with a verse added.
-	getSearchWith: PropTypes.func.isRequired,
+	getSearchWith: PropTypes.func,
 	// The address of the page with a verse taken off.
-	getSearchWithout: PropTypes.func.isRequired,
+	getSearchWithout: PropTypes.func,
 	// For the click on a link to another address of the page.
-	onGo: PropTypes.func.isRequired,
+	onGo: PropTypes.func,
 };

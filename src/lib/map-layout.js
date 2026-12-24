@@ -21,7 +21,7 @@ const GAP = 6;
 
 // The most pairs of lines to compare when untangling, so that opening a node
 // doesn't take long on a big map.
-const MAX_COMPARISONS = 10000000;
+const MAX_COMPARISONS = 4000000;
 const UNTANGLING_PASSES = 4;
 
 // The room a node needs around it for what it's joined to.

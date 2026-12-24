@@ -78,8 +78,17 @@
 
 	// So that they fit across a phone.
 	@media (max-width: 500px) {
+		box-sizing: border-box;
+		max-width: calc(100vw - 24px);
+
 		label input {
 			width: 70px;
+		}
+
+		label span {
+			line-height: 1.2;
+			min-width: 0;
+			white-space: normal;
 		}
 	}
 }
@@ -147,21 +156,14 @@
 :global(#root) .word {
 	border-radius: 3px;
 	color: inherit;
-	text-decoration: underline;
-	text-decoration-color: var(--word);
-	text-decoration-thickness: 2px;
-	text-underline-offset: 3px;
+	text-decoration: none;
 
-	&.active {
-		background: var(--hover);
-	}
-
-	// On the map, like its pill in the header.
+	// Hovered, or on the map, like its pill in the header.
+	&.active,
 	&.open {
 		background: var(--word);
 		box-shadow: 0 0 0 2px var(--word);
 		color: var(--on-word);
-		text-decoration: none;
 	}
 
 	&:focus-visible {

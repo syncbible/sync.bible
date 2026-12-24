@@ -9,7 +9,8 @@ import {
 } from './cross-reference-map-address.js';
 import {
 	DEFAULT_CONTEXT,
-	DEFAULT_STRENGTH,
+	DEFAULT_USES,
+	USES,
 	getViewSettings,
 	readMapPage,
 	readOpened,
@@ -88,7 +89,7 @@ test( 'the view, its links and the whole Bible are read from the address', () =>
 			shape: 'line',
 			isAll: true,
 			context: DEFAULT_CONTEXT,
-			strength: DEFAULT_STRENGTH,
+			uses: DEFAULT_USES,
 			versions: [ 'ESV', 'KJV' ],
 		}
 	);
@@ -129,7 +130,7 @@ test( 'an address without them shows the nodes in 2D, and cross references in th
 		shape: '2d',
 		isAll: false,
 		context: DEFAULT_CONTEXT,
-		strength: DEFAULT_STRENGTH,
+		uses: Infinity,
 		versions: [],
 	} );
 } );
@@ -164,13 +165,13 @@ test( 'everything on the page is written to the address and read back', () => {
 		shape: 'line',
 		isAll: true,
 		context: 4,
-		strength: 25,
+		uses: 20,
 		versions: [ 'KJV', 'ESV' ],
 	};
 	const search = writeMapPage( page );
 	assert.equal(
 		search,
-		'?open=John.3.16,G26.80&view=arcs&shape=line&links=words&all=1&context=4&strength=25&versions=KJV,ESV'
+		'?open=John.3.16,G26.80&view=arcs&shape=line&links=words&all=1&context=4&uses=20&versions=KJV,ESV'
 	);
 	assert.deepEqual( readMapPage( search ), page );
 } );
@@ -184,7 +185,7 @@ test( 'what the page starts with is left out of the address', () => {
 			links: [ 'references', 'words' ],
 			isAll: false,
 			context: DEFAULT_CONTEXT,
-			strength: DEFAULT_STRENGTH,
+			uses: Infinity,
 			versions: [],
 		} ),
 		'?open=John.3.16'
@@ -245,7 +246,7 @@ test( 'the link from a bookmark opens its cross references in a circle', () => {
 		shape: 'circle',
 		isAll: false,
 		context: DEFAULT_CONTEXT,
-		strength: DEFAULT_STRENGTH,
+		uses: DEFAULT_USES,
 		versions: [ 'KJV', 'original' ],
 	} );
 } );
@@ -277,50 +278,58 @@ test( 'the link from a verse opens the 2D map', () => {
 	);
 } );
 
-test( 'how much context and the strength cutoff are kept in the address', () => {
-	const page = readMapPage(
-		'?open=John.3.16&view=arcs&context=5&strength=30'
-	);
+test( 'how much context and how rare words are, are kept in the address', () => {
+	const page = readMapPage( '?open=John.3.16&view=arcs&context=5&uses=200' );
 	assert.equal( page.context, 5 );
-	assert.equal( page.strength, 30 );
+	assert.equal( page.uses, 200 );
 	assert.equal(
 		writeMapPage( page ),
-		'?open=John.3.16&view=arcs&context=5&strength=30'
+		'?open=John.3.16&view=arcs&context=5&uses=200'
 	);
 	// The defaults are left out.
 	assert.equal(
 		writeMapPage( {
 			...page,
 			context: DEFAULT_CONTEXT,
-			strength: DEFAULT_STRENGTH,
+			uses: DEFAULT_USES,
 		} ),
 		'?open=John.3.16&view=arcs'
 	);
 	const plain = readMapPage( '?open=John.3.16&view=arcs' );
 	assert.equal( plain.context, DEFAULT_CONTEXT );
-	assert.equal( plain.strength, DEFAULT_STRENGTH );
+	assert.equal( plain.uses, DEFAULT_USES );
 	// The verse alone.
 	assert.equal( DEFAULT_CONTEXT, 0 );
-	// A share of the strongest link, as a percentage.
-	assert.equal( DEFAULT_STRENGTH, 60 );
-	assert.equal( readMapPage( '?open=G26&strength=100' ).strength, 100 );
-	assert.equal( readMapPage( '?open=G26&strength=1' ).strength, 1 );
+	// How many verses a word can be in.
+	assert.equal( DEFAULT_USES, 50 );
+	USES.forEach( ( uses ) =>
+		assert.equal(
+			readMapPage( writeMapPage( { ...page, uses } ) ).uses,
+			uses
+		)
+	);
+	// The last is any number.
+	assert.equal( USES.at( -1 ), Infinity );
+	assert.equal(
+		writeMapPage( { ...page, uses: Infinity } ),
+		'?open=John.3.16&view=arcs&context=5&uses=all'
+	);
 	// From the same verse to ten either side.
 	assert.equal( readMapPage( '?open=G26&context=0' ).context, 0 );
 	assert.equal( readMapPage( '?open=G26&context=10' ).context, 10 );
 } );
 
-test( "context and strength the controls can't give fall back to the defaults", () => {
+test( "context and uses the controls can't give fall back to the defaults", () => {
 	[ 'nope', '-1', '11', '2.5', '' ].forEach( ( context ) =>
 		assert.equal(
 			readMapPage( `?open=G26&context=${ context }` ).context,
 			DEFAULT_CONTEXT
 		)
 	);
-	[ 'nope', '0', '-5', '', '101', '2.5' ].forEach( ( strength ) =>
+	[ 'nope', '0', '-5', '', '51', '2.5' ].forEach( ( uses ) =>
 		assert.equal(
-			readMapPage( `?open=G26&strength=${ strength }` ).strength,
-			DEFAULT_STRENGTH
+			readMapPage( `?open=G26&view=arcs&uses=${ uses }` ).uses,
+			DEFAULT_USES
 		)
 	);
 } );
@@ -398,14 +407,14 @@ test( 'the grid is a view with no shapes', () => {
 
 test( 'each view goes back to the settings it was left with', () => {
 	const arcs = readMapPage(
-		'?open=G26&view=arcs&shape=line&links=words&context=4&strength=80'
+		'?open=G26&view=arcs&shape=line&links=words&context=4&uses=100'
 	);
 	const nodes = readMapPage( '?open=John.3.16&shape=3d&context=3' );
 	const remembered = rememberView( rememberView( {}, arcs ), nodes );
 	// What's open is the same in every view, so it's not one of them.
 	assert.equal(
 		writeMapPage( { ...nodes, ...getViewSettings( remembered, 'arcs' ) } ),
-		'?open=John.3.16&view=arcs&shape=line&links=words&context=4&strength=80'
+		'?open=John.3.16&view=arcs&shape=line&links=words&context=4&uses=100'
 	);
 	assert.equal(
 		writeMapPage( { ...arcs, ...getViewSettings( remembered, 'nodes' ) } ),
@@ -429,4 +438,28 @@ test( 'a view is remembered as it was last', () => {
 		{}
 	);
 	assert.equal( getViewSettings( remembered, 'nodes' ).context, 9 );
+} );
+
+test( 'the nodes start with any number of uses, and the arcs with only rare words', () => {
+	const nodes = readMapPage( '?open=John.3.16' );
+	assert.equal( nodes.uses, Infinity );
+	assert.equal( writeMapPage( nodes ), '?open=John.3.16' );
+	assert.equal(
+		writeMapPage( { ...nodes, uses: DEFAULT_USES } ),
+		'?open=John.3.16&uses=50'
+	);
+	assert.equal( readMapPage( '?open=John.3.16&uses=50' ).uses, 50 );
+	// A view that hasn't been shown starts with its own.
+	assert.equal( getViewSettings( {}, 'arcs' ).uses, DEFAULT_USES );
+	assert.equal( getViewSettings( {}, 'nodes' ).uses, Infinity );
+} );
+
+test( 'any number of uses is remembered when the page is reloaded', () => {
+	const arcs = readMapPage( '?open=John.3.16&view=arcs&uses=all' );
+	// As it's kept in the tab.
+	const remembered = JSON.parse( JSON.stringify( rememberView( {}, arcs ) ) );
+	assert.equal(
+		writeMapPage( { ...arcs, ...getViewSettings( remembered, 'arcs' ) } ),
+		'?open=John.3.16&view=arcs&uses=all'
+	);
 } );

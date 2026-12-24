@@ -5,8 +5,16 @@ import { useMemo, useRef, useState } from 'react';
 
 // Internal
 import { getReferenceAt, getVerseName } from '../lib/cross-reference-map.js';
-import { getRegions, groupDots, placeCircles, placeDots } from '../lib/venn.js';
-import { MARGIN, useSize } from './layout.js';
+import {
+	DOT_SPACE,
+	getJoins,
+	getRegions,
+	groupDots,
+	PATCH_SHARE,
+	placeCircles,
+	placeDots,
+} from '../lib/venn.js';
+import { keepNameWithin, MARGIN, useSize } from './layout.js';
 import styles from './styles.module.scss';
 
 // Room above and below the circles for their names.
@@ -16,23 +24,20 @@ const NAME_ABOVE = 8;
 const NAME_BELOW = 22;
 // Half the widest name of a passage, to keep it within the page.
 const NAME_SPACE = 90;
-// The space between dots, in the diagram's units, as placeDots spaces them.
-const DOT_SPACE = 0.6;
-// How big a dot is, against the space between dots.
-const DOT_SHARE = 0.35;
+// How big a dot is, against the space between dots, and the most it can be so
+// that dots don't touch.
+const DOT_SHARE = 0.3;
+const MOST_DOT_SHARE = 0.45;
 const LEAST_DOT = 1.5;
 const MOST_DOT = 6;
-// How far a passage's patch reaches past its dots, against the space between
-// them, so neighbouring dots' patches join.
-const PATCH_SHARE = 0.6;
 // From a passage's highest dot to its name.
 const NAME_GAP = 4;
 
 /**
  * An Euler diagram of the open words: a circle for each word's verses, as big
  * as how many it has, overlapping about as much as they share, with a dot for
- * each verse. A passage's dots are together on a patch of their own, named
- * when it's hovered.
+ * each verse. A passage's dots are together, joined by a patch, and named when
+ * they're hovered.
  */
 export default function VennDiagram( {
 	sets,
@@ -93,8 +98,10 @@ export default function VennDiagram( {
 			x: x * scale + offsetX,
 			y: y * scale + offsetY,
 		} );
+		const space = DOT_SPACE * scale;
 		const dot = Math.min(
-			Math.max( DOT_SPACE * scale * DOT_SHARE, LEAST_DOT ),
+			Math.max( space * DOT_SHARE, LEAST_DOT ),
+			space * MOST_DOT_SHARE,
 			MOST_DOT
 		);
 		const shown = passages.map( ( passage ) => {
@@ -110,6 +117,17 @@ export default function VennDiagram( {
 			return {
 				...passage,
 				points,
+				// Lines between its dots, or a point for each on its own, for
+				// the pointer.
+				path: [
+					...points.map( ( { x, y } ) => `M${ x } ${ y }h0` ),
+					...getJoins( dots, passage ).map( ( pair ) => {
+						const [ from, to ] = pair.map(
+							( position ) => points[ position - passage.start ]
+						);
+						return `M${ from.x } ${ from.y }L${ to.x } ${ to.y }`;
+					} ),
+				].join( '' ),
 				name: getRunName( passage ),
 				// Its name's place, within the page.
 				x: Math.max(
@@ -128,7 +146,7 @@ export default function VennDiagram( {
 			} ) ),
 			passages: shown,
 			dot,
-			patch: Math.max( DOT_SPACE * scale * PATCH_SHARE, dot + 2 ),
+			patch: space * PATCH_SHARE,
 		};
 	}, [ size, placed, getRunName ] );
 
@@ -136,7 +154,7 @@ export default function VennDiagram( {
 		layout && layout.passages.find( ( { start } ) => start === active );
 
 	// A passage's patch or dots, which add or take off its middle verse.
-	const renderPassage = ( { start, end, points }, className, radius ) => {
+	const renderPassage = ( { start, end }, drawing ) => {
 		const position = Math.floor( ( start + end - 1 ) / 2 );
 		const reference = getReferenceAt( position );
 		return (
@@ -176,15 +194,7 @@ export default function VennDiagram( {
 						isOnMap( position ) ? 'from' : 'to'
 					} the map` }
 				</title>
-				{ points.map( ( point ) => (
-					<circle
-						key={ point.position }
-						className={ className }
-						cx={ point.x }
-						cy={ point.y }
-						r={ radius }
-					/>
-				) ) }
+				{ drawing }
 			</a>
 		);
 	};
@@ -206,10 +216,31 @@ export default function VennDiagram( {
 					{ /* All the patches, then all the dots over them, so a dot
 					is always its own passage's to hover or click. */ }
 					{ layout.passages.map( ( passage ) =>
-						renderPassage( passage, styles.patch, layout.patch )
+						renderPassage(
+							passage,
+							<path
+								className={ classnames(
+									styles.patch,
+									passage.points.length === 1 && styles.alone
+								) }
+								d={ passage.path }
+								strokeWidth={ 2 * layout.patch }
+							/>
+						)
 					) }
 					{ layout.passages.map( ( passage ) =>
-						renderPassage( passage, styles.dot, layout.dot )
+						renderPassage(
+							passage,
+							passage.points.map( ( { position, x, y } ) => (
+								<circle
+									key={ position }
+									className={ styles.dot }
+									cx={ x }
+									cy={ y }
+									r={ layout.dot }
+								/>
+							) )
+						)
 					) }
 					{ /* Each circle's name, over the dots: above it, or below
 					it in the bottom half. */ }
@@ -218,7 +249,11 @@ export default function VennDiagram( {
 							<text
 								key={ sets[ index ].id }
 								className={ styles.vennName }
-								x={ x }
+								x={ keepNameWithin(
+									x,
+									sets[ index ].name,
+									size.width
+								) }
 								y={
 									isNamedBelow
 										? y + r + NAME_BELOW

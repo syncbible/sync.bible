@@ -110,8 +110,8 @@ export const getMoreLimit = ( { limit, left, total } ) =>
 
 /**
  * Work out what's on the map: the open words and verses, and whatever they're
- * joined to. There's only ever one node for each word and
- * each verse, with a line to everything open that it's joined to.
+ * joined to. There's only ever one node for each word and each verse, with a line
+ * between every word and every verse on the map that has it.
  *
  * @param {Object}   options
  * @param {Array}    options.opened    The open nodes, each { id, limit }. Limit
@@ -124,6 +124,9 @@ export const getMoreLimit = ( { limit, left, total } ) =>
  * @param {Function} options.getNearby Gets the verses in a verse's context, as
  *                                     getNearby gives them, whose words count
  *                                     as near it.
+ * @param {Function} options.isRare    Whether a word, by its Strong's number,
+ *                                     or null, is rare enough to show for an
+ *                                     open verse. Open words always are.
  * @return {Object} { nodes, edges }. Each node is { id, isOpen } with either a
  *                  reference, or { strongs, forms } for a word and, if it's
  *                  open, left: how many of its verses aren't shown. Each edge
@@ -136,7 +139,9 @@ export function getVerseMap( {
 	getVerse,
 	getVerses,
 	getNearby = () => [],
+	isRare = () => true,
 } ) {
+	const openIds = new Set( opened.map( ( { id } ) => id ) );
 	const nodes = new Map();
 	const edges = new Map();
 	const addNode = ( node ) => {
@@ -155,6 +160,9 @@ export function getVerseMap( {
 	const addWords = ( id, reference, distance ) =>
 		getVerseNodes( getVerse( reference ) ).forEach(
 			( { id: word, strongs, forms, count } ) => {
+				if ( ! openIds.has( word ) && ! isRare( strongs ) ) {
+					return;
+				}
 				addNode( { id: word, strongs, forms } );
 				addEdge( word, id, count, distance );
 			}
@@ -169,7 +177,6 @@ export function getVerseMap( {
 		);
 	};
 
-	const openIds = new Set( opened.map( ( { id } ) => id ) );
 	const openWords = [];
 	opened.forEach( ( { id, limit } ) => {
 		if ( isStrongs( id ) ) {
@@ -213,6 +220,21 @@ export function getVerseMap( {
 			}
 		} );
 	} );
+
+	// The verses that are only there for an open word can have other words that
+	// are on the map, which are only there for an open verse.
+	[ ...nodes.values() ]
+		.filter( ( { reference, isOpen } ) => reference && ! isOpen )
+		.forEach( ( { id, reference } ) =>
+			[ { reference, distance: 0 }, ...getNearby( reference ) ].forEach(
+				( near ) =>
+					getVerseNodes( getVerse( near.reference ) )
+						.filter( ( word ) => nodes.has( word.id ) )
+						.forEach( ( word ) =>
+							addEdge( word.id, id, word.count, near.distance )
+						)
+			)
+		);
 
 	openWords.forEach( ( { id, verses } ) => {
 		const node = nodes.get( id );

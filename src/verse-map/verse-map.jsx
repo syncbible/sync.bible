@@ -16,6 +16,7 @@ import {
 	getWordVerses,
 	groupVerseMap,
 } from '../lib/verse-map.js';
+import { isRareWord } from '../lib/shared-words.js';
 import { getVerseEnglish } from '../lib/verse-english.js';
 import { isStrongs } from '../lib/word.js';
 import { buildMap, changeMap } from './build-map.js';
@@ -42,6 +43,7 @@ export default function VerseMap( {
 	showing,
 	is3d,
 	context,
+	uses,
 	getColor,
 	onChange,
 } ) {
@@ -64,10 +66,11 @@ export default function VerseMap( {
 				getWordVerses( data.text, strongs )
 			),
 			getNearby: ( reference ) => getNearby( reference, context ),
+			isRare: ( strongs ) => isRareWord( data.text, strongs, uses ),
 			// Each passage's verses as one node.
 			getPassages: ( map ) => groupVerseMap( map, context, places ),
 		} ),
-		[ data, context ]
+		[ data, context, uses ]
 	);
 
 	// Leave out numbers that aren't used, as there'd be nothing to show.
@@ -104,16 +107,16 @@ export default function VerseMap( {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ opened ] );
 
-	// The context changed, which can change every line.
-	const shownContext = useRef( context );
+	// A slider was moved, which can change every line.
+	const shownSource = useRef( source );
 	useEffect( () => {
-		if ( shownContext.current !== context ) {
-			shownContext.current = context;
-			// Already worked out for this context.
+		if ( shownSource.current !== source ) {
+			shownSource.current = source;
+			// Already worked out for this source.
 			changeView( { ...start, latest: null } );
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ context ] );
+	}, [ source ] );
 
 	// A pill in the header was clicked.
 	useEffect( () => {
@@ -208,6 +211,8 @@ VerseMap.propTypes = {
 	is3d: PropTypes.bool.isRequired,
 	// How many verses either side of a verse count as near it.
 	context: PropTypes.number.isRequired,
+	// How many verses an open verse's words can be in to be shown.
+	uses: PropTypes.number.isRequired,
 	// A word's colour, as in the app.
 	getColor: PropTypes.func.isRequired,
 	// Called with what's open and the id of what to scroll to.

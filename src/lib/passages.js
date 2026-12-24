@@ -61,13 +61,15 @@ const isTooNear = ( source, target, context, bible ) =>
  * @param {number} source  Where the open verse is.
  * @param {number} context How many verses either side count.
  * @param {Object} bible   As in scoreVerses.
+ * @param {number} uses    How many verses a word can be in to count.
  * @return {Map} By the word matched: { sourceStrongs, from, share, most,
  *               isFamily }, where from is where the open verse's word is,
  *               share is how much it counts for before its rarity and
  *               nearness in the other passage, and most is the most its
  *               rarity can be.
  */
-const getMatches = ( source, context, bible ) => {
+const getMatches = ( source, context, bible, uses ) => {
+	const isRare = ( strongs ) => bible.versesWith( strongs ).length <= uses;
 	const matches = new Map();
 	const add = ( strongs, match ) => {
 		if ( ( matches.get( strongs )?.share ?? 0 ) < match.share ) {
@@ -76,31 +78,37 @@ const getMatches = ( source, context, bible ) => {
 	};
 	getContext( source, context, bible ).forEach( ( position ) => {
 		const nearness = getNearness( Math.abs( position - source ) );
-		bible.wordsAt( position ).forEach( ( strongs ) => {
-			add( strongs, {
-				sourceStrongs: strongs,
-				from: position,
-				share: nearness,
-				most: Infinity,
-				isFamily: false,
-			} );
-			// A family's words count for no more than the open verse's word
-			// does, so a common word doesn't make a rare one in its family,
-			// such as a name, look like a rare link.
-			const most = getRarity(
-				bible.versesWith( strongs ).length,
-				bible.getVerseCount( strongs )
-			);
-			bible.getFamily( strongs ).forEach( ( other ) =>
-				add( other, {
+		bible
+			.wordsAt( position )
+			.filter( isRare )
+			.forEach( ( strongs ) => {
+				add( strongs, {
 					sourceStrongs: strongs,
 					from: position,
-					share: nearness * FAMILY_SHARE,
-					most,
-					isFamily: true,
-				} )
-			);
-		} );
+					share: nearness,
+					most: Infinity,
+					isFamily: false,
+				} );
+				// A family's words count for no more than the open verse's word
+				// does, so a common word doesn't make a rare one in its family,
+				// such as a name, look like a rare link.
+				const most = getRarity(
+					bible.versesWith( strongs ).length,
+					bible.getVerseCount( strongs )
+				);
+				bible
+					.getFamily( strongs )
+					.filter( isRare )
+					.forEach( ( other ) =>
+						add( other, {
+							sourceStrongs: strongs,
+							from: position,
+							share: nearness * FAMILY_SHARE,
+							most,
+							isFamily: true,
+						} )
+					);
+			} );
 	} );
 	return matches;
 };
@@ -118,13 +126,14 @@ const getMatches = ( source, context, bible ) => {
  * @param {Function} bible.getFamily  The other words in a word's family.
  * @param {Function} bible.getVerseCount How many verses are in a word's
  *                                       language, to say how rare it is.
+ * @param {number=}  uses             How many verses a word can be in to count.
  * @return {Float64Array} The score of each verse, by where it is.
  */
-export function scoreVerses( source, context, bible ) {
+export function scoreVerses( source, context, bible, uses = Infinity ) {
 	const scores = new Float64Array( bible.verseCount );
 	// The most a word counts for in each verse, for one word at a time.
 	const best = new Float64Array( bible.verseCount );
-	getMatches( source, context, bible ).forEach(
+	getMatches( source, context, bible, uses ).forEach(
 		( { share, most }, strongs ) => {
 			const verses = bible.versesWith( strongs );
 			const weight =
@@ -162,21 +171,19 @@ export function scoreVerses( source, context, bible ) {
 
 /**
  * The passages linked to an open verse: the verse that scores most, with its
- * context, then the next that doesn't share any of its context, and so on,
- * while they score at least the cutoff.
+ * context, then the next that doesn't share any of its context, and so on.
  *
  * @param {Float64Array} scores  As scoreVerses gives them.
- * @param {number}       cutoff  The least score to count.
  * @param {number}       context How many verses either side count.
  * @param {Object}       bible   As in scoreVerses.
  * @return {Array} { start, end, position, strength } for each, strongest first,
  *                 where end is after its last verse, and position is the verse
  *                 it's around.
  */
-export function getPassages( scores, cutoff, context, bible ) {
+export function getPassages( scores, context, bible ) {
 	const candidates = [];
 	scores.forEach( ( score, position ) => {
-		if ( score > 0 && score >= cutoff ) {
+		if ( score > 0 ) {
 			candidates.push( position );
 		}
 	} );
@@ -214,16 +221,23 @@ export function getPassages( scores, cutoff, context, bible ) {
  * @param {number} target  Where the other verse is.
  * @param {number} context How many verses either side count.
  * @param {Object} bible   As in scoreVerses.
+ * @param {number=} uses   How many verses a word can be in to count.
  * @return {Array} { strongs, sourceStrongs, from, to, weight, isFamily } for
  *                 each, most first, where strongs is the word in the other
  *                 passage and sourceStrongs the one it matches in the open
  *                 verse's.
  */
-export function getConnections( source, target, context, bible ) {
+export function getConnections(
+	source,
+	target,
+	context,
+	bible,
+	uses = Infinity
+) {
 	if ( isTooNear( source, target, context, bible ) ) {
 		return [];
 	}
-	const matches = getMatches( source, context, bible );
+	const matches = getMatches( source, context, bible, uses );
 	const found = new Map();
 	getContext( target, context, bible ).forEach( ( position ) =>
 		bible.wordsAt( position ).forEach( ( strongs ) => {
@@ -323,44 +337,48 @@ export function getRangeName( name, first, last ) {
 }
 
 /**
- * Each open verse's passages: those that score at least a share of its
- * strongest, with what links them.
+ * Each open verse's passages: those that share a word that's rare enough, with
+ * what links them, words from the same family included.
  *
- * @param {number[]} sources  Where the open verses are.
- * @param {number}   context  How many verses either side count.
- * @param {number}   strength The weakest to keep, as a percentage of each
- *                            open verse's strongest.
- * @param {Object}   bible    As in scoreVerses.
+ * @param {number[]} sources Where the open verses are.
+ * @param {number}   context How many verses either side count.
+ * @param {number}   uses    How many verses a word can be in to link them.
+ * @param {Object}   bible   As in scoreVerses.
  * @return {Array} { source, passages } for each open verse, where each passage
  *                 is as getPassages gives it, with an id, its share of the
  *                 strongest, and its connections, as getConnections gives
  *                 them.
  */
-export const getPassageLinks = ( sources, context, strength, bible ) =>
+export const getPassageLinks = ( sources, context, uses, bible ) =>
 	sources.map( ( source ) => {
-		const scores = scoreVerses( source, context, bible );
+		// A word from the same family adds to a link, but doesn't make one.
+		const own = scoreVerses(
+			source,
+			context,
+			{ ...bible, getFamily: () => [] },
+			uses
+		);
+		const scores = scoreVerses( source, context, bible, uses ).map(
+			( score, position ) => ( own[ position ] ? score : 0 )
+		);
 		const strongest = scores.reduce(
 			( most, score ) => Math.max( most, score ),
 			0
 		);
-		const passages = strongest
-			? getPassages(
-					scores,
-					( strongest * strength ) / 100,
+		const passages = getPassages( scores, context, bible ).map(
+			( passage ) => ( {
+				...passage,
+				id: `${ source }-${ passage.position }`,
+				share: passage.strength / strongest,
+				connections: getConnections(
+					source,
+					passage.position,
 					context,
-					bible
-			  ).map( ( passage ) => ( {
-					...passage,
-					id: `${ source }-${ passage.position }`,
-					share: passage.strength / strongest,
-					connections: getConnections(
-						source,
-						passage.position,
-						context,
-						bible
-					),
-			  } ) )
-			: [];
+					bible,
+					uses
+				),
+			} )
+		);
 		return { source, passages };
 	} );
 

@@ -163,7 +163,7 @@ test( 'a passage is the strongest verse with its context, strongest first', () =
 	scores[ 99 ] = 4;
 	scores[ 100 ] = 4;
 	const bible = makeBible( {} );
-	assert.deepEqual( getPassages( scores, 4, 1, bible ), [
+	assert.deepEqual( getPassages( scores, 1, bible ), [
 		// 20 and 22 share 21's context, so they're part of it.
 		{ start: 20, end: 23, position: 21, strength: 6 },
 		{ start: 40, end: 43, position: 41, strength: 4.5 },
@@ -171,8 +171,6 @@ test( 'a passage is the strongest verse with its context, strongest first', () =
 		{ start: 98, end: 100, position: 99, strength: 4 },
 		{ start: 100, end: 102, position: 100, strength: 4 },
 	] );
-	// Below the cutoff.
-	assert.equal( getPassages( scores, 5, 1, bible ).length, 1 );
 } );
 
 test( "verses whose context overlaps a stronger passage's aren't passages of their own", () => {
@@ -183,7 +181,7 @@ test( "verses whose context overlaps a stronger passage's aren't passages of the
 	const bible = makeBible( {} );
 	// 24's context, 22 to 26, overlaps 20's, 18 to 22, but 25's doesn't.
 	assert.deepEqual(
-		getPassages( scores, 1, 2, bible ).map( ( { position } ) => position ),
+		getPassages( scores, 2, bible ).map( ( { position } ) => position ),
 		[ 20, 25 ]
 	);
 } );
@@ -322,7 +320,8 @@ test( 'open words meet where they are within the context of each other', () => {
 	assert.deepEqual( getNearMeetings( lines, 0, bible ), [ 50 ] );
 } );
 
-test( "each open verse's passages, above its own share of its strongest", () => {
+test( "each open verse's passages, by the words rare enough to link them", () => {
+	// S is in two verses, R in three and T in two.
 	const bible = makeBible( {
 		10: [ 'R', 'S' ],
 		50: [ 'R', 'S' ],
@@ -330,9 +329,9 @@ test( "each open verse's passages, above its own share of its strongest", () => 
 		150: [ 'T' ],
 		160: [ 'T' ],
 	} );
-	const [ first, second ] = getPassageLinks( [ 10, 150 ], 0, 60, bible );
+	const [ first, second ] = getPassageLinks( [ 10, 150 ], 0, 2, bible );
 	assert.equal( first.source, 10 );
-	// 60 shares only R, which is less than 60% of what 50 shares.
+	// 60 shares only R, which is in too many verses.
 	assert.deepEqual(
 		first.passages.map( ( { position } ) => position ),
 		[ 50 ]
@@ -340,26 +339,64 @@ test( "each open verse's passages, above its own share of its strongest", () => 
 	const [ passage ] = first.passages;
 	assert.equal( passage.id, '10-50' );
 	assert.equal( passage.share, 1 );
+	// Nor is R one of the words that link 50.
 	assert.deepEqual(
-		passage.connections.map( ( { strongs } ) => strongs ).sort(),
-		[ 'R', 'S' ]
+		passage.connections.map( ( { strongs } ) => strongs ),
+		[ 'S' ]
 	);
-	// Its share of the weaker source's own strongest.
 	assert.deepEqual(
 		second.passages.map( ( { position, share } ) => [ position, share ] ),
 		[ [ 160, 1 ] ]
 	);
-	// Lower the cutoff for 60.
+	// With R as well.
+	const [ { passages } ] = getPassageLinks( [ 10 ], 0, 3, bible );
 	assert.deepEqual(
-		getPassageLinks( [ 10 ], 0, 10, bible )[ 0 ].passages.map(
-			( { position } ) => position
-		),
+		passages.map( ( { position } ) => position ),
 		[ 50, 60 ]
 	);
+	assert.deepEqual(
+		passages[ 0 ].connections.map( ( { strongs } ) => strongs ),
+		[ 'S', 'R' ]
+	);
+	assert.ok( passages[ 1 ].share < 1 );
 	// An open verse that shares nothing has no passages.
 	assert.deepEqual(
-		getPassageLinks( [ 30 ], 0, 60, bible )[ 0 ].passages,
+		getPassageLinks( [ 30 ], 0, 3, bible )[ 0 ].passages,
 		[]
+	);
+} );
+
+test( "words of the same family add to a link, but don't make one", () => {
+	const families = { V: 'V', N: 'V' };
+	const bible = makeBible(
+		{ 10: [ 'R', 'V' ], 50: [ 'R', 'N' ], 60: [ 'R' ], 70: [ 'N' ] },
+		families
+	);
+	const [ { passages } ] = getPassageLinks( [ 10 ], 0, 5, bible );
+	// 70 only has a word from V's family.
+	assert.deepEqual(
+		passages.map( ( { position } ) => position ),
+		[ 50, 60 ]
+	);
+	assert.deepEqual(
+		passages[ 0 ].connections.map( ( { strongs } ) => strongs ).sort(),
+		[ 'N', 'R' ]
+	);
+	assert.ok( passages[ 1 ].share < 1 );
+	// Only while they're rare enough too: N is in 12 verses.
+	const words = { 10: [ 'R', 'V' ], 50: [ 'R', 'N' ] };
+	for ( let position = 60; position < 71; position++ ) {
+		words[ position ] = [ 'N' ];
+	}
+	const [ common ] = getPassageLinks(
+		[ 10 ],
+		0,
+		5,
+		makeBible( words, families )
+	);
+	assert.deepEqual(
+		common.passages[ 0 ].connections.map( ( { strongs } ) => strongs ),
+		[ 'R' ]
 	);
 } );
 

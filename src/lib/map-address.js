@@ -72,12 +72,18 @@ export function readOpened( search ) {
 	};
 }
 
-// How many verses either side of a verse count as its context, and the least
-// strength of a link from an open verse to a passage to show, as a percentage
-// of its strongest.
+// How many verses either side of a verse count as its context.
 export const DEFAULT_CONTEXT = 0;
 export const MOST_CONTEXT = 10;
-export const DEFAULT_STRENGTH = 60;
+// How many verses a word of an open verse can be in to be shown in the nodes, or
+// to link it to other verses in the arcs: the steps to choose from, rarest first,
+// up to any number.
+export const USES = [ 5, 10, 20, 50, 100, 200, 500, 1000, Infinity ];
+// For the arcs, as common words link nearly every verse. The nodes start with all
+// of a verse's words.
+export const DEFAULT_USES = 50;
+const getDefaultUses = ( view ) =>
+	view === 'arcs' ? DEFAULT_USES : Infinity;
 
 // A number from the address, or null if there isn't one.
 const readNumber = ( text ) =>
@@ -138,9 +144,9 @@ const readLinks = ( text ) => {
  * @return {Object} { opened, hasUnknown } as readOpened gives them, and view,
  *                  links, shape (the view's), isAll (whether to show every cross reference in the
  *                  Bible), context (how many verses either side count as near a
- *                  verse), strength (the weakest link to a passage to show, as
- *                  a percentage of the strongest) and versions (the app's, for
- *                  links back to it).
+ *                  verse), uses (how many verses an open verse's words can
+ *                  be in to be shown or link it to others) and versions (the app's, for links
+ *                  back to it).
  */
 export function readMapPage( search ) {
 	const params = new URLSearchParams( search );
@@ -149,7 +155,10 @@ export function readMapPage( search ) {
 		params.get( 'shape' )
 	);
 	const context = readNumber( params.get( 'context' ) );
-	const strength = readNumber( params.get( 'strength' ) );
+	const uses =
+		params.get( 'uses' ) === 'all'
+			? Infinity
+			: readNumber( params.get( 'uses' ) );
 	return {
 		...readOpened( search ),
 		view,
@@ -162,10 +171,7 @@ export function readMapPage( search ) {
 			context <= MOST_CONTEXT
 				? context
 				: DEFAULT_CONTEXT,
-		strength:
-			Number.isInteger( strength ) && strength >= 1 && strength <= 100
-				? strength
-				: DEFAULT_STRENGTH,
+		uses: USES.includes( uses ) ? uses : getDefaultUses( view ),
 		versions: ( params.get( 'versions' ) || '' )
 			.split( ',' )
 			.filter( ( version ) =>
@@ -182,7 +188,7 @@ export function readMapPage( search ) {
  * @param {string=}   page.shape    One of its view's shapes.
  * @param {boolean=}  page.isAll    Whether to show every cross reference.
  * @param {number=}   page.context  From 0 to MOST_CONTEXT.
- * @param {number=}   page.strength From 1 to 100.
+ * @param {number=}   page.uses     One of USES.
  * @param {string[]=} page.versions The app's versions.
  * @return {string} The end of the page's address, which readMapPage reads.
  */
@@ -193,7 +199,7 @@ export const writeMapPage = ( {
 	shape,
 	isAll = false,
 	context = DEFAULT_CONTEXT,
-	strength = DEFAULT_STRENGTH,
+	uses = getDefaultUses( view ),
 	versions = [],
 } ) =>
 	[
@@ -215,7 +221,8 @@ export const writeMapPage = ( {
 			) }`,
 		isAll && 'all=1',
 		context !== DEFAULT_CONTEXT && `context=${ context }`,
-		strength !== DEFAULT_STRENGTH && `strength=${ strength }`,
+		uses !== getDefaultUses( view ) &&
+			`uses=${ uses === Infinity ? 'all' : uses }`,
 		versions.length > 0 && `versions=${ versions.join( ',' ) }`,
 	]
 		.filter( Boolean )
@@ -230,10 +237,10 @@ export const writeMapPage = ( {
  */
 export const rememberView = (
 	remembered,
-	{ view, shape, links, isAll, context, strength }
+	{ view, shape, links, isAll, context, uses }
 ) => ( {
 	...remembered,
-	[ view ]: { shape, links, isAll, context, strength },
+	[ view ]: { shape, links, isAll, context, uses },
 } );
 
 /**
@@ -242,12 +249,16 @@ export const rememberView = (
  * @return {Object} What to change on the page to show the view as it was last,
  *                  or as it starts if it hasn't been shown.
  */
-export const getViewSettings = ( remembered, view ) => ( {
-	shape: null,
-	links: LINKS,
-	isAll: false,
-	context: DEFAULT_CONTEXT,
-	strength: DEFAULT_STRENGTH,
-	...remembered[ view ],
-	view,
-} );
+export const getViewSettings = ( remembered, view ) => {
+	const settings = {
+		shape: null,
+		links: LINKS,
+		isAll: false,
+		context: DEFAULT_CONTEXT,
+		uses: getDefaultUses( view ),
+		...remembered[ view ],
+		view,
+	};
+	// Infinity is null once it's been kept as JSON.
+	return { ...settings, uses: settings.uses ?? Infinity };
+};

@@ -192,7 +192,9 @@ export default function Map3d( { map, getColor, renderNode } ) {
 		const isSame = old?.nodes === nodes;
 
 		const before = old ? endRef.current.places : new Map();
-		const places = isSame ? before : arrange( before );
+		const places = isSame
+			? before
+			: arrange( map.isRedrawn ? new Map() : before );
 		const size = {
 			width: canvas.clientWidth,
 			height: canvas.clientHeight,
@@ -497,6 +499,8 @@ Map3d.propTypes = {
 	map: PropTypes.shape( {
 		nodes: PropTypes.array.isRequired,
 		edges: PropTypes.array.isRequired,
+		// Whether to lay it all out again, rather than from where it was.
+		isRedrawn: PropTypes.bool,
 		from: PropTypes.string,
 		latest: PropTypes.string,
 	} ).isRequired,

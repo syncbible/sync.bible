@@ -1,0 +1,241 @@
+.page {
+	background: var(--background);
+	color: var(--color);
+	display: flex;
+	flex-direction: column;
+	font-size: 16px;
+	height: 100vh;
+	height: 100dvh;
+	overflow: hidden;
+
+	button {
+		color: inherit;
+		cursor: pointer;
+		font: inherit;
+	}
+
+	button:focus-visible {
+		outline: 2px solid var(--color);
+		outline-offset: 1px;
+	}
+
+	ul {
+		list-style: none;
+	}
+}
+
+.header {
+	align-items: center;
+	background: var(--background-ui);
+	box-shadow: 0 0 10px 0 var(--shadow);
+	display: flex;
+	gap: 12px;
+	min-height: 60px;
+	padding: 8px 16px;
+	position: relative;
+	z-index: 1;
+
+	// The search box, which has to leave room for the switch on a phone, and
+	// its results, which start after the logo.
+	> :nth-child(2) {
+		min-width: 0;
+	}
+
+	[role="listbox"] {
+		min-width: min(340px, calc(100vw - 76px));
+	}
+}
+
+.home {
+	display: flex;
+	flex-shrink: 0;
+
+	img {
+		height: 32px;
+		width: 32px;
+	}
+}
+
+.switch {
+	display: flex;
+	flex-shrink: 0;
+
+	button {
+		background: var(--background);
+		border: 1px solid var(--mid);
+		padding: 4px 12px;
+
+		&:first-child {
+			border-radius: 1em 0 0 1em;
+		}
+
+		&:last-child {
+			border-left: 0;
+			border-radius: 0 1em 1em 0;
+		}
+
+		&[aria-pressed="true"] {
+			background: var(--color);
+			color: var(--background);
+		}
+	}
+}
+
+.message {
+	padding: 24px 16px;
+}
+
+// The network above the panel, or beside it if there's room.
+.body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.network {
+	cursor: grab;
+	display: block;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+	// Fingers move and zoom the picture, not the page.
+	touch-action: none;
+	user-select: none;
+
+	&:focus-visible {
+		outline: 2px solid var(--color);
+		outline-offset: -2px;
+	}
+
+	line {
+		stroke: var(--color);
+		stroke-opacity: 0.3;
+	}
+
+	line.faint {
+		stroke-opacity: 0.06;
+	}
+
+	text {
+		fill: var(--color);
+		font-size: 14px;
+		text-anchor: middle;
+	}
+
+	.lemma {
+		font-size: 12px;
+		opacity: 0.8;
+	}
+}
+
+.node {
+	cursor: pointer;
+
+	rect {
+		fill: color-mix(in oklab, var(--group) 30%, var(--background));
+		stroke: var(--group);
+		stroke-width: 1.5;
+	}
+
+	&:focus-visible {
+		outline: none;
+
+		rect {
+			stroke: var(--color);
+			stroke-width: 4;
+		}
+	}
+}
+
+g.faint {
+	opacity: 0.25;
+}
+
+.network .chosen {
+	rect {
+		fill: var(--color);
+	}
+
+	text {
+		fill: var(--background);
+	}
+}
+
+.panel {
+	border-top: 1px solid var(--mid);
+	flex: 0 0 auto;
+	line-height: 1.5;
+	max-height: 45%;
+	overflow: auto;
+	padding: 12px 16px;
+
+	h2 {
+		font-size: 18px;
+		font-weight: 600;
+	}
+}
+
+@media (min-width: 800px) {
+	.body {
+		flex-direction: row-reverse;
+	}
+
+	.panel {
+		border-right: 1px solid var(--mid);
+		border-top: 0;
+		max-height: none;
+		width: 360px;
+	}
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 20px;
+}
+
+.quiet {
+	background: none;
+	padding: 6px 0;
+	text-align: left;
+	text-decoration: underline;
+}
+
+.note {
+	color: var(--color-dimmed);
+	font-size: 14px;
+	margin: 6px 0;
+}
+
+.companion {
+	align-items: baseline;
+	display: flex;
+	gap: 16px;
+	justify-content: space-between;
+}
+
+.name {
+	background: none;
+	font-weight: 600;
+	padding: 6px 0;
+	text-align: left;
+}
+
+.verses {
+	background: var(--background-ui);
+	border-radius: 8px;
+	padding: 4px 12px;
+
+	li {
+		font-size: 15px;
+		line-height: 1.7;
+		margin: 8px 0;
+	}
+}
+
+// A word that the two have in common.
+.word {
+	// Dark or pale colours still have to stand out from the page.
+	border-bottom: 3px solid color-mix(in srgb, var(--word) 75%, var(--color));
+}

@@ -8,6 +8,7 @@ import { Virtuoso } from 'react-virtuoso';
 // Internal
 import bible from '../../data/bible.js';
 import { fetchData, setScrollChapterHarmonised } from '../../actions';
+import { getDataKeysForReference, selectIsTextLoading } from '../../selectors';
 import Title from './title';
 import VerseWrapper from './verse-wrapper';
 import SingleVerseView from './single-verse-view';
@@ -24,18 +25,6 @@ import { animateScroll } from '../../lib/animate-scroll';
 
 // Pixels between the header and the verse scrolled to.
 const SCROLL_GAP = 8;
-
-// The data files needed to show every column, e.g. LC needs original and LC.
-function getDataKeysForReference( reference ) {
-	const keys = [];
-	( reference || [] ).forEach( ( { book, version } ) => {
-		keys.push( mapVersionToData( book, version ) );
-		if ( version === 'LC' ) {
-			keys.push( 'LC' );
-		}
-	} );
-	return keys;
-}
 
 function getLanguageFromVersion( version, book ) {
 	if ( version === 'original' ) {
@@ -129,16 +118,24 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 
 	// Only scroll when the reference changes, not on every render. Scroll
 	// again once the text has loaded, because the placeholders shown while
-	// it loads aren't the same height as the verses.
-	const isLoading = useSelector( ( state ) =>
-		getDataKeysForReference( state.reference ).some(
-			( dataKey ) =>
-				! state.data[ dataKey ] ||
-				Object.keys( state.data[ dataKey ] ).length === 0
-		)
-	);
+	// it loads aren't the same height as the verses. After that, loading
+	// another version doesn't scroll, as KeepPlace keeps the reader's place.
+	const isLoading = useSelector( selectIsTextLoading );
+	const lastScroll = useRef( {} );
 	useEffect( () => {
 		if ( currentReference ) {
+			const { book, chapter, verse } = currentReference;
+			const place = `${ book } ${ chapter }:${ verse }`;
+			const last = lastScroll.current;
+			if (
+				last.place === place &&
+				last.hasLoaded &&
+				last.isLoading !== isLoading
+			) {
+				last.isLoading = isLoading;
+				return;
+			}
+			lastScroll.current = { place, isLoading, hasLoaded: ! isLoading };
 			return scrollToCurrentChapter();
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -248,6 +245,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 				<div
 					className={ styles.singleReference }
 					key={ verseNumber }
+					data-place={ `${ book } ${ chapter }:${ verseNumber + 1 }` }
 					ref={ isCurrentRef( verseNumber ) }
 				>
 					{ book === 'Harmony' && (
@@ -390,6 +388,7 @@ const Chapter = ( { book, chapter, index, useVirtualization = false } ) => {
 				<div
 					className={ styles.singleReference }
 					key={ verseNumber }
+					data-place={ `${ book } ${ chapter }:${ verseNumber + 1 }` }
 					ref={ isCurrentRef( verseNumber ) }
 				>
 					<VerseWrapper

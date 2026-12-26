@@ -661,7 +661,7 @@ export const getUnSyncReference = ( stateReference ) => {
 export const getNewVersionHash = ( stateReference, index, version ) => {
 	const newReference = stateReference.map( ( reference, referenceIndex ) => {
 		if ( referenceIndex === index ) {
-			reference.version = version;
+			return { ...reference, version };
 		}
 
 		return reference;

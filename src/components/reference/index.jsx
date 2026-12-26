@@ -7,7 +7,9 @@ import PropTypes from 'prop-types';
 
 // Internal
 import { setScrollChapter, setScrollChapterSynced } from '../../actions';
+import { selectIsTextLoading, selectVersions } from '../../selectors';
 import Chapter from './chapter';
+import KeepPlace from './keep-place';
 import styles from './styles.module.scss';
 import { getNextChapter, getPreviousChapter } from '../../lib/reference';
 
@@ -46,6 +48,8 @@ const ReferenceComponent = ( props ) => {
 	);
 	const referenceWindow = useRef();
 	const inSync = useSelector( ( state ) => state.settings.inSync );
+	const versions = useSelector( selectVersions );
+	const isLoading = useSelector( selectIsTextLoading );
 	const dispatch = useDispatch();
 
 	// Only rebuild the list of chapters when the book or chapter changes, not
@@ -77,7 +81,8 @@ const ReferenceComponent = ( props ) => {
 				referenceWindow.current.scrollBy( 0, newHeight - oldHeight );
 			}
 		}
-	} );
+		// Only when a chapter has been added, not when the version changes.
+	}, [ references ] );
 
 	const handleScroll = () => {
 		const debouncedScroll = ( callback ) => {
@@ -233,6 +238,10 @@ const ReferenceComponent = ( props ) => {
 			ref={ referenceWindow }
 			onScroll={ handleScroll }
 		>
+			<KeepPlace
+				scroller={ referenceWindow }
+				text={ `${ versions } ${ isLoading }` }
+			/>
 			{ references.references &&
 				references.references.map( ( referencesItem ) => {
 					const book = referencesItem.book;
@@ -244,6 +253,7 @@ const ReferenceComponent = ( props ) => {
 						<div
 							className={ styles.referenceInner }
 							key={ book + chapter }
+							data-place={ `${ book } ${ chapter }` }
 						>
 							<Waypoint
 								onEnter={ ( event ) =>

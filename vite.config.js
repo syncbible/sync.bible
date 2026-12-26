@@ -13,6 +13,7 @@ export default defineConfig( {
 			input: {
 				main: resolve( import.meta.dirname, 'index.html' ),
 				map: resolve( import.meta.dirname, 'map/index.html' ),
+				network: resolve( import.meta.dirname, 'network/index.html' ),
 				wordtree: resolve( import.meta.dirname, 'wordtree/index.html' ),
 			},
 			output: {

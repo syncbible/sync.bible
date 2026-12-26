@@ -108,6 +108,31 @@ export const selectReferenceData = createSelector(
 	( reference ) => reference
 );
 
+// The data files needed to show every column, e.g. LC needs original and LC.
+export function getDataKeysForReference( reference ) {
+	const keys = [];
+	( reference || [] ).forEach( ( { book, version } ) => {
+		keys.push( mapVersionToData( book, version ) );
+		if ( version === 'LC' ) {
+			keys.push( 'LC' );
+		}
+	} );
+	return keys;
+}
+
+// Whether any column's text is still being fetched. Returns a boolean, so
+// components only re-render when it changes.
+export const selectIsTextLoading = ( state ) =>
+	getDataKeysForReference( state.reference ).some(
+		( dataKey ) =>
+			! state.data[ dataKey ] ||
+			Object.keys( state.data[ dataKey ] ).length === 0
+	);
+
+// The version in each column, as a string so it can be compared.
+export const selectVersions = ( state ) =>
+	( state.reference || [] ).map( ( { version } ) => version ).join();
+
 // Selector for settings
 export const selectInSync = createSelector(
 	[ selectSettings ],

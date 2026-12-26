@@ -1,5 +1,5 @@
 // External
-import { push } from '@lagunovsky/redux-react-router';
+import { push, pushStraight } from '@lagunovsky/redux-react-router';
 
 // Internal
 import {
@@ -512,7 +512,16 @@ export const changeVersion = ( index, version ) => {
 			parseInt( index ),
 			version
 		);
-		dispatch( push( newHash ) );
+		const { scrollChapter } = state;
+		// Straight away, so that the name below is set after it.
+		dispatch( pushStraight( newHash ) );
+		// The address has the chapter that was opened, which may not be the one
+		// that has been scrolled to since. Changing version stays there, so
+		// keep showing its name.
+		dispatch( {
+			type: 'SET_ALL_SCROLL_CHAPTERS',
+			chapters: scrollChapter,
+		} );
 	};
 };
 

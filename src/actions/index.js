@@ -447,6 +447,16 @@ export const addSearch = ( terms, target ) => {
 	};
 };
 
+// Run a search for a list in the main panel, without adding it to the search
+// tray. The results arrive as ADD_SEARCH_RESULTS for these terms.
+export const runSearch = ( terms ) => {
+	return function ( dispatch, getState ) {
+		// The search form sets this too, but it may not have been opened.
+		javascripture.reactHelpers.dispatch = dispatch;
+		postMessageToWorker( 'search', terms, getState() );
+	};
+};
+
 export const searchForWord = ( parameters ) => {
 	return function ( dispatch, getState ) {
 		dispatch( wordResultsLoading( parameters ) );

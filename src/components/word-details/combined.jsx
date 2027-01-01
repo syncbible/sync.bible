@@ -14,6 +14,7 @@ import {
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
 import { goToWordAction } from '../../actions';
+import { createSearchItem } from '../../lib/search-list';
 import CombineReferencesToggle from '../combine-references-toggle';
 import styles from './styles.module.scss';
 
@@ -101,6 +102,22 @@ const CombinedResults = ( { type } ) => {
 					? t( 'Show all uses of these words in the main panel' )
 					: t(
 							'Show verses using more than one of these words in the main panel'
+					  ),
+				wordListMode: 'replace',
+			} ) }
+			{ ...( type === 'search' && {
+				onShowWordList: () =>
+					dispatch(
+						goToWordAction(
+							words
+								.map( ( { data } ) => createSearchItem( data ) )
+								.join( ' ' )
+						)
+					),
+				showWordListTitle: showAll
+					? t( 'Show all results of these searches in the main panel' )
+					: t(
+							'Show verses in more than one of these searches in the main panel'
 					  ),
 				wordListMode: 'replace',
 			} ) }

@@ -7,7 +7,7 @@ import PropTypes from 'prop-types';
 
 // Internal
 import bible from '../../data/bible.js';
-import { fetchData, getResultsForWord } from '../../actions';
+import { fetchData, getResultsForWord, runSearch } from '../../actions';
 import {
 	getNumberOfVerses,
 	getReferenceFromSearchResult,
@@ -20,6 +20,13 @@ import {
 	getWordListMatches,
 	getWordListRows,
 } from '../../lib/word-list-rows';
+import {
+	getItemLabel,
+	getSearchUses,
+	isSearchItem,
+	parseSearchItem,
+} from '../../lib/search-list';
+import { getSearchResults } from '../search/utils';
 import { getHighlight } from '../strongs-color';
 import Title from '../reference/title';
 import VerseWrapper from '../reference/verse-wrapper';
@@ -41,7 +48,8 @@ const isLoaded = ( versionData ) =>
 	!! versionData && Object.keys( versionData ).length > 0;
 
 /**
- * Lists every verse that uses a word, or any of several words.
+ * Lists every verse that uses a word or is found by a search, or any of
+ * several of them.
  *
  * Each verse is listed once. With several (synced) columns, every column's
  * version of it is shown side by side.
@@ -81,14 +89,45 @@ const WordList = ( { word, columns } ) => {
 			.forEach( ( key ) => dispatch( fetchData( key ) ) );
 	}, [ keysToFetch, dispatch ] );
 
-	const allLoaded = keysToFetch === '';
+	const strongsNumbers = useMemo(
+		() => getWords( word ).filter( ( item ) => ! isSearchItem( item ) ),
+		[ word ]
+	);
+	const searches = useMemo(
+		() =>
+			getWords( word )
+				.filter( isSearchItem )
+				.map( ( item ) => ( { item, terms: parseSearchItem( item ) } ) ),
+		[ word ]
+	);
+	// Each search is run once, in its own version. The search tray may have
+	// run it already.
+	const searchResults = useSelector(
+		( state ) =>
+			searches.map( ( { terms } ) =>
+				getSearchResults( state.searchResults, terms )
+			),
+		shallowEqual
+	);
+	const searchesToRun = searches
+		.filter( ( search, index ) => ! searchResults[ index ] )
+		.map( ( { item } ) => item )
+		.join( ' ' );
+
+	useEffect( () => {
+		getWords( searchesToRun ).forEach( ( item ) =>
+			dispatch( runSearch( parseSearchItem( item ) ) )
+		);
+	}, [ searchesToRun, dispatch ] );
+
+	const allLoaded = keysToFetch === '' && searchesToRun === '';
 
 	// Every use of the words, per column, in Bible order.
 	const columnResults = useMemo(
 		() =>
 			columnsData.map( ( versionData ) =>
 				isLoaded( versionData )
-					? getWords( word )
+					? strongsNumbers
 							.flatMap( ( strongsNumber ) =>
 								getResultsForWord(
 									versionData,
@@ -101,7 +140,7 @@ const WordList = ( { word, columns } ) => {
 							.sort( sortReferences )
 					: null
 			),
-		[ columnsData, word ]
+		[ columnsData, strongsNumbers ]
 	);
 
 	// The verses that use the words, each listed once: with more than one
@@ -113,11 +152,23 @@ const WordList = ( { word, columns } ) => {
 		}
 
 		return getWordListMatches(
-			columnResults.flat(),
+			[
+				...columnResults.flat(),
+				...searches.flatMap( ( { item }, index ) =>
+					getSearchUses( item, searchResults[ index ] )
+				),
+			],
 			getWords( word ).length,
 			combineReferences
 		);
-	}, [ allLoaded, columnResults, word, combineReferences ] );
+	}, [
+		allLoaded,
+		columnResults,
+		searches,
+		searchResults,
+		word,
+		combineReferences,
+	] );
 
 	// The matches plus the verse before and after each one, within its
 	// chapter, and the verses revealed.
@@ -130,6 +181,29 @@ const WordList = ( { word, columns } ) => {
 	const firstColumnIndex = columns[ 0 ].index;
 	// Every word can be removed from a list, leaving the column empty.
 	const hasWords = getWords( word ).length > 0;
+
+	const getEmptyMessage = () => {
+		const isOverlap =
+			getWords( word ).length > 1 && combineReferences !== 'all';
+		if ( searches.length > 0 ) {
+			return isOverlap
+				? t( 'No verses match more than one of these: {items}.', {
+						items: getWords( word )
+							.map( getItemLabel )
+							.join( ', ' ),
+				  } )
+				: t( 'No results.' );
+		}
+		return t(
+			isOverlap
+				? 'No verses use more than one of {word} in {version}.'
+				: 'No uses of {word} in {version}.',
+			{
+				word,
+				version: columns.map( ( { version } ) => version ).join( ', ' ),
+			}
+		);
+	};
 
 	// A "…" row standing for verses that aren't shown. Clicking it shows 3 more
 	// of them: those nearest the verse after it, or with fromStart those
@@ -251,7 +325,7 @@ const WordList = ( { word, columns } ) => {
 			ref={ setScrollParent }
 		>
 			<style>
-				{ getWords( word )
+				{ strongsNumbers
 					.map( ( strongsNumber ) =>
 						getHighlight(
 							strongsNumber,
@@ -270,18 +344,7 @@ const WordList = ( { word, columns } ) => {
 				) }
 				{ rows && rows.length === 0 && hasWords && (
 					<p className={ styles.message }>
-						{ t(
-							getWords( word ).length > 1 &&
-								combineReferences !== 'all'
-								? 'No verses use more than one of {word} in {version}.'
-								: 'No uses of {word} in {version}.',
-							{
-								word,
-								version: columns
-									.map( ( { version } ) => version )
-									.join( ', ' ),
-							}
-						) }
+						{ getEmptyMessage() }
 					</p>
 				) }
 				{ rows && rows.length > 0 && scrollParent && (

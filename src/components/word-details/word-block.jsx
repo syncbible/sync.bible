@@ -18,21 +18,12 @@ import {
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { getWordsMapAddress } from '../../map/links';
 import { useTranslate } from '../../lib/i18n';
-import { getWords, isWordReference } from '../../lib/reference';
+import { getWordListMode } from '../../lib/reference';
 
 const wordListTitles = {
 	replace: 'Show all uses in the main panel',
 	add: 'Add to the word list in the main panel',
 	remove: 'Remove from the word list in the main panel',
-};
-
-const getWordListMode = ( reference, lemma ) => {
-	if ( ! isWordReference( reference ) ) {
-		return 'replace';
-	}
-
-	// Removing a list's last word leaves its column empty.
-	return getWords( reference.word ).includes( lemma ) ? 'remove' : 'add';
 };
 
 const WordBlock = ( props ) => {

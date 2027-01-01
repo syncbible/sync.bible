@@ -4,6 +4,12 @@ import groupBy from 'lodash/groupBy.js';
 import orderBy from 'lodash/orderBy.js';
 import harmonised from '../data/harmonised.js';
 import bible from '../data/bible.js';
+import {
+	createSearchItem,
+	getItemLabel,
+	isSearchItem,
+	parseSearchItem,
+} from './search-list.js';
 
 // A Strong's number, e.g. H2265 or G26. Used in place of a book name to show
 // every use of that word in a column.
@@ -14,8 +20,20 @@ const wordReferencePattern = /^[HG]\d+[a-z]?$/i;
 export const isWordReference = ( reference ) =>
 	typeof reference?.word === 'string';
 
-// A column's word is Strong's numbers separated by spaces, or empty.
+// A column's word is Strong's numbers and searches (see search-list.js)
+// separated by spaces, or empty.
 export const getWords = ( word ) => ( word ? word.split( ' ' ) : [] );
+
+// What an icon that lists an item in the main panel does, given what the
+// column it lists them in shows now.
+export const getWordListMode = ( reference, item ) => {
+	if ( ! isWordReference( reference ) ) {
+		return 'replace';
+	}
+
+	// Removing a list's last word leaves its column empty.
+	return getWords( reference.word ).includes( item ) ? 'remove' : 'add';
+};
 
 // Turns typed text such as " h2265  g26 " into "H2265 G26", or null if any
 // part of it is not a Strong's number.
@@ -123,7 +141,7 @@ export const mapVersionToData = ( book, version ) => {
 
 export const getReferenceText = ( referenceObject ) => {
 	if ( isWordReference( referenceObject ) ) {
-		return referenceObject.word;
+		return getWords( referenceObject.word ).map( getItemLabel ).join( ' ' );
 	}
 
 	return (
@@ -352,16 +370,22 @@ export const getReferenceFromHashFragment = function ( hash ) {
 		return { version: reference[ 1 ], word: '' };
 	}
 
-	if ( wordReferencePattern.test( reference[ 2 ] ) ) {
-		const words = reference
-			.slice( 2 )
-			.filter( ( part ) => wordReferencePattern.test( part ) );
+	if (
+		wordReferencePattern.test( reference[ 2 ] ) ||
+		isSearchItem( reference[ 2 ] )
+	) {
+		const words = reference.slice( 2 ).map( ( part ) => {
+			if ( isSearchItem( part ) ) {
+				// Write it again, so the same search is always the same text.
+				const terms = parseSearchItem( part );
+				return terms && createSearchItem( terms );
+			}
+			return wordReferencePattern.test( part ) && part.toUpperCase();
+		} );
 		return {
 			version: reference[ 1 ],
 			// Drop repeats, e.g. from a hand-edited URL.
-			word: [
-				...new Set( words.map( ( word ) => word.toUpperCase() ) ),
-			].join( ' ' ),
+			word: [ ...new Set( words.filter( Boolean ) ) ].join( ' ' ),
 		};
 	}
 

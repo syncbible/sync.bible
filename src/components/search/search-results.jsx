@@ -11,9 +11,21 @@ import Search from '../svg/search';
 import Stats from '../svg/stats';
 import activateOnKey from '../../lib/activate-on-key';
 import styles from './styles.module.scss';
-import { removeFromList, toggleListItemVisible } from '../../actions';
+import {
+	goToWordAction,
+	removeFromList,
+	toggleListItemVisible,
+} from '../../actions';
+import { getWordListMode } from '../../lib/reference';
+import { createSearchItem, getSearchLabel } from '../../lib/search-list';
 import { useScrollIntoView } from '../../hooks/use-scroll-into-view';
 import { useTranslate } from '../../lib/i18n';
+
+const wordListTitles = {
+	replace: 'Show all results in the main panel',
+	add: 'Add to the word list in the main panel',
+	remove: 'Remove from the word list in the main panel',
+};
 
 // Single search result item component
 const SearchResultItem = ( {
@@ -71,14 +83,18 @@ const SearchResultItem = ( {
 		);
 	};
 
-	// Show a phrase in quotation marks, to tell it from a search for its words.
-	const { word, phrase } = searchTerm.data;
-	const header =
-		( phrase && word ? `"${ word.replace( /["“”„«»]/g, '' ) }"` : word ) +
-		' ' +
-		searchTerm.data.lemma +
-		' ' +
-		searchTerm.data.morph;
+	const header = getSearchLabel( searchTerm.data );
+
+	// What the book icon does, given what the main panel shows.
+	const searchItem = createSearchItem( searchTerm.data );
+	const wordListMode = useSelector( ( state ) =>
+		getWordListMode(
+			state.settings.inSync
+				? state.reference[ 0 ]
+				: state.reference[ state.settings.targetColumn ],
+			searchItem
+		)
+	);
 
 	const activeTab = activeTabs[ searchTerm.id ] || 'search';
 	const setActiveTab = ( tab ) => {
@@ -107,6 +123,13 @@ const SearchResultItem = ( {
 			open={ userInterface[ searchTerm.id ] }
 			onToggle={ () => dispatch( toggleListItemVisible( searchTerm ) ) }
 			onRemove={ () => dispatch( removeFromList( searchTerm ) ) }
+			onShowWordList={ () =>
+				dispatch(
+					goToWordAction( searchItem, undefined, wordListMode )
+				)
+			}
+			showWordListTitle={ t( wordListTitles[ wordListMode ] ) }
+			wordListMode={ wordListMode }
 		>
 			<div className={ styles.tabs }>
 				<a

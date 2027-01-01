@@ -89,6 +89,16 @@
 	white-space: nowrap;
 }
 
+// A search has no Strong's number to take a colour from.
+.search-pill {
+	background: var(--mid);
+	color: var(--color);
+
+	svg {
+		fill: var(--color);
+	}
+}
+
 // Switches a list of words between verses using more than one and all uses.
 .combine-references {
 	// The dock styles its buttons, so these need to win.

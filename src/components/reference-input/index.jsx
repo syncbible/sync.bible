@@ -16,6 +16,11 @@ import {
 	isWordReference,
 	parseStrongsNumbers,
 } from '../../lib/reference';
+import {
+	getItemLabel,
+	isSearchItem,
+	parseSearchItem,
+} from '../../lib/search-list';
 import stripPointing from '../../lib/strip-pointing.js';
 import { getClassNameWithSettings } from '../strongs-color';
 import RemoveSvg from '../svg/remove';
@@ -194,23 +199,36 @@ const ReferenceInput = ( { index } ) => {
 							key={ word }
 							className={ classnames(
 								styles.pill,
-								getClassNameWithSettings(
-									word,
-									highlightWordsWith,
-									strongsObjectWithFamilies
-								)
+								isSearchItem( word )
+									? styles.searchPill
+									: getClassNameWithSettings(
+											word,
+											highlightWordsWith,
+											strongsObjectWithFamilies
+									  )
 							) }
+							// The version the search is in, which can be
+							// different from the column's.
+							title={
+								isSearchItem( word )
+									? parseSearchItem( word ).version
+									: undefined
+							}
 						>
 							{ strongsDictionary?.[ word ] &&
 								stripPointing(
 									strongsDictionary[ word ].lemma
 								) + ' ' }
-							{ word }
+							{ getItemLabel( word ) }
 							<button
 								type="button"
 								className={ styles.removePill }
-								title={ t( 'Remove {word}', { word } ) }
-								aria-label={ t( 'Remove {word}', { word } ) }
+								title={ t( 'Remove {word}', {
+									word: getItemLabel( word ),
+								} ) }
+								aria-label={ t( 'Remove {word}', {
+									word: getItemLabel( word ),
+								} ) }
 								onClick={ ( event ) => {
 									event.stopPropagation();
 									removeWord( word );
